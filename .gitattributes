@@ -1,0 +1,2 @@
+# Hashes are taken over the exact bytes, so Git must not change line endings here.
+models/live/* -text

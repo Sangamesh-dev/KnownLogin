@@ -1,7 +1,7 @@
 # KnownLogin
 
 KnownLogin aims to catch stolen logins without annoying real users.
-Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks.
+Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks. Week 3 adds two ML models, runs one final test and decides what goes live.
 
 ## Data
 
@@ -50,14 +50,28 @@ Needs the week 1 results above.
 .\.venv\Scripts\python.exe -m knownlogin.compare    # rules against the Freeman-style score
 ```
 
+## Run week 3
+
+Needs the week 1 and 2 results above. The test period has already been opened once, with commit `4118a22`. Running these again only repeats that result.
+
+```powershell
+.\.venv\Scripts\python.exe -m knownlogin.tune               # 24 settings, validation only
+.\.venv\Scripts\python.exe -m knownlogin.final --rehearse   # the final test code, on validation
+.\.venv\Scripts\python.exe -m knownlogin.final --open-test  # the final test and the decision
+.\.venv\Scripts\python.exe -m knownlogin.walkforward        # June to November, month by month
+```
+
 ## Results so far
 
-Week 1 ended in **FIX**: the project continues, with limits on what it can claim. Detection of real takeovers has not been measured yet.
+Week 1 ended in **FIX**: the project continues, with limits on what it can claim.
 
 Week 2, on **simulated attacks in the validation period**: the Freeman-style score caught 40.0% on average over attack types A to C and the rules 33.6%, at a slightly lower challenge rate. Neither catches an attacker who copies the victim's country and device. This does not show how many real attackers would be caught.
 
+Week 3: **the rules stay live.** XGBoost caught more **simulated** attacks in the test period (58.1% on average over types A to C, against 32.8%), but only 4 of 11 **real** takeovers with history, against 9 for the rules. Counting all 16 real takeovers, that is 4 and 9 of 16. This is too few to prove which is better in the real world. The live rules, with version, threshold and hash, are in `models/live/`.
+
 - [Week 1 report](reports/week1.md)
 - [Week 2 report](reports/week2.md)
+- [Week 3 report](reports/week3.md)
 - [Threat model](docs/threat-model.md)
 - [Evaluation plan](docs/evaluation-plan.md)
 - [Decision rule for ML](docs/decision-rule.md)

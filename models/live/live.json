@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "method": "rules",
+  "threshold": 45,
+  "challenge_when": "score >= threshold, and the user has an earlier successful login",
+  "threshold_from": "successful logins before 2020-08-11 04:50:09.757",
+  "locked_commit": "4118a2278e47654bc7804c592973ede7c3eff291",
+  "split_sha256": "f2eb2b14b931c956eb2a349d0c62b44debbf72d0bd512c685a6b15276fb83a10",
+  "kind": "rules",
+  "file": "rules.json",
+  "sha256": "e1aa4b2c0c40633ec9b0ef5a5e076c7631ce9e8a3953919d6a9e1bedff7db9a8",
+  "inputs": [
+    "new_ip",
+    "new_device_type",
+    "new_os",
+    "country_share",
+    "asn_share",
+    "browser_share",
+    "hour_share",
+    "hours_since_last_success",
+    "fails_1h",
+    "fails_24h",
+    "prior_successes",
+    "no_history"
+  ]
+}

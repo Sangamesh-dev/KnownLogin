@@ -1,0 +1,46 @@
+{
+ "rules": [
+  {
+   "code": "NEW_COUNTRY",
+   "weight": 40,
+   "condition": "country_share = 0",
+   "text": "First login from this country"
+  },
+  {
+   "code": "FAILED_BURST",
+   "weight": 25,
+   "condition": "fails_1h >= 3 OR fails_24h >= 10",
+   "text": "Many failed attempts just before"
+  },
+  {
+   "code": "NEW_DEVICE_TYPE",
+   "weight": 20,
+   "condition": "new_device_type = 1",
+   "text": "First login from this type of device"
+  },
+  {
+   "code": "NEW_NETWORK",
+   "weight": 15,
+   "condition": "asn_share = 0",
+   "text": "First login through this network provider"
+  },
+  {
+   "code": "NEW_SOFTWARE",
+   "weight": 15,
+   "condition": "new_os = 1 OR browser_share = 0",
+   "text": "First login with this operating system or browser"
+  },
+  {
+   "code": "NEW_IP",
+   "weight": 10,
+   "condition": "new_ip = 1",
+   "text": "First login from this IP address"
+  },
+  {
+   "code": "UNUSUAL_HOUR",
+   "weight": 5,
+   "condition": "hour_share < 0.05 AND prior_successes >= 10",
+   "text": "Unusual time of day for this user"
+  }
+ ]
+}
