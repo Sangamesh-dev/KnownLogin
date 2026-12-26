@@ -1,0 +1,45 @@
+# Threat model
+
+## What we protect
+User accounts on a single sign-on service, and whatever sits behind them, such as files and billing details.
+
+## Who attacks, and what they have
+Someone who already has the **correct password**, from phishing, a leak or password reuse. The password check passes, so only the context of the login can give them away. They do not control the user's device or our logs.
+
+## Rules and weights
+Weights reflect how hard each signal is for a real user to trigger by accident and for an attacker to avoid. They were set from this page, before any rule result was seen and without using takeover labels.
+
+| Reason code | Fires when | Weight | Why this weight |
+|---|---|---|---|
+| `NEW_COUNTRY` | Country never seen for this user | 40 | Strongest sign: most people rarely change country |
+| `FAILED_BURST` | 3+ failures in the last hour, or 10+ in 24 hours | 25 | Suggests guessing, but people mistype too |
+| `NEW_DEVICE_TYPE` | Device type never seen | 20 | People do buy new devices, but not often |
+| `NEW_NETWORK` | Network provider (ASN) never seen | 15 | Travel and mobile data trigger it |
+| `NEW_SOFTWARE` | Operating system or browser never seen | 15 | Changing browser is ordinary |
+| `NEW_IP` | IP address never seen | 10 | Home and mobile IPs change all the time |
+| `UNUSUAL_HOUR` | Under 5% of logins fall in this 6-hour block, after 10+ logins | 5 | Weak: habits vary and dataset times contain noise |
+
+Weights add up. A login at or above the threshold is challenged. The threshold is the lowest one that challenges at most 5% of successful logins in the train period.
+
+"Unknown" values never count as new and never fire a rule.
+
+## Attackers
+
+| Attacker | Should fire | Will probably miss |
+|---|---|---|
+| **(a) New IP and device** | `NEW_IP`, `NEW_NETWORK`, `NEW_DEVICE_TYPE`, `NEW_SOFTWARE`; also `NEW_COUNTRY` from abroad. Score about 60 to 100 | Attackers whose device type, system and browser happen to match the user's |
+| **(b) Same country** (local proxy or VPN) | `NEW_IP`, `NEW_NETWORK`, often `NEW_SOFTWARE` or `NEW_DEVICE_TYPE`. Score about 25 to 60 | Attackers on the user's own provider with common software |
+| **(c) Same country and device** | `NEW_IP`, usually `NEW_NETWORK`. Score about 10 to 25 | Most of them: this looks like a user on a new Wi-Fi network |
+| **(d) Replay of an old login** (every value copied) | Nothing directed at it; perhaps `UNUSUAL_HOUR` or `FAILED_BURST` | Nearly all of them |
+
+## Known gaps
+- **No history:** a first-ever login has nothing to compare with, so only `FAILED_BURST` can fire. Takeovers of these accounts will mostly be missed.
+- **Poisoned history:** an undetected takeover enters the user's history and makes the attacker look familiar later.
+- **Lockout pressure:** an attacker can trigger `FAILED_BURST` on purpose to annoy a real user.
+
+## Out of scope
+- Session theft after login, such as stolen cookies
+- Malware or remote control on the user's own device
+- Attackers who also defeat MFA, SIM swaps and account recovery abuse
+- Insiders and attacks on the service itself
+- People who share an account with permission
