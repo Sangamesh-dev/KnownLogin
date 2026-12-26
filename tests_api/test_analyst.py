@@ -1,0 +1,271 @@
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from conftest import ABROAD, CAFE, HOME, Browser
+from test_demo import Visitor, demo_app  # noqa: F401
+from test_login import attempts
+from test_mfa import enter, wrong
+
+
+@pytest.fixture
+def eva(add_user, browser, ann):
+    """A signed-in analyst. Ann already has one trusted login, with ID 1. Eva's own is ID 2."""
+    codes = add_user("eva", "analyst")
+    one = browser()
+    one.challenge = one.login("eva").json()["challenge_id"]
+    assert enter(one, codes.now()).status_code == 200
+    return one
+
+
+def judge(analyst, login_id, verdict, note="called the user"):
+    return analyst.change(f"/analyst/logins/{login_id}/verdict", {"verdict": verdict, "note": note})
+
+
+# --- who may do this ---
+
+def every_analyst_route(app):
+    for path, methods in app.openapi()["paths"].items():
+        if path.startswith("/analyst"):
+            for method in methods:
+                yield method.upper(), path.replace("{login_id}", "1").replace("{user_id}", "1")
+
+
+def test_only_analysts_reach_analyst_routes(app, ann, browser):
+    routes = list(every_analyst_route(app))
+    assert len(routes) == 5
+    user = browser()
+    csrf = user.login().json()["csrf_token"]
+    for method, path in routes:
+        body = {"verdict": "real_user", "note": "x"} if path.endswith("verdict") else {"note": "x"}
+        more = {"json": body, "headers": {"X-CSRF-Token": csrf}} if method == "POST" else {}
+        assert browser().request(method, path, **more).status_code == 401, path
+        assert user.request(method, path, **more).status_code == 403, path
+
+
+def test_losing_the_role_works_at_once(eva, db):
+    assert eva.get("/analyst/logins").status_code == 200
+    db.execute("UPDATE users SET role = 'user' WHERE name = 'eva'")
+    assert eva.get("/analyst/logins").status_code == 403
+
+
+def test_changes_need_the_csrf_token(eva, db):
+    body = {"verdict": "takeover", "note": "x"}
+    assert eva.post("/analyst/logins/1/verdict", json=body).status_code == 403
+    assert eva.post("/analyst/users/1/unlock", json={"note": "x"}).status_code == 403
+    assert attempts(db)[0]["verdict"] is None
+
+
+# --- the list ---
+
+def ids(reply):
+    assert reply.status_code == 200, reply.text
+    return [row["id"] for row in reply.json()["logins"]]
+
+
+def test_list_filters(eva, browser):
+    browser(ABROAD).login()                 # 3: 65, waiting for a code
+    browser().login(password="wrong")       # 4
+    browser().login("nobody", "wrong")      # 5
+    judge(eva, 3, "takeover")
+    for query, expected in {
+        "": [5, 4, 3, 2, 1], "user=ANN": [4, 3, 1], "user=nobody": [], "decision=challenge": [3, 2],
+        "outcome=wrong_password": [5, 4], "reason=NEW_COUNTRY": [3], "min_score=45": [3],
+        "no_history=true": [2, 1], "verdict=takeover": [3], "verdict=none": [5, 4, 2, 1],
+        "user=ann&decision=allow": [1], "since=2999-01-01T00:00:00Z": [], "until=2999-01-01T00:00:00Z&min_score=1": [3],
+    }.items():
+        assert ids(eva.get(f"/analyst/logins?{query}")) == expected, query
+    row = eva.get("/analyst/logins?min_score=45").json()["logins"][0]
+    assert (row["user"], row["country"], row["ip"], row["score"]) == ("ann", "BR", ABROAD, 65)
+
+
+def test_pages_have_no_gaps_or_repeats_while_logins_arrive(eva, browser, db):
+    db.execute("""INSERT INTO login_attempts (user_id, demo, at, decision, outcome, failed_at)
+                  SELECT 1, false, '2026-01-01', 'reject', 'wrong_password', '2026-01-01'
+                  FROM generate_series(1, 23)""")   # all at the same moment
+    wanted, seen, before = ids(eva.get("/analyst/logins?limit=100")), [], ""
+    while before is not None:
+        reply = eva.get(f"/analyst/logins?limit=5{before and f'&before={before}'}")
+        seen += ids(reply)
+        before = reply.json()["next_before"]
+        browser().login(password="wrong")
+    assert seen == wanted and len(seen) == 25
+
+
+@pytest.mark.parametrize("query", ["limit=0", "limit=101", "decision=x", "min_score=x", "since=yesterday",
+                                   "since=2026-01-01T00:00:00", "before=99999999999999999999999",
+                                   "min_score=99999999999999999999999", "reason=x", "user=%00", "user=a%00b"])
+def test_odd_filters_are_refused(eva, query):
+    assert eva.get(f"/analyst/logins?{query}").status_code == 422
+
+
+# --- one incident ---
+
+def test_an_incident_explains_itself(eva, browser):
+    browser(ABROAD).login()
+    incident = eva.get("/analyst/logins/3").json()
+    assert incident["reasons"] == [
+        {"code": "NEW_COUNTRY", "points": 40, "text": "First login from this country"},
+        {"code": "NEW_NETWORK", "points": 15, "text": "First login through this network provider"},
+        {"code": "NEW_IP", "points": 10, "text": "First login from this IP address"}]
+    assert (incident["score"], incident["threshold"], incident["rules_version"]) == (65, 45, "1.0.0")
+    assert incident["earlier_logins"] == 1
+    assert incident["compared"]["country"] == {"this_login": "BR", "usual": [{"value": "NO", "share": 1.0}]}
+    assert incident["compared"]["device"] == {"this_login": "desktop",
+                                              "usual": [{"value": "desktop", "share": 1.0}]}
+    block = datetime.fromisoformat(incident["at"]).astimezone(UTC).hour // 6
+    assert incident["compared"]["part_of_day_utc"]["this_login"] == \
+        ["00:00-06:00", "06:00-12:00", "12:00-18:00", "18:00-24:00"][block]
+
+
+def test_a_first_login_and_an_unknown_user_say_so(eva, browser):
+    first = eva.get("/analyst/logins/1").json()
+    assert first["no_history"] is True and first["earlier_logins"] == 0
+    assert first["compared"]["country"]["usual"] == []
+    browser().login("nobody", "wrong")
+    unknown = eva.get("/analyst/logins/3").json()
+    assert unknown["user"] is None and unknown["earlier_logins"] == 0
+
+
+def test_the_usual_pattern_uses_only_earlier_logins(eva, browser, db):
+    browser(CAFE).login()
+    assert eva.get("/analyst/logins/3").json()["compared"]["ip"]["usual"] == [{"value": HOME, "share": 1.0}]
+    assert eva.get("/analyst/logins/1").json()["earlier_logins"] == 0
+
+
+def test_a_missing_incident(eva):
+    assert eva.get("/analyst/logins/999").status_code == 404
+    assert judge(eva, 999, "takeover").status_code == 404
+    assert eva.change("/analyst/users/999/unlock", {"note": "x"}).status_code == 404
+
+
+def test_replies_hold_no_secrets(eva, ann, db):
+    [(password_hash, secret)] = db.execute("SELECT password_hash, totp_secret FROM users WHERE id = 1").fetchall()
+    text = eva.get("/analyst/logins").text + eva.get("/analyst/logins/1").text
+    assert not any(s in text for s in (password_hash, secret, ann.secret, "totp", "password_hash"))
+
+
+# --- verdicts ---
+
+def test_takeover_leaves_the_history_and_a_correction_brings_it_back(eva, ann, browser, db):
+    thief = browser(ABROAD)
+    thief.challenge = thief.login().json()["challenge_id"]
+    enter(thief, ann.now())
+    original = attempts(db)[2]["trusted_at"]
+    assert browser(ABROAD).login().json()["status"] == "signed_in"   # 4: known by now, scores 0
+
+    for login_id in (3, 4):
+        assert judge(eva, login_id, "takeover").status_code == 200
+    assert browser(ABROAD).login().json()["status"] == "code_needed"
+    assert attempts(db)[-1]["score"] == 65
+
+    assert judge(eva, 3, "real_user", "it was a holiday").status_code == 200
+    assert attempts(db)[2]["trusted_at"] == original
+    assert browser(ABROAD).login().json()["status"] == "signed_in"
+    assert attempts(db)[-1]["score"] == 0
+
+    log = eva.get("/analyst/logins/3").json()["log"]
+    assert [(e["analyst"], e["action"], e["old_verdict"], e["new_verdict"], e["note"]) for e in log] == [
+        ("eva", "verdict", None, "takeover", "called the user"),
+        ("eva", "verdict", "takeover", "real_user", "it was a holiday")]
+    assert log[0]["at"] < log[1]["at"]
+
+
+def test_takeover_ends_sessions_and_pending_challenges_of_that_user_only(eva, ann, browser):
+    inside, waiting = browser(), browser(ABROAD)
+    inside.login()
+    waiting.challenge = waiting.login().json()["challenge_id"]
+    judge(eva, 1, "real_user")
+    assert inside.get("/auth/me").status_code == 200
+    judge(eva, 1, "takeover")
+    assert inside.get("/auth/me").status_code == 401
+    assert enter(waiting, ann.now()).status_code == 401
+    assert eva.get("/auth/me").status_code == 200
+
+
+def test_a_verdict_never_makes_an_unfinished_login_trusted(eva, browser, db):
+    browser(ABROAD).login()
+    browser().login(password="wrong")
+    for login_id in (3, 4):
+        assert judge(eva, login_id, "real_user").status_code == 200
+    assert [a["trusted_at"] for a in attempts(db)[2:]] == [None, None]
+
+
+@pytest.mark.parametrize("body", [{"verdict": "maybe", "note": "x"}, {"verdict": "takeover"},
+                                  {"verdict": "takeover", "note": "  "}, {"verdict": "takeover", "note": "x" * 2001},
+                                  {"verdict": "takeover", "note": "a\x00b"},
+                                  {"verdict": "takeover", "note": "x", "analyst": "ann"}])
+def test_odd_verdicts_are_refused(eva, body):
+    assert eva.change("/analyst/logins/1/verdict", body).status_code == 422
+
+
+def test_a_login_without_an_account_gets_no_verdict(eva, browser):
+    browser().login("nobody", "wrong")
+    assert judge(eva, 3, "takeover").status_code == 409
+
+
+# --- unlocking ---
+
+def test_unlock(eva, ann, browser, db):
+    one = browser(ABROAD)
+    one.challenge = one.login().json()["challenge_id"]
+    for _ in range(5):
+        enter(one, wrong(ann))
+    assert browser().login().status_code == 403
+    assert eva.get("/analyst/logins/3").json()["locked_until"]
+    assert eva.change("/analyst/users/1/unlock", {"note": "spoke on the phone"}).status_code == 200
+    assert browser().login().json()["status"] == "signed_in"
+    [entry] = eva.get("/analyst/logins/3").json()["log"]
+    assert (entry["analyst"], entry["action"], entry["note"]) == ("eva", "unlock", "spoke on the phone")
+    assert eva.change("/analyst/users/1/unlock", {"note": "again"}).status_code == 409
+
+
+# --- demo analyst ---
+
+def test_the_demo_analyst_only_reads_and_only_demo_data(ann, demo_app, db):  # noqa: F811
+    visitor = Visitor(demo_app)
+    visitor.run("copied_device")
+    name = visitor.me["analyst"]
+    analyst = Browser(demo_app)
+    reply = analyst.login(name, visitor.me["password"], scenario="usual").json()
+    assert reply["status"] == "code_needed"
+    assert enter(analyst, visitor.code(name), reply["challenge_id"]).status_code == 200
+
+    rows = analyst.get("/analyst/logins?limit=100").json()["logins"]
+    assert {row["user"] for row in rows} == {visitor.me["user"], name}
+    [mine] = analyst.get("/analyst/logins?user=" + visitor.me["user"] + "&min_score=1").json()["logins"]
+    assert mine["scenario"] == "copied_device"
+    assert analyst.get(f"/analyst/logins/{mine['id']}").json()["earlier_logins"] == 40
+    assert analyst.get("/analyst/logins/1").status_code == 404   # ann's, not a demo login
+    assert analyst.get("/analyst/results/week3").status_code == 200
+
+    assert judge(analyst, mine["id"], "takeover").status_code == 403
+    assert analyst.change("/analyst/users/1/unlock", {"note": "x"}).status_code == 403
+    assert db.execute("SELECT count(*) FROM analyst_log").fetchone() == (0,)
+
+
+def test_a_normal_analyst_sees_no_demo_data(eva, demo_app):  # noqa: F811
+    Visitor(demo_app).run("copied_device")
+    assert ids(eva.get("/analyst/logins")) == [2, 1]
+    assert eva.get("/analyst/logins/10").status_code == 404
+    assert judge(eva, 10, "takeover").status_code == 404
+
+
+# --- week 3 results ---
+
+def test_week_3_results_are_served_as_saved_and_read_only(eva):
+    results = eva.get("/analyst/results/week3").json()
+    assert results == json.loads(Path("reports/week3_results.json").read_text(encoding="utf-8"))
+    rules = results["test_period"]["methods"]["rules"]["real_takeovers"]["with_history"]
+    assert (rules["caught"], rules["of"]) == (9, 11)
+    assert results["walk_forward"]["pooled"]["rules"]["with_history"]["caught"] == 47
+    for method in ("POST", "PUT", "DELETE"):
+        assert eva.request(method, "/analyst/results/week3").status_code == 405
+
+
+@pytest.mark.skipif(not Path("data/processed/test/final.json").exists(), reason="needs the week 3 run")
+def test_the_committed_results_equal_the_original_run():
+    saved = json.loads(Path("reports/week3_results.json").read_text(encoding="utf-8"))
+    for part, source in (("test_period", "test/final.json"), ("walk_forward", "walkforward/walkforward.json")):
+        assert saved[part] == json.loads(Path("data/processed", source).read_text(encoding="utf-8"))

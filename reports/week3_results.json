@@ -1,0 +1,2382 @@
+{
+ "note": "Saved results of the week 3 run on an artificial dataset. See reports/week3.md.",
+ "test_period": {
+  "label": "simulated attacks and real takeovers, test period",
+  "locked_commit": "4118a2278e47654bc7804c592973ede7c3eff291",
+  "locked_settings_sha256": "8c40f28efce29f00d34214cc7739940d6ef8327525cc965214b13e387207b26b",
+  "seed": 2022,
+  "split_sha256": "f2eb2b14b931c956eb2a349d0c62b44debbf72d0bd512c685a6b15276fb83a10",
+  "attacks_built": {
+   "victims": 10000,
+   "complete_victims": 9997,
+   "dropped_victims": 3,
+   "share_of_a_from_abroad": 0.466,
+   "built": {
+    "A": 10000,
+    "B": 9998,
+    "C": 9999,
+    "D": 10000
+   },
+   "skipped": {
+    "A": 0,
+    "B": 2,
+    "C": 1,
+    "D": 0
+   }
+  },
+  "fingerprint_checks": {
+   "originals": 10000,
+   "feature_mismatches": 0,
+   "normal_returning_rate": 0.05184953893569955,
+   "originals_rate": 0.0546,
+   "rate_without_one_per_user": 0.0527,
+   "gap": 0.0027504610643004496,
+   "rate_ok": true
+  },
+  "complete_victims": 9997,
+  "methods": {
+   "rules": {
+    "cutoff": 45,
+    "validation": {
+     "challenged": 66754,
+     "overall": 0.04206264090927994,
+     "returning": 0.05184953893569955
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 40,
+      "challenged": 91575,
+      "overall": 0.05770270457601508,
+      "returning": 0.07112864439639102
+     }
+    },
+    "random_would_catch": 0.05184953893569955,
+    "detection": {
+     "A": {
+      "caught": 6551,
+      "of": 9997,
+      "rate": 0.655296588976693,
+      "interval": [
+       0.6459219886404869,
+       0.6645518862595686
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 3256,
+      "of": 9997,
+      "rate": 0.32569770931279385,
+      "interval": [
+       0.3165797273773049,
+       0.334949594997351
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 41,
+      "of": 9997,
+      "rate": 0.004101230369110733,
+      "interval": [
+       0.0030247624938368294,
+       0.005558661134488373
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 0,
+      "of": 9997,
+      "rate": 0.0,
+      "interval": [
+       0.0,
+       0.00038411356655239983
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 546,
+     "of": 9997,
+     "rate": 0.054616384915474644,
+     "interval": [
+      0.05033074083922933,
+      0.05924418476946821
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4626,
+      "of": 4658,
+      "rate": 0.9931300987548304,
+      "interval": [
+       0.9903180933224106,
+       0.9951294043070827
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 1925,
+      "of": 5339,
+      "rate": 0.360554410938378,
+      "interval": [
+       0.3477792239526997,
+       0.37353011837770655
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 3377,
+      "of": 8265,
+      "rate": 0.4085904416212946,
+      "interval": [
+       0.39803750378880065,
+       0.4192283118017154
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 3749,
+      "of": 12051,
+      "rate": 0.3110945149780101,
+      "interval": [
+       0.30289043563601215,
+       0.31941898954140335
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 2722,
+      "of": 9675,
+      "rate": 0.281343669250646,
+      "interval": [
+       0.27247193809409176,
+       0.290388966490967
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.3283651762195325,
+     "interval": [
+      0.3235303924510686,
+      0.3332999899969991
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 9,
+      "of": 11,
+      "interval": [
+       0.5230194356457672,
+       0.9486323107214163
+      ]
+     },
+     "all": {
+      "caught": 9,
+      "of": 16,
+      "interval": [
+       0.33178556243938107,
+       0.7690134771859434
+      ]
+     }
+    }
+   },
+   "freeman": {
+    "cutoff": 2.4586089728911675,
+    "validation": {
+     "challenged": 61304,
+     "overall": 0.038628518715020786,
+     "returning": 0.04761638455993836
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 2.458409363283089,
+      "challenged": 61305,
+      "overall": 0.03862914882918487,
+      "returning": 0.04761716128551189
+     }
+    },
+    "random_would_catch": 0.04761638455993836,
+    "detection": {
+     "A": {
+      "caught": 7217,
+      "of": 9997,
+      "rate": 0.7219165749724917,
+      "interval": [
+       0.7130495782948308,
+       0.7306130893159731
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 4589,
+      "of": 9997,
+      "rate": 0.459037711313394,
+      "interval": [
+       0.4492869654859765,
+       0.4688199254824146
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 0,
+      "of": 9997,
+      "rate": 0.0,
+      "interval": [
+       0.0,
+       0.00038411356655239983
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 4,
+      "of": 9997,
+      "rate": 0.00040012003601080324,
+      "interval": [
+       0.000155609521595624,
+       0.0010284367339102201
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 473,
+     "of": 9997,
+     "rate": 0.04731419425827749,
+     "interval": [
+      0.04332341979026408,
+      0.051652734245033104
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4295,
+      "of": 4658,
+      "rate": 0.9220695577501073,
+      "interval": [
+       0.914018975988849,
+       0.9294245504976918
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 2922,
+      "of": 5339,
+      "rate": 0.5472935006555535,
+      "interval": [
+       0.5339125520336668,
+       0.5606064420047112
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 2666,
+      "of": 8265,
+      "rate": 0.32256503327283725,
+      "interval": [
+       0.31257158992625605,
+       0.3327233386819397
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 4734,
+      "of": 12051,
+      "rate": 0.3928304705003734,
+      "interval": [
+       0.3841463932961942,
+       0.4015828501110679
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 4406,
+      "of": 9675,
+      "rate": 0.45540051679586563,
+      "interval": [
+       0.4454968291817616,
+       0.46533960680427144
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.3936514287619619,
+     "interval": [
+      0.3890833916841719,
+      0.39805274915808075
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.06528625254242942,
+     "interval": [
+      0.06038478210129705,
+      0.07008769297455902
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 4,
+      "of": 11,
+      "interval": [
+       0.15166470989133155,
+       0.6461988273798758
+      ]
+     },
+     "all": {
+      "caught": 4,
+      "of": 16,
+      "interval": [
+       0.10182067420167083,
+       0.49498316729703157
+      ]
+     }
+    }
+   },
+   "forest": {
+    "cutoff": 0.5383360606907238,
+    "validation": {
+     "challenged": 152903,
+     "overall": 0.09634634603097389,
+     "returning": 0.11876367037009421
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 0.5383359827177939,
+      "challenged": 152904,
+      "overall": 0.09634697614513797,
+      "returning": 0.11876444709566773
+     }
+    },
+    "random_would_catch": 0.11876367037009421,
+    "detection": {
+     "A": {
+      "caught": 7218,
+      "of": 9997,
+      "rate": 0.7220166049814944,
+      "interval": [
+       0.7131505407337311,
+       0.7307121100493112
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 4618,
+      "of": 9997,
+      "rate": 0.4619385815744723,
+      "interval": [
+       0.4521822163227599,
+       0.47172418664054366
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 713,
+      "of": 9997,
+      "rate": 0.07132139641892568,
+      "interval": [
+       0.06643940108710039,
+       0.07653271428540344
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 332,
+      "of": 9997,
+      "rate": 0.03320996298889667,
+      "interval": [
+       0.029872886478949704,
+       0.03690564027073857
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 1235,
+     "of": 9997,
+     "rate": 0.1235370611183355,
+     "interval": [
+      0.11723100220715779,
+      0.13013232907377048
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4658,
+      "of": 4658,
+      "rate": 1.0,
+      "interval": [
+       0.999175978223374,
+       1.0
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 2560,
+      "of": 5339,
+      "rate": 0.4794905412998689,
+      "interval": [
+       0.466109552383397,
+       0.4929010224791678
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 3571,
+      "of": 8265,
+      "rate": 0.4320629159104658,
+      "interval": [
+       0.42141742764886947,
+       0.44277152728703356
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 4710,
+      "of": 12051,
+      "rate": 0.3908389345282549,
+      "interval": [
+       0.38216336677154167,
+       0.3995840739580389
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 4268,
+      "of": 9675,
+      "rate": 0.44113695090439276,
+      "interval": [
+       0.4312684743174908,
+       0.45105215208817734
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.4184255276582975,
+     "interval": [
+      0.41229035377279843,
+      0.4241272381714514
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.09006035143876501,
+     "interval": [
+      0.08392517755326606,
+      0.09576206195191889
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 10,
+      "of": 11,
+      "interval": [
+       0.6226415608917041,
+       0.9837678272946746
+      ]
+     },
+     "all": {
+      "caught": 10,
+      "of": 16,
+      "interval": [
+       0.3864104037661133,
+       0.8151876754845354
+      ]
+     }
+    }
+   },
+   "xgboost": {
+    "cutoff": 0.5167931318283081,
+    "validation": {
+     "challenged": 79030,
+     "overall": 0.04979792238757818,
+     "returning": 0.061384622076404945
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 0.5167611241340637,
+      "challenged": 79105,
+      "overall": 0.0498451809498845,
+      "returning": 0.061442876494420005
+     }
+    },
+    "random_would_catch": 0.061384622076404945,
+    "detection": {
+     "A": {
+      "caught": 8996,
+      "of": 9997,
+      "rate": 0.8998699609882965,
+      "interval": [
+       0.8938313195588697,
+       0.9056014114639785
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 8347,
+      "of": 9997,
+      "rate": 0.8349504851455437,
+      "interval": [
+       0.8275451138278267,
+       0.8420985384123253
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 83,
+      "of": 9997,
+      "rate": 0.008302490747224167,
+      "interval": [
+       0.006702981271135794,
+       0.01027973559120057
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 0,
+      "of": 9997,
+      "rate": 0.0,
+      "interval": [
+       0.0,
+       0.00038411356655239983
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 633,
+     "of": 9997,
+     "rate": 0.06331899569870961,
+     "interval": [
+      0.05871077061612977,
+      0.06826269097730517
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4609,
+      "of": 4658,
+      "rate": 0.9894804637183341,
+      "interval": [
+       0.9861208015839877,
+       0.9920334407300068
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 4387,
+      "of": 5339,
+      "rate": 0.8216894549541113,
+      "interval": [
+       0.8111918483589932,
+       0.8317244774268058
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 4073,
+      "of": 8265,
+      "rate": 0.4928009679370841,
+      "interval": [
+       0.48202848151098965,
+       0.5035801432774095
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 7273,
+      "of": 12051,
+      "rate": 0.6035183802174093,
+      "interval": [
+       0.5947531211751307,
+       0.6122176638418578
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 6080,
+      "of": 9675,
+      "rate": 0.6284237726098191,
+      "interval": [
+       0.6187457626188162,
+       0.637999841755121
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.5810409789603547,
+     "interval": [
+      0.5772731819545863,
+      0.5849754926477944
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.2526758027408222,
+     "interval": [
+      0.2465406288553233,
+      0.25881097662632113
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 4,
+      "of": 11,
+      "interval": [
+       0.15166470989133155,
+       0.6461988273798758
+      ]
+     },
+     "all": {
+      "caught": 4,
+      "of": 16,
+      "interval": [
+       0.10182067420167083,
+       0.49498316729703157
+      ]
+     }
+    }
+   },
+   "freeman: comparison only": {
+    "cutoff": 2.4582967007953815,
+    "validation": {
+     "challenged": 61307,
+     "overall": 0.03863040905751304,
+     "returning": 0.04761871473665896
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 2.4582920690908443,
+      "challenged": 71597,
+      "overall": 0.04511428380593996,
+      "returning": 0.055611220888325506
+     }
+    },
+    "random_would_catch": 0.04761871473665896,
+    "detection": {
+     "A": {
+      "caught": 7218,
+      "of": 9997,
+      "rate": 0.7220166049814944,
+      "interval": [
+       0.7131505407337311,
+       0.7307121100493112
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 4589,
+      "of": 9997,
+      "rate": 0.459037711313394,
+      "interval": [
+       0.4492869654859765,
+       0.4688199254824146
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 0,
+      "of": 9997,
+      "rate": 0.0,
+      "interval": [
+       0.0,
+       0.00038411356655239983
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 4,
+      "of": 9997,
+      "rate": 0.00040012003601080324,
+      "interval": [
+       0.000155609521595624,
+       0.0010284367339102201
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 473,
+     "of": 9997,
+     "rate": 0.04731419425827749,
+     "interval": [
+      0.04332341979026408,
+      0.051652734245033104
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4295,
+      "of": 4658,
+      "rate": 0.9220695577501073,
+      "interval": [
+       0.914018975988849,
+       0.9294245504976918
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 2923,
+      "of": 5339,
+      "rate": 0.5474808016482487,
+      "interval": [
+       0.5341001961496634,
+       0.5607931305383715
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 2666,
+      "of": 8265,
+      "rate": 0.32256503327283725,
+      "interval": [
+       0.31257158992625605,
+       0.3327233386819397
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 4735,
+      "of": 12051,
+      "rate": 0.39291345116587834,
+      "interval": [
+       0.3842290227007075,
+       0.401666129151458
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 4406,
+      "of": 9675,
+      "rate": 0.45540051679586563,
+      "interval": [
+       0.4454968291817616,
+       0.46533960680427144
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.39368477209829617,
+     "interval": [
+      0.3891167350205061,
+      0.39808609249441496
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.06531959587876368,
+     "interval": [
+      0.06041812543763131,
+      0.07008769297455902
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 4,
+      "of": 11,
+      "interval": [
+       0.15166470989133155,
+       0.6461988273798758
+      ]
+     },
+     "all": {
+      "caught": 4,
+      "of": 16,
+      "interval": [
+       0.10182067420167083,
+       0.49498316729703157
+      ]
+     }
+    }
+   },
+   "forest: comparison only": {
+    "cutoff": 0.5733432127559674,
+    "validation": {
+     "challenged": 66754,
+     "overall": 0.04206264090927994,
+     "returning": 0.05184953893569955
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 0.5733430040854826,
+      "challenged": 66755,
+      "overall": 0.04206327102344403,
+      "returning": 0.051850315661273086
+     }
+    },
+    "random_would_catch": 0.05184953893569955,
+    "detection": {
+     "A": {
+      "caught": 5817,
+      "of": 9997,
+      "rate": 0.5818745623687106,
+      "interval": [
+       0.572175926630386,
+       0.5915102998467124
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 2225,
+      "of": 9997,
+      "rate": 0.2225667700310093,
+      "interval": [
+       0.21452012578752755,
+       0.2308265460093782
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 230,
+      "of": 9997,
+      "rate": 0.023006902070621185,
+      "interval": [
+       0.020246057299106373,
+       0.02613418588226906
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 114,
+      "of": 9997,
+      "rate": 0.011403421026307892,
+      "interval": [
+       0.00950172404553138,
+       0.013680471156194175
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 526,
+     "of": 9997,
+     "rate": 0.052615784735420626,
+     "interval": [
+      0.048408523877292754,
+      0.057166738286637556
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4634,
+      "of": 4658,
+      "rate": 0.9948475740661228,
+      "interval": [
+       0.9923445504563998,
+       0.9965350673215637
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 1183,
+      "of": 5339,
+      "rate": 0.2215770743584941,
+      "interval": [
+       0.21063938339265625,
+       0.23291513289229862
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 2519,
+      "of": 8265,
+      "rate": 0.30477918935269205,
+      "interval": [
+       0.29494791240822854,
+       0.31479185391248327
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 3012,
+      "of": 12051,
+      "rate": 0.2499377645008713,
+      "interval": [
+       0.2422878863600878,
+       0.25774701492352375
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 2741,
+      "of": 9675,
+      "rate": 0.2833074935400517,
+      "interval": [
+       0.2744160718780365,
+       0.2923709224318551
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.27581607815678033,
+     "interval": [
+      0.27028108432529757,
+      0.2807175485979127
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": -0.05254909806275215,
+     "interval": [
+      -0.05795071854889794,
+      -0.0474142242672802
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 7,
+      "of": 11,
+      "interval": [
+       0.35380117262012434,
+       0.8483352901086686
+      ]
+     },
+     "all": {
+      "caught": 7,
+      "of": 16,
+      "interval": [
+       0.2309865228140567,
+       0.6682144375606189
+      ]
+     }
+    }
+   },
+   "xgboost: comparison only": {
+    "cutoff": 0.6960185170173645,
+    "validation": {
+     "challenged": 66754,
+     "overall": 0.04206264090927994,
+     "returning": 0.05184953893569955
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 0.6960127949714661,
+      "challenged": 66755,
+      "overall": 0.04206327102344403,
+      "returning": 0.051850315661273086
+     }
+    },
+    "random_would_catch": 0.05184953893569955,
+    "detection": {
+     "A": {
+      "caught": 8780,
+      "of": 9997,
+      "rate": 0.8782634790437132,
+      "interval": [
+       0.8717080907532362,
+       0.8845282750661262
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 7958,
+      "of": 9997,
+      "rate": 0.796038811643493,
+      "interval": [
+       0.7880271245839334,
+       0.8038230736554959
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 73,
+      "of": 9997,
+      "rate": 0.007302190657197159,
+      "interval": [
+       0.0058120959457398855,
+       0.00917078919421287
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 0,
+      "of": 9997,
+      "rate": 0.0,
+      "interval": [
+       0.0,
+       0.00038411356655239983
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 536,
+     "of": 9997,
+     "rate": 0.053616084825447635,
+     "interval": [
+      0.0493694184379296,
+      0.05820567544838433
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4602,
+      "of": 4658,
+      "rate": 0.9879776728209532,
+      "interval": [
+       0.9844213260345338,
+       0.9907298111495492
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 4178,
+      "of": 5339,
+      "rate": 0.7825435474808017,
+      "interval": [
+       0.7712773328305703,
+       0.7934034691769276
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 3731,
+      "of": 8265,
+      "rate": 0.4514216575922565,
+      "interval": [
+       0.4407182391098384,
+       0.4621702121933941
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 7042,
+      "of": 12051,
+      "rate": 0.5843498464857688,
+      "interval": [
+       0.57552525372889,
+       0.5931206805154137
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 6038,
+      "of": 9675,
+      "rate": 0.6240826873385013,
+      "interval": [
+       0.6143838402494599,
+       0.6336830394695838
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.5605348271148011,
+     "interval": [
+      0.556533626754693,
+      0.5647360874929145
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.2321696508952686,
+     "interval": [
+      0.22573438698276144,
+      0.23850488479877302
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 4,
+      "of": 11,
+      "interval": [
+       0.15166470989133155,
+       0.6461988273798758
+      ]
+     },
+     "all": {
+      "caught": 4,
+      "of": 16,
+      "interval": [
+       0.10182067420167083,
+       0.49498316729703157
+      ]
+     }
+    }
+   }
+  },
+  "ml_against_freeman": {
+   "freeman": {
+    "cutoff": 2.4582967007953815,
+    "validation": {
+     "challenged": 61307,
+     "overall": 0.03863040905751304,
+     "returning": 0.04761871473665896
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 2.4582920690908443,
+      "challenged": 71597,
+      "overall": 0.04511428380593996,
+      "returning": 0.055611220888325506
+     }
+    },
+    "random_would_catch": 0.04761871473665896,
+    "detection": {
+     "A": {
+      "caught": 7218,
+      "of": 9997,
+      "rate": 0.7220166049814944,
+      "interval": [
+       0.7131505407337311,
+       0.7307121100493112
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 4589,
+      "of": 9997,
+      "rate": 0.459037711313394,
+      "interval": [
+       0.4492869654859765,
+       0.4688199254824146
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 0,
+      "of": 9997,
+      "rate": 0.0,
+      "interval": [
+       0.0,
+       0.00038411356655239983
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 4,
+      "of": 9997,
+      "rate": 0.00040012003601080324,
+      "interval": [
+       0.000155609521595624,
+       0.0010284367339102201
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 473,
+     "of": 9997,
+     "rate": 0.04731419425827749,
+     "interval": [
+      0.04332341979026408,
+      0.051652734245033104
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4295,
+      "of": 4658,
+      "rate": 0.9220695577501073,
+      "interval": [
+       0.914018975988849,
+       0.9294245504976918
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 2923,
+      "of": 5339,
+      "rate": 0.5474808016482487,
+      "interval": [
+       0.5341001961496634,
+       0.5607931305383715
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 2666,
+      "of": 8265,
+      "rate": 0.32256503327283725,
+      "interval": [
+       0.31257158992625605,
+       0.3327233386819397
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 4735,
+      "of": 12051,
+      "rate": 0.39291345116587834,
+      "interval": [
+       0.3842290227007075,
+       0.401666129151458
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 4406,
+      "of": 9675,
+      "rate": 0.45540051679586563,
+      "interval": [
+       0.4454968291817616,
+       0.46533960680427144
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.39368477209829617,
+     "interval": [
+      0.3891834216931746,
+      0.3984195258577573
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 4,
+      "of": 11,
+      "interval": [
+       0.15166470989133155,
+       0.6461988273798758
+      ]
+     },
+     "all": {
+      "caught": 4,
+      "of": 16,
+      "interval": [
+       0.10182067420167083,
+       0.49498316729703157
+      ]
+     }
+    }
+   },
+   "xgboost": {
+    "cutoff": 0.7770098447799683,
+    "validation": {
+     "challenged": 61303,
+     "overall": 0.038627888600856704,
+     "returning": 0.047615607834364825
+    },
+    "next_lower": {
+     "validation": {
+      "cutoff": 0.7769725918769836,
+      "challenged": 61314,
+      "overall": 0.03863481985666163,
+      "returning": 0.0476241518156737
+     }
+    },
+    "random_would_catch": 0.047615607834364825,
+    "detection": {
+     "A": {
+      "caught": 8692,
+      "of": 9997,
+      "rate": 0.8694608382514755,
+      "interval": [
+       0.862714642441131,
+       0.8759232042212555
+      ],
+      "has_skill": true
+     },
+     "B": {
+      "caught": 7782,
+      "of": 9997,
+      "rate": 0.7784335300590177,
+      "interval": [
+       0.7701864732610948,
+       0.7864666866643831
+      ],
+      "has_skill": true
+     },
+     "C": {
+      "caught": 70,
+      "of": 9997,
+      "rate": 0.007002100630189057,
+      "interval": [
+       0.005546284261664728,
+       0.008836651361572944
+      ],
+      "has_skill": false
+     },
+     "D": {
+      "caught": 0,
+      "of": 9997,
+      "rate": 0.0,
+      "interval": [
+       0.0,
+       0.00038411356655239983
+      ],
+      "has_skill": false
+     }
+    },
+    "same_victims_unchanged": {
+     "caught": 489,
+     "of": 9997,
+     "rate": 0.048914674402320696,
+     "interval": [
+      0.04485713109137107,
+      0.05331875369973988
+     ],
+     "has_skill": false
+    },
+    "a_by_country": {
+     "abroad": {
+      "caught": 4600,
+      "of": 4658,
+      "rate": 0.9875483039931301,
+      "interval": [
+       0.9839381097406312,
+       0.9903549974063341
+      ],
+      "has_skill": true
+     },
+     "home": {
+      "caught": 4092,
+      "of": 5339,
+      "rate": 0.7664356621090092,
+      "interval": [
+       0.7548975172332455,
+       0.7775906769037553
+      ],
+      "has_skill": true
+     }
+    },
+    "abc_by_earlier_logins": {
+     "1-2": {
+      "caught": 3612,
+      "of": 8265,
+      "rate": 0.43702359346642466,
+      "interval": [
+       0.42636168802426994,
+       0.44774401285576126
+      ],
+      "has_skill": true
+     },
+     "3-9": {
+      "caught": 6913,
+      "of": 12051,
+      "rate": 0.5736453406356319,
+      "interval": [
+       0.5647935920100656,
+       0.5824501528416997
+      ],
+      "has_skill": true
+     },
+     "at least 10": {
+      "caught": 6019,
+      "of": 9675,
+      "rate": 0.6221188630490956,
+      "interval": [
+       0.6124108612296011,
+       0.6317299287646098
+      ],
+      "has_skill": true
+     }
+    },
+    "average_abc": {
+     "rate": 0.5516321563135607,
+     "interval": [
+      0.5476309559534527,
+      0.5558667600280083
+     ]
+    },
+    "difference_from_rules_abc": {
+     "rate": 0.1579473842152645,
+     "interval": [
+      0.15271248041078994,
+      0.1634156913740789
+     ]
+    },
+    "real_takeovers": {
+     "with_history": {
+      "caught": 4,
+      "of": 11,
+      "interval": [
+       0.15166470989133155,
+       0.6461988273798758
+      ]
+     },
+     "all": {
+      "caught": 4,
+      "of": 16,
+      "interval": [
+       0.10182067420167083,
+       0.49498316729703157
+      ]
+     }
+    }
+   }
+  },
+  "decision": {
+   "goes_live": "rules",
+   "qualifies": {
+    "ml against rules": false,
+    "ml against freeman": true,
+    "freeman against rules": false
+   },
+   "conditions": {
+    "ml against rules": [
+     {
+      "condition": "challenge rate",
+      "needs": "not above the rules' rate",
+      "measured": "0.00 points below",
+      "pass": true
+     },
+     {
+      "condition": "average",
+      "needs": "+5.0 points or more, interval above 0",
+      "measured": "+23.2 points (22.6 to 23.9)",
+      "pass": true
+     },
+     {
+      "condition": "hidden loss",
+      "needs": "at most 2 points worse on A, B, C and D",
+      "measured": "lowest difference: +0.0 points on D",
+      "pass": true
+     },
+     {
+      "condition": "real takeovers",
+      "needs": "at least as many caught",
+      "measured": "4 against 9",
+      "pass": false
+     }
+    ],
+    "ml against freeman": [
+     {
+      "condition": "average",
+      "needs": "+2.0 points or more, interval above 0",
+      "measured": "+15.8 points (15.3 to 16.3)",
+      "pass": true
+     },
+     {
+      "condition": "hidden loss",
+      "needs": "at most 2 points worse on A, B, C and D",
+      "measured": "lowest difference: -0.0 points on D",
+      "pass": true
+     },
+     {
+      "condition": "real takeovers",
+      "needs": "at least as many caught",
+      "measured": "4 against 4",
+      "pass": true
+     }
+    ],
+    "freeman against rules": [
+     {
+      "condition": "challenge rate",
+      "needs": "not above the rules' rate",
+      "measured": "0.34 points below",
+      "pass": true
+     },
+     {
+      "condition": "average",
+      "needs": "+5.0 points or more, interval above 0",
+      "measured": "+6.5 points (6.0 to 7.0)",
+      "pass": true
+     },
+     {
+      "condition": "hidden loss",
+      "needs": "at most 2 points worse on A, B, C and D",
+      "measured": "lowest difference: -0.4 points on C",
+      "pass": true
+     },
+     {
+      "condition": "real takeovers",
+      "needs": "at least as many caught",
+      "measured": "4 against 9",
+      "pass": false
+     }
+    ]
+   },
+   "method": "rules"
+  },
+  "live": {
+   "version": "1.0.0",
+   "method": "rules",
+   "threshold": 45,
+   "challenge_when": "score >= threshold, and the user has an earlier successful login",
+   "threshold_from": "successful logins before 2020-08-11 04:50:09.757",
+   "locked_commit": "4118a2278e47654bc7804c592973ede7c3eff291",
+   "split_sha256": "f2eb2b14b931c956eb2a349d0c62b44debbf72d0bd512c685a6b15276fb83a10",
+   "kind": "rules",
+   "file": "rules.json",
+   "sha256": "e1aa4b2c0c40633ec9b0ef5a5e076c7631ce9e8a3953919d6a9e1bedff7db9a8",
+   "inputs": [
+    "new_ip",
+    "new_device_type",
+    "new_os",
+    "country_share",
+    "asn_share",
+    "browser_share",
+    "hour_share",
+    "hours_since_last_success",
+    "fails_1h",
+    "fails_24h",
+    "prior_successes",
+    "no_history"
+   ]
+  }
+ },
+ "walk_forward": {
+  "label": "real takeovers, walk-forward",
+  "locked_commit": "4118a2278e47654bc7804c592973ede7c3eff291",
+  "months": {
+   "2020-06": {
+    "rules": {
+     "cutoff": 40,
+     "earlier_data": {
+      "challenged": 194277,
+      "overall": 0.049601152373988454,
+      "returning": 0.07994148726051747
+     },
+     "month": {
+      "challenged": 67556,
+      "overall": 0.06678080837636713,
+      "returning": 0.08969745895261792
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 7,
+       "of": 10,
+       "interval": [
+        0.39677814534597083,
+        0.892208733443606
+       ]
+      },
+      "all": {
+       "caught": 7,
+       "of": 16,
+       "interval": [
+        0.2309865228140567,
+        0.6682144375606189
+       ]
+      }
+     }
+    },
+    "freeman": {
+     "cutoff": 2.1702440890676264,
+     "earlier_data": {
+      "challenged": 195730,
+      "overall": 0.049972119984150264,
+      "returning": 0.08053937059714267
+     },
+     "month": {
+      "challenged": 58900,
+      "overall": 0.05822413424963029,
+      "returning": 0.07820445752130374
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 3,
+       "of": 10,
+       "interval": [
+        0.10779126655639397,
+        0.603221854654029
+       ]
+      },
+      "all": {
+       "caught": 3,
+       "of": 16,
+       "interval": [
+        0.06591599019788684,
+        0.4300888116754912
+       ]
+      }
+     }
+    },
+    "forest": {
+     "cutoff": 0.5349467711560584,
+     "earlier_data": {
+      "challenged": 195837,
+      "overall": 0.049999438314698996,
+      "returning": 0.0805833991704523
+     },
+     "month": {
+      "challenged": 99590,
+      "overall": 0.09844722461664993,
+      "returning": 0.13223059294646247
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 8,
+       "of": 10,
+       "interval": [
+        0.4901624691221323,
+        0.9433178490622331
+       ]
+      },
+      "all": {
+       "caught": 8,
+       "of": 16,
+       "interval": [
+        0.27999563470387406,
+        0.7200043652961259
+       ]
+      }
+     }
+    },
+    "xgboost": {
+     "cutoff": 0.39840948581695557,
+     "earlier_data": {
+      "challenged": 195839,
+      "overall": 0.049999948937699906,
+      "returning": 0.0805842221344394
+     },
+     "month": {
+      "challenged": 70267,
+      "overall": 0.0694607001921693,
+      "returning": 0.09329698839812309
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 3,
+       "of": 10,
+       "interval": [
+        0.10779126655639397,
+        0.603221854654029
+       ]
+      },
+      "all": {
+       "caught": 3,
+       "of": 16,
+       "interval": [
+        0.06591599019788684,
+        0.4300888116754912
+       ]
+      }
+     }
+    }
+   },
+   "2020-07": {
+    "rules": {
+     "cutoff": 45,
+     "earlier_data": {
+      "challenged": 209629,
+      "overall": 0.04253496880929926,
+      "returning": 0.06585078692741143
+     },
+     "month": {
+      "challenged": 55273,
+      "overall": 0.05576298938775016,
+      "returning": 0.07355326700103397
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 4,
+       "of": 7,
+       "interval": [
+        0.2504583627530356,
+        0.8417801460075546
+       ]
+      },
+      "all": {
+       "caught": 4,
+       "of": 10,
+       "interval": [
+        0.16818032852640694,
+        0.6873262320788046
+       ]
+      }
+     }
+    },
+    "freeman": {
+     "cutoff": 2.3597882348921324,
+     "earlier_data": {
+      "challenged": 185201,
+      "overall": 0.03757838256372464,
+      "returning": 0.05817721588970765
+     },
+     "month": {
+      "challenged": 48275,
+      "overall": 0.048702952846663636,
+      "returning": 0.06424084027418296
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 3,
+       "of": 7,
+       "interval": [
+        0.15821985399244537,
+        0.7495416372469643
+       ]
+      },
+      "all": {
+       "caught": 3,
+       "of": 10,
+       "interval": [
+        0.10779126655639397,
+        0.603221854654029
+       ]
+      }
+     }
+    },
+    "forest": {
+     "cutoff": 0.5425041948342337,
+     "earlier_data": {
+      "challenged": 246204,
+      "overall": 0.04995625347983683,
+      "returning": 0.07734009676464805
+     },
+     "month": {
+      "challenged": 94509,
+      "overall": 0.09534681244091835,
+      "returning": 0.12576566698027464
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 5,
+       "of": 7,
+       "interval": [
+        0.358934449531054,
+        0.9177810767507166
+       ]
+      },
+      "all": {
+       "caught": 5,
+       "of": 10,
+       "interval": [
+        0.23659308901147938,
+        0.7634069109885205
+       ]
+      }
+     }
+    },
+    "xgboost": {
+     "cutoff": 0.4514566659927368,
+     "earlier_data": {
+      "challenged": 246402,
+      "overall": 0.049996428855496884,
+      "returning": 0.07740229453218797
+     },
+     "month": {
+      "challenged": 72341,
+      "overall": 0.0729822954299429,
+      "returning": 0.09626611343914386
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 2,
+       "of": 7,
+       "interval": [
+        0.0822189232492833,
+        0.6410655504689459
+       ]
+      },
+      "all": {
+       "caught": 2,
+       "of": 10,
+       "interval": [
+        0.056682150937766844,
+        0.5098375308778678
+       ]
+      }
+     }
+    }
+   },
+   "2020-08": {
+    "rules": {
+     "cutoff": 45,
+     "earlier_data": {
+      "challenged": 264902,
+      "overall": 0.04474994530885085,
+      "returning": 0.06732178477370114
+     },
+     "month": {
+      "challenged": 49058,
+      "overall": 0.05056754227190078,
+      "returning": 0.06449416163374341
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 13,
+       "of": 13,
+       "interval": [
+        0.7719046248681997,
+        1.0
+       ]
+      },
+      "all": {
+       "caught": 13,
+       "of": 17,
+       "interval": [
+        0.5273820168822574,
+        0.9044495574456308
+       ]
+      }
+     }
+    },
+    "freeman": {
+     "cutoff": 2.43880308939136,
+     "earlier_data": {
+      "challenged": 233405,
+      "overall": 0.039429151100453495,
+      "returning": 0.05931718588423536
+     },
+     "month": {
+      "challenged": 46520,
+      "overall": 0.04795144658340789,
+      "returning": 0.06115757672962093
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 12,
+       "of": 13,
+       "interval": [
+        0.6668604882863951,
+        0.986289578909774
+       ]
+      },
+      "all": {
+       "caught": 12,
+       "of": 17,
+       "interval": [
+        0.46866889751771845,
+        0.8672001047373057
+       ]
+      }
+     }
+    },
+    "forest": {
+     "cutoff": 0.5384503271630978,
+     "earlier_data": {
+      "challenged": 295949,
+      "overall": 0.04999472093154864,
+      "returning": 0.07521202135881223
+     },
+     "month": {
+      "challenged": 90090,
+      "overall": 0.09286212000643201,
+      "returning": 0.11843693223498603
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 13,
+       "of": 13,
+       "interval": [
+        0.7719046248681997,
+        1.0
+       ]
+      },
+      "all": {
+       "caught": 13,
+       "of": 17,
+       "interval": [
+        0.5273820168822574,
+        0.9044495574456308
+       ]
+      }
+     }
+    },
+    "xgboost": {
+     "cutoff": 0.5100828409194946,
+     "earlier_data": {
+      "challenged": 295978,
+      "overall": 0.0499996199070715,
+      "returning": 0.07521939137398176
+     },
+     "month": {
+      "challenged": 64024,
+      "overall": 0.06599405451539353,
+      "returning": 0.0841692324277139
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 12,
+       "of": 13,
+       "interval": [
+        0.6668604882863951,
+        0.986289578909774
+       ]
+      },
+      "all": {
+       "caught": 12,
+       "of": 17,
+       "interval": [
+        0.46866889751771845,
+        0.8672001047373057
+       ]
+      }
+     }
+    }
+   },
+   "2020-09": {
+    "rules": {
+     "cutoff": 45,
+     "earlier_data": {
+      "challenged": 313960,
+      "overall": 0.04556912272471887,
+      "returning": 0.0668637197022439
+     },
+     "month": {
+      "challenged": 47846,
+      "overall": 0.0491918395379179,
+      "returning": 0.062255705623650036
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 10,
+       "of": 13,
+       "interval": [
+        0.4974362383948036,
+        0.918204713457304
+       ]
+      },
+      "all": {
+       "caught": 10,
+       "of": 16,
+       "interval": [
+        0.3864104037661133,
+        0.8151876754845354
+       ]
+      }
+     }
+    },
+    "freeman": {
+     "cutoff": 2.5022887934634896,
+     "earlier_data": {
+      "challenged": 280179,
+      "overall": 0.040666044196359434,
+      "returning": 0.05966941687621033
+     },
+     "month": {
+      "challenged": 43253,
+      "overall": 0.044469645018048794,
+      "returning": 0.056279438936164675
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 6,
+       "of": 13,
+       "interval": [
+        0.23206067674961361,
+        0.7085620444143711
+       ]
+      },
+      "all": {
+       "caught": 6,
+       "of": 16,
+       "interval": [
+        0.1848123245154645,
+        0.6135895962338866
+       ]
+      }
+     }
+    },
+    "forest": {
+     "cutoff": 0.5403110842216547,
+     "earlier_data": {
+      "challenged": 344402,
+      "overall": 0.04998756849483574,
+      "returning": 0.07334691933014462
+     },
+     "month": {
+      "challenged": 85283,
+      "overall": 0.08768188879555766,
+      "returning": 0.11096754885887528
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 11,
+       "of": 13,
+       "interval": [
+        0.5776536874893673,
+        0.956741822034771
+       ]
+      },
+      "all": {
+       "caught": 11,
+       "of": 16,
+       "interval": [
+        0.4440435565274822,
+        0.858353562348491
+       ]
+      }
+     }
+    },
+    "xgboost": {
+     "cutoff": 0.5019057393074036,
+     "earlier_data": {
+      "challenged": 344481,
+      "overall": 0.049999034798489876,
+      "returning": 0.07336374387421545
+     },
+     "month": {
+      "challenged": 48478,
+      "overall": 0.04984161679386331,
+      "returning": 0.06307804408358707
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 8,
+       "of": 13,
+       "interval": [
+        0.3552289133643685,
+        0.8229029231436776
+       ]
+      },
+      "all": {
+       "caught": 8,
+       "of": 16,
+       "interval": [
+        0.27999563470387406,
+        0.7200043652961259
+       ]
+      }
+     }
+    }
+   },
+   "2020-10": {
+    "rules": {
+     "cutoff": 45,
+     "earlier_data": {
+      "challenged": 361806,
+      "overall": 0.0460172817592199,
+      "returning": 0.06621558580696665
+     },
+     "month": {
+      "challenged": 45092,
+      "overall": 0.04446723534342488,
+      "returning": 0.054299122028522336
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 9,
+       "of": 12,
+       "interval": [
+        0.4676946629183366,
+        0.9110583323051143
+       ]
+      },
+      "all": {
+       "caught": 9,
+       "of": 14,
+       "interval": [
+        0.3876442292429553,
+        0.8365526834990504
+       ]
+      }
+     }
+    },
+    "freeman": {
+     "cutoff": 2.5522661098188335,
+     "earlier_data": {
+      "challenged": 323977,
+      "overall": 0.04120589733864775,
+      "returning": 0.05929234684605461
+     },
+     "month": {
+      "challenged": 42433,
+      "overall": 0.041845076672747894,
+      "returning": 0.05109719340539981
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 6,
+       "of": 12,
+       "interval": [
+        0.2537815961625239,
+        0.7462184038374762
+       ]
+      },
+      "all": {
+       "caught": 6,
+       "of": 14,
+       "interval": [
+        0.21380798780428648,
+        0.6740935558247105
+       ]
+      }
+     }
+    },
+    "forest": {
+     "cutoff": 0.5394332804966474,
+     "earlier_data": {
+      "challenged": 393119,
+      "overall": 0.04999991096859303,
+      "returning": 0.0719463051382479
+     },
+     "month": {
+      "challenged": 85093,
+      "overall": 0.08391400818500074,
+      "returning": 0.10246773686625235
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 11,
+       "of": 12,
+       "interval": [
+        0.6461200862787543,
+        0.9851349057603305
+       ]
+      },
+      "all": {
+       "caught": 11,
+       "of": 14,
+       "interval": [
+        0.5241076920169465,
+        0.9242861334670647
+       ]
+      }
+     }
+    },
+    "xgboost": {
+     "cutoff": 0.5281497836112976,
+     "earlier_data": {
+      "challenged": 392778,
+      "overall": 0.049956539954624506,
+      "returning": 0.07188389734302014
+     },
+     "month": {
+      "challenged": 53898,
+      "overall": 0.053151225284749276,
+      "returning": 0.06490317748366221
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 5,
+       "of": 12,
+       "interval": [
+        0.19326031243460717,
+        0.6804886891575758
+       ]
+      },
+      "all": {
+       "caught": 5,
+       "of": 14,
+       "interval": [
+        0.16344731650094962,
+        0.6123557707570447
+       ]
+      }
+     }
+    }
+   },
+   "2020-11": {
+    "rules": {
+     "cutoff": 45,
+     "earlier_data": {
+      "challenged": 406898,
+      "overall": 0.045840203577018006,
+      "returning": 0.06464343939739119
+     },
+     "month": {
+      "challenged": 39004,
+      "overall": 0.04047636837604709,
+      "returning": 0.05021176894656213
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 4,
+       "of": 5,
+       "interval": [
+        0.375534627029995,
+        0.9637758917743693
+       ]
+      },
+      "all": {
+       "caught": 4,
+       "of": 8,
+       "interval": [
+        0.21521606069626764,
+        0.7847839393037324
+       ]
+      }
+     }
+    },
+    "freeman": {
+     "cutoff": 2.610958485464666,
+     "earlier_data": {
+      "challenged": 367012,
+      "overall": 0.041346737499836646,
+      "returning": 0.05830679428288006
+     },
+     "month": {
+      "challenged": 36091,
+      "overall": 0.03745340506255552,
+      "returning": 0.04646172067096641
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 0,
+       "of": 5,
+       "interval": [
+        0.0,
+        0.43448246865939283
+       ]
+      },
+      "all": {
+       "caught": 0,
+       "of": 8,
+       "interval": [
+        0.0,
+        0.3244075683414076
+       ]
+      }
+     }
+    },
+    "forest": {
+     "cutoff": 0.539545835863167,
+     "earlier_data": {
+      "challenged": 443822,
+      "overall": 0.04999997746845471,
+      "returning": 0.07050951481754383
+     },
+     "month": {
+      "challenged": 74894,
+      "overall": 0.0777211858567242,
+      "returning": 0.09641473242446479
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 5,
+       "of": 5,
+       "interval": [
+        0.5655175313406071,
+        1.0
+       ]
+      },
+      "all": {
+       "caught": 5,
+       "of": 8,
+       "interval": [
+        0.305742392653771,
+        0.8631557152608772
+       ]
+      }
+     }
+    },
+    "xgboost": {
+     "cutoff": 0.5233365297317505,
+     "earlier_data": {
+      "challenged": 443820,
+      "overall": 0.04999975215300181,
+      "returning": 0.07050919707973535
+     },
+     "month": {
+      "challenged": 43283,
+      "overall": 0.04491689704698098,
+      "returning": 0.05572033625561606
+     },
+     "real_takeovers": {
+      "with_history": {
+       "caught": 1,
+       "of": 5,
+       "interval": [
+        0.03622410822563068,
+        0.624465372970005
+       ]
+      },
+      "all": {
+       "caught": 1,
+       "of": 8,
+       "interval": [
+        0.022417491199971915,
+        0.4708881850560839
+       ]
+      }
+     }
+    }
+   }
+  },
+  "pooled": {
+   "rules": {
+    "with_history": {
+     "caught": 47,
+     "of": 60,
+     "interval": [
+      0.6637997232345094,
+      0.8687695600460952
+     ]
+    },
+    "all": {
+     "caught": 47,
+     "of": 81,
+     "interval": [
+      0.471536600578956,
+      0.6816903732545402
+     ]
+    }
+   },
+   "freeman": {
+    "with_history": {
+     "caught": 30,
+     "of": 60,
+     "interval": [
+      0.377350241506325,
+      0.622649758493675
+     ]
+    },
+    "all": {
+     "caught": 30,
+     "of": 81,
+     "interval": [
+      0.27331684185034594,
+      0.4791626619570829
+     ]
+    }
+   },
+   "forest": {
+    "with_history": {
+     "caught": 53,
+     "of": 60,
+     "interval": [
+      0.7782121187599428,
+      0.9423227939138163
+     ]
+    },
+    "all": {
+     "caught": 53,
+     "of": 81,
+     "interval": [
+      0.5458937520257121,
+      0.7487735053463963
+     ]
+    }
+   },
+   "xgboost": {
+    "with_history": {
+     "caught": 31,
+     "of": 60,
+     "interval": [
+      0.39307809940223737,
+      0.6382495054966218
+     ]
+    },
+    "all": {
+     "caught": 31,
+     "of": 81,
+     "interval": [
+      0.28446535900768766,
+      0.4915875253895098
+     ]
+    }
+   }
+  }
+ }
+}

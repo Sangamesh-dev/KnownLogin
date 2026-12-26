@@ -6,6 +6,7 @@ RUN pip install --no-cache-dir --root-user-action=ignore --disable-pip-version-c
 COPY alembic.ini ./
 COPY migrations migrations
 COPY models/live models/live
+COPY reports/week3_results.json reports/
 COPY src/knownlogin_api src/knownlogin_api
 RUN useradd --no-create-home app
 USER app

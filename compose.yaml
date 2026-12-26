@@ -57,6 +57,11 @@ services:
     <<: *api
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["./data/ip:/app/ip-data:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      start_period: 30s
+      start_interval: 1s
     depends_on:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
