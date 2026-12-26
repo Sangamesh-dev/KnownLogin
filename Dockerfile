@@ -1,3 +1,10 @@
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
 FROM python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS api
 WORKDIR /app
 ENV PYTHONPATH=/app/src PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
@@ -8,6 +15,7 @@ COPY migrations migrations
 COPY models/live models/live
 COPY reports/week3_results.json reports/
 COPY src/knownlogin_api src/knownlogin_api
+COPY --from=web /web/dist web/dist
 RUN useradd --no-create-home app
 USER app
 # The API reads X-Forwarded-For itself, and only from TRUSTED_PROXIES.
@@ -26,3 +34,12 @@ COPY tests tests
 COPY tests_api tests_api
 USER app
 CMD ["pytest", "-q", "-p", "no:cacheprovider", "tests_api"]
+
+# The browser tests, in Chromium and Firefox.
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 AS web-test
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY web/ ./
+USER pwuser
+CMD ["npx", "playwright", "test"]

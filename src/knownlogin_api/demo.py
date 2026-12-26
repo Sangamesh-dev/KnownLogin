@@ -93,12 +93,16 @@ def about(ctx: Context, me: dict) -> dict:
     """What the page needs to log in as the temporary user. Only this visitor's browser gets it."""
     return {"user": me["account"].name, "password": ctx.fernet.decrypt(me["password"]).decode(),
             "expires_at": me["account"].expires_at, "csrf_token": me["csrf"],
-            "usual": asdict(USUAL), "earlier_logins": HISTORY_LOGINS}
+            "usual": asdict(USUAL), "earlier_logins": HISTORY_LOGINS, "threshold": ctx.rules.threshold}
 
 
 @router.get("/demo/visitor")
-def same_visitor(request: Request, ctx: Ctx) -> dict:
-    return about(ctx, visitor(request, ctx))
+def same_visitor(request: Request, ctx: Ctx) -> dict | None:
+    """After a page reload. Nothing if this browser has no temporary user yet."""
+    try:
+        return about(ctx, visitor(request, ctx))
+    except HTTPException:
+        return None
 
 
 @router.post("/demo/visitor")

@@ -1,0 +1,62 @@
+// Plain words for what the API returns.
+import type { Incident, LoginRow, Outcome, Verdict } from "./api";
+
+export const RULES: Record<string, string> = {
+  NEW_COUNTRY: "New country",
+  FAILED_BURST: "Many wrong passwords just before",
+  NEW_DEVICE_TYPE: "New kind of device",
+  NEW_NETWORK: "New internet provider",
+  NEW_SOFTWARE: "New operating system or browser",
+  NEW_IP: "New IP address",
+  UNUSUAL_HOUR: "Unusual time of day",
+};
+
+export const STATUS: Record<Outcome, string> = {
+  succeeded: "Signed in",
+  waiting_for_code: "Waiting for the code",
+  wrong_password: "Wrong password",
+  blocked: "Locked out",
+};
+
+export const VERDICTS: Record<Verdict, string> = { real_user: "Real user", takeover: "Takeover" };
+
+const DEVICES: Record<string, string> = { desktop: "Computer", mobile: "Phone", tablet: "Tablet" };
+const countries = new Intl.DisplayNames("en", { type: "region" });
+
+export function country(code: string | null): string {
+  if (!code) return "Unknown";
+  try {
+    return countries.of(code) ?? code;
+  } catch {
+    return code; // not a country code
+  }
+}
+
+export const deviceType = (kind: string | null) => (kind ? (DEVICES[kind] ?? kind) : "Unknown");
+
+export const device = (row: { device: string | null; os: string | null; browser: string | null }) =>
+  row.device || row.os || row.browser
+    ? [deviceType(row.device), row.os, row.browser].filter(Boolean).join(", ")
+    : "Unknown";
+
+export function points(score: number): string {
+  return score === 1 ? "1 point" : `${score} points`;
+}
+
+/** How the login ended, in one sentence. */
+export function ending(login: Incident | LoginRow): string {
+  if (login.outcome === "wrong_password") return "The password was wrong, so nobody got in.";
+  if (login.outcome === "blocked") return "Too many wrong codes. This account was locked for a short time.";
+  if (login.outcome === "waiting_for_code") return "Nobody got in. The sign-in code was never entered.";
+  return login.decision === "challenge" ? "Let in after the right sign-in code." : "Let in without a code.";
+}
+
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+
+/** The reader's own time zone. The date only if it is not today. */
+export function time(iso: string): string {
+  const at = new Date(iso);
+  return sameDay(at, new Date()) ? clock.format(at) : `${day.format(at)}, ${clock.format(at)}`;
+}

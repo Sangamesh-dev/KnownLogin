@@ -89,14 +89,15 @@ def logins(filters: Annotated[Filters, Query()], user: Analyst, ctx: Ctx) -> dic
 
 
 def compare(con: psycopg.Connection, login: dict) -> dict:
-    """This login beside the user's three most common values, from logins trusted before it."""
+    """This login beside the user's most common values, from logins trusted before it."""
     result = {}
     for name in ("ip", "country", "asn", "device", "os", "browser", "part_of_day_utc"):
         usual = PART_OF_DAY.format("trusted_at") if name == "part_of_day_utc" else name
+        most = 4 if name == "part_of_day_utc" else 3
         rows = con.execute(f"""
             SELECT {usual}, count(*) / sum(count(*)) OVER () FROM login_attempts
             WHERE user_id = %s AND trusted_at < %s AND {usual} IS NOT NULL
-            GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3""", [login["user_id"], login["at"]]).fetchall()
+            GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT {most}""", [login["user_id"], login["at"]]).fetchall()
         result[name] = {"this_login": login[name],
                         "usual": [{"value": value, "share": round(float(share), 3)} for value, share in rows]}
     return result

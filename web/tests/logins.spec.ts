@@ -1,0 +1,226 @@
+import { accessible, enterCode, expect, heading, logIn, openIncident, test } from "./kit";
+
+test("everything works with only the keyboard", async ({ page }) => {
+  const press = (key: string) => page.keyboard.press(key);
+  const focused = page.locator(":focus");
+  /** Tab on until the named control has the focus. It must be visible and not covered. */
+  async function tabTo(name: string) {
+    for (let steps = 0; steps < 15; steps++) {
+      await press("Tab");
+      const reached = await focused.evaluate(async (one) => {
+        await Promise.allSettled(document.getAnimations().map((moving) => moving.finished));
+        const box = one.getBoundingClientRect();
+        const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        const seen = one.contains(top) || Boolean(top?.contains(one)) || one.className === "skip";
+        const ring = getComputedStyle(one).outlineStyle !== "none" || one.closest(".logins") !== null;
+        const label = (one as HTMLInputElement).labels?.[0]?.textContent ?? one.textContent;
+        return { label: label ?? "", good: seen && ring };
+      });
+      expect(reached.good, `${reached.label} is visible and shows the focus`).toBe(true);
+      if (reached.label.includes(name)) return;
+    }
+    throw new Error(`Tab never reached ${name}`);
+  }
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Log in" }).waitFor();
+  await tabTo("Skip to the page");
+  await press("Enter");
+  await tabTo("New country, known device");
+  await press("ArrowDown");
+  await press("ArrowDown");
+  await press("ArrowUp");
+  await press("ArrowUp");
+  await tabTo("Log in");
+  await press("Enter");
+  await expect(heading(page, "Was this you?")).toBeFocused();
+  await tabTo("Sign-in code");
+  await page.keyboard.type((await page.locator(".big").textContent())!);
+  await press("Enter");
+  await expect(heading(page, "Let in after the code")).toBeFocused();
+  await tabTo("See the full incident");
+  await press("Enter");
+  await expect(heading(page, /^Incident/)).toBeFocused();
+  await heading(page, "Your verdict").waitFor();
+  await tabTo("Close");
+  await tabTo("Note");
+  await page.keyboard.type("It was me");
+  await tabTo("Takeover");
+  await tabTo("Real user");
+  await press("Space");
+  await expect(page.getByText(/^Saved as real user/)).toBeVisible();
+  await press("Escape");
+  await expect(page).toHaveURL("/logins");
+  await expect(focused).toHaveAttribute("id", /^login-/);
+  await press("Enter");
+  await expect(heading(page, /^Incident/)).toBeFocused();
+});
+
+test("the panel has its own address: row, reload, Back, Esc and a kept draft", async ({ page }) => {
+  await page.goto("/");
+  await logIn(page, /^Usual login/);
+  const id = await openIncident(page);
+  await page.getByLabel("Note").fill("Half a note");
+  await page.keyboard.press("Escape");
+  const row = page.locator(`#login-${id}`);
+  await expect(row).toBeFocused();
+
+  await page.getByRole("row").filter({ has: row }).getByText("Norway").click({ force: true }); // the link covers its row
+  await expect(page).toHaveURL(`/logins/${id}`);
+  await expect(page.getByLabel("Note")).toHaveValue("Half a note");
+  await expect(page).toHaveTitle(`Incident ${id} - KnownLogin`);
+  const wide = page.viewportSize()!.width >= 1200;
+  await expect(page.getByRole("table", { name: /^Logins/ })).toBeVisible({ visible: wide });
+  if (wide) {
+    // The table stays usable: open another login beside it.
+    await page.getByRole("row", { name: /sample-chen.*Spain/ }).click();
+    await expect(page.getByText("Sample data is read-only.")).toBeVisible();
+    await expect(page.getByLabel("Note")).toHaveCount(0);
+    await page.goBack();
+  }
+  await page.reload();
+  await expect(heading(page, `Incident ${id}`)).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL("/logins");
+  await expect(row).toBeFocused();
+  await accessible(page);
+});
+
+test("new logins are counted, not pushed in, and Pause stops asking", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/logins");
+  const rows = page.locator(".logins tbody tr");
+  await expect(rows).toHaveCount(25);
+  const first = await rows.first().textContent();
+  await page.evaluate(async () => {
+    const me = await (await fetch("/demo/visitor")).json();
+    await fetch("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: me.user, password: me.password, scenario: "copied_device" }),
+    });
+  });
+  await page.clock.runFor(5000);
+  const news = page.getByRole("button", { name: "Show 1 new login" });
+  await expect(news).toBeVisible();
+  expect(await rows.first().textContent()).toBe(first);
+  await news.click();
+  await expect(rows.first()).toContainText("demo-");
+  await expect(news).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.getByRole("button", { name: "Pause", pressed: true })).toBeVisible();
+  let asked = 0;
+  page.on("request", () => asked++);
+  await page.clock.runFor(20000);
+  expect(asked).toBe(0);
+});
+
+test("filters, pages and the empty list", async ({ page }) => {
+  await page.goto("/logins");
+  const rows = page.locator(".logins tbody tr");
+  await expect(rows).toHaveCount(25);
+  await page.getByRole("button", { name: "Older" }).click();
+  await expect(page.getByText("Page 2")).toBeVisible();
+  await expect(rows).toHaveCount(7);
+  await page.getByRole("button", { name: "Newer" }).click();
+  await expect(rows).toHaveCount(25);
+
+  await page.getByLabel("Decision").selectOption("Code needed");
+  await expect(rows.filter({ hasNotText: "Code needed" })).toHaveCount(0);
+  await expect(rows.first()).toBeVisible();
+  await page.getByLabel("Rule that fired").selectOption("Many wrong passwords just before");
+  await expect(rows).toHaveCount(1);
+  await page.getByText("More filters").click();
+  await accessible(page);
+  await page.getByLabel("User name").fill("nobody");
+  await expect(page.getByText("No login matches these filters.")).toBeVisible();
+  await accessible(page);
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(rows).toHaveCount(25);
+  await expect(page.getByLabel("User name")).toHaveValue("");
+  await page.getByLabel(/^Show the 40 earlier logins/).check();
+  await expect(rows.filter({ hasText: "demo-" }).first()).toBeVisible();
+});
+
+test("a server that is down, busy or broken, and a user that ran out", async ({ page }) => {
+  const alert = page.getByRole("alert");
+  await page.route("**/mode", (route) => route.abort());
+  await page.goto("/");
+  await expect(alert).toContainText("The server is not answering.");
+  await accessible(page);
+  await page.unroute("**/mode");
+  await page.route("**/demo/visitor", (route) => route.fulfill({ status: 503, json: {} })); // too many visitors
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(alert).toContainText("The server is full or not ready.");
+  await page.unroute("**/demo/visitor");
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  await page.route("**/auth/login", (route) => route.fulfill({ status: 429, headers: { "Retry-After": "7" }, json: {} }));
+  await logIn(page, /^Usual login/);
+  await expect(alert).toHaveText("Too many tries. Wait 7 seconds, then try again.");
+  await page.unroute("**/auth/login");
+
+  await page.route("**/analyst/logins?**", (route) => route.fulfill({ status: 500, json: {} }));
+  await page.getByRole("link", { name: "Live logins" }).click();
+  await expect(alert).toContainText("Something went wrong on the server.");
+  await accessible(page);
+  await page.unroute("**/analyst/logins?**");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".logins")).toBeVisible();
+
+  await page.context().clearCookies(); // what is left after the hour
+  await page.locator(".logins tbody tr").first().click();
+  await expect(alert).toContainText("deleted after an hour");
+  await accessible(page);
+  await page.getByRole("button", { name: "Start again" }).click();
+  await expect(heading(page, "Your verdict")).toBeVisible();
+});
+
+test("motion is short, and off for people who ask for less", async ({ page }) => {
+  const running = () => page.evaluate(() => document.getAnimations().map((one) => one.effect?.getTiming().duration));
+  await page.goto("/logins");
+  await page.locator(".logins a").first().click();
+  expect(await running()).toContain(220);
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".logins a").first().click();
+  await heading(page, /^Incident/).waitFor();
+  expect(await running()).toEqual([]);
+});
+
+test("the list fits at every width, also beside the panel", async ({ page }) => {
+  await page.goto("/logins");
+  const list = page.locator(".logins");
+  await list.waitFor();
+  for (const open of [false, true]) {
+    if (open) await page.getByRole("row", { name: /sample-chen.*Spain/ }).getByRole("link").click();
+    for (const width of [320, 600, 899, 900, 1000, 1100, 1199, 1200, 1280, 1366, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      if (open && width < 1200) continue; // the panel takes the whole page
+      const [box, room] = [(await list.boundingBox())!, (await page.locator(".list").boundingBox())!];
+      expect(box.width, `${width} px, panel ${open}`).toBeLessThanOrEqual(room.width + 1);
+      const panel = open ? (await page.locator(".investigation").boundingBox())!.x : width;
+      expect(box.x + box.width, `${width} px, panel ${open}`).toBeLessThanOrEqual(panel);
+      const device = page.getByRole("cell", { name: "Phone, Android, Chrome Mobile" }).first();
+      if (await device.isVisible()) expect((await device.boundingBox())!.width).toBeGreaterThan(90);
+    }
+  }
+});
+
+test("at 200% and 400% zoom and with forced colours nothing is lost", async ({ page }) => {
+  await page.goto("/");
+  await logIn(page, /^New country/);
+  for (const [width, height] of [[720, 450], [320, 256]]) {
+    await page.setViewportSize({ width: width!, height: height! });
+    await accessible(page);
+  }
+  await enterCode(page);
+  await heading(page, "Let in after the code").waitFor();
+  await openIncident(page);
+  await accessible(page);
+  await page.getByRole("button", { name: "Close" }).click();
+  await accessible(page);
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(page.locator(".logins")).toContainText("Code needed");
+});

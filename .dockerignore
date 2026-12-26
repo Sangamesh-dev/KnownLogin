@@ -11,4 +11,7 @@
 !src
 !tests
 !tests_api
+!web
+web/node_modules
+web/dist
 **/__pycache__

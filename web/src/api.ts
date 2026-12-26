@@ -1,0 +1,126 @@
+// Every request goes through here. Passwords, codes and tokens stay in memory only.
+
+export type Decision = "reject" | "allow" | "challenge" | "block";
+export type Outcome = "wrong_password" | "waiting_for_code" | "succeeded" | "blocked";
+export type Verdict = "real_user" | "takeover";
+export type ScenarioName =
+  | "new_country_known_device"
+  | "usual"
+  | "copied_device"
+  | "new_device_at_home"
+  | "password_guessing_then_copied_device";
+
+export interface Visitor {
+  user: string;
+  password: string;
+  expires_at: string;
+  csrf_token: string;
+  usual: { ip: string; country: string; asn: number; device: string; os: string; browser: string };
+  earlier_logins: number;
+  threshold: number;
+}
+
+export interface LoginRow {
+  id: number;
+  at: string;
+  user: string | null;
+  ip: string | null;
+  country: string | null;
+  asn: number | null;
+  device: string | null;
+  os: string | null;
+  browser: string | null;
+  score: number | null;
+  decision: Decision;
+  outcome: Outcome;
+  no_history: boolean | null;
+  verdict: Verdict | null;
+  scenario: ScenarioName | null;
+  sample: boolean;
+}
+
+export interface Reason {
+  code: string;
+  points: number;
+  text: string;
+}
+
+export type Field = "country" | "device" | "os" | "browser" | "asn" | "ip" | "part_of_day_utc";
+
+export interface Incident extends Omit<LoginRow, "reasons"> {
+  reasons: Reason[];
+  threshold: number;
+  features: Record<string, number | null> | null;
+  completed_at: string | null;
+  earlier_logins: number;
+  last_usual_login: string | null;
+  wrong_passwords_before: { count: number; first: string | null; last: string | null };
+  compared: Record<Field, { this_login: string | number | null; usual: { value: string | number; share: number }[] }>;
+  read_only: boolean;
+  log: {
+    at: string;
+    analyst: string;
+    action: "verdict" | "unlock";
+    old_verdict: Verdict | null;
+    new_verdict: Verdict | null;
+    note: string;
+  }[];
+}
+
+export interface LoginReply {
+  status: "signed_in" | "code_needed";
+  login_id: number;
+  challenge_id?: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number, // 0 if there was no answer at all
+    readonly waitSeconds: number,
+  ) {
+    super(`The server answered ${status}`);
+  }
+}
+
+async function call<T>(path: string, body?: unknown, csrf?: string): Promise<T> {
+  let reply: Response;
+  try {
+    reply = await fetch(path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (reply.ok) return (await reply.json()) as T;
+  } catch {
+    throw new ApiError(0, 0);
+  }
+  throw new ApiError(reply.status, Number(reply.headers.get("Retry-After") ?? 0));
+}
+
+export const api = {
+  mode: () => call<{ demo: boolean }>("/mode"),
+  sameVisitor: () => call<Visitor | null>("/demo/visitor"),
+  newVisitor: () => call<Visitor>("/demo/visitor", {}),
+  login: (me: Visitor, scenario: ScenarioName) =>
+    call<LoginReply>("/auth/login", { name: me.user, password: me.password, scenario }),
+  demoCode: () => call<{ code: string | null; next_code_in: number }>("/demo/codes"),
+  enterCode: (challenge_id: string, code: string) =>
+    call<{ status: "signed_in" }>("/auth/mfa", { challenge_id, code }),
+  logins: (filters: Record<string, string>) =>
+    call<{ logins: LoginRow[]; next_before: number | null }>(`/analyst/logins?${new URLSearchParams(filters)}`),
+  incident: (id: number) => call<Incident>(`/analyst/logins/${id}`),
+  judge: (id: number, verdict: Verdict, note: string, csrf: string) =>
+    call<{ verdict: Verdict }>(`/analyst/logins/${id}/verdict`, { verdict, note }, csrf),
+};
+
+/** What to tell the person. Pages handle the answers that mean something special to them first. */
+export function explain(error: unknown): string {
+  if (!(error instanceof ApiError)) throw error;
+  if (error.status === 429) return `Too many tries. Wait ${error.waitSeconds || 60} seconds, then try again.`;
+  if (error.status === 503) return "The server is full or not ready. Try again later.";
+  if (error.status === 0 || error.status >= 502) return "The server is not answering. Check that it is running, then try again.";
+  return "Something went wrong on the server. Nothing was changed. Try again.";
+}

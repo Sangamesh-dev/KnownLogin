@@ -1,0 +1,335 @@
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { api, ApiError, explain, type Field, type Incident, type Verdict, type Visitor } from "../api";
+import { DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
+import { country, deviceType, ending, time, VERDICTS } from "../words";
+
+interface Props {
+  id: number;
+  me: Visitor;
+  close: () => void;
+  changed: () => void;
+  expired: () => void;
+}
+
+export function Investigation({ id, me, close, changed, expired }: Props) {
+  const [login, setLogin] = useState<Incident>();
+  const [problem, setProblem] = useState<string>();
+  const title = useRef<HTMLHeadingElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  useFocusOn(title, id);
+  useEffect(() => {
+    // On small screens the panel takes the place of the table, so start at its top.
+    if (getComputedStyle(panel.current!).position !== "fixed") window.scrollTo(0, 0);
+  }, [id]);
+
+  const load = useCallback(async () => {
+    setProblem(undefined);
+    try {
+      setLogin(await api.incident(id));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      if (error.status === 401) expired();
+      else if (error.status === 404 || error.status === 422)
+        setProblem("There is no such login here. It may belong to another visitor, or it was deleted after an hour.");
+      else setProblem(explain(error));
+    }
+    // expired is new on every render of the page, and only ever does one thing.
+  }, [id]);
+  useEffect(() => {
+    setLogin(undefined);
+    void load();
+    document.title = `Incident ${id} - KnownLogin`;
+  }, [id, load]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) close();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  return (
+    <aside className="investigation" ref={panel} aria-labelledby="incident">
+      <header>
+        <h2 id="incident" ref={title} tabIndex={-1}>
+          Incident {id}
+        </h2>
+        <p className="demo-data">Demo data</p>
+        <button type="button" onClick={close}>
+          Close
+        </button>
+      </header>
+      {problem && <Message action={<button type="button" onClick={load}>Try again</button>}>{problem}</Message>}
+      {!login && !problem && <p role="status">Loading</p>}
+      {login && login.id === id && (
+        <>
+          <Decided login={login} />
+          <Compared login={login} />
+          <Timeline login={login} me={me} />
+          <Judge
+            key={id}
+            login={login}
+            me={me}
+            judged={() => {
+              void load();
+              changed();
+            }}
+            expired={expired}
+          />
+        </>
+      )}
+    </aside>
+  );
+}
+
+function Decided({ login }: { login: Incident }) {
+  return (
+    <section>
+      <p>
+        <DecisionLabel decision={login.decision} /> {login.verdict && <VerdictLabel verdict={login.verdict} />}{" "}
+        {login.sample && <span className="label">Sample data</span>}
+      </p>
+      <p>
+        <b className="name">{login.user ?? "No such user"}</b>, <span className="mono">{time(login.at)}</span>. {ending(login)}
+      </p>
+      {login.score === null ? (
+        <p>This login has no score. Only logins with the right password get one.</p>
+      ) : (
+        <>
+          <PointsBar reasons={login.reasons} score={login.score} limit={login.threshold} />
+          {login.no_history && <p>This was the first login ever, so there was nothing to compare it with. We cannot judge it.</p>}
+          <h3>Rules that fired</h3>
+          <Reasons reasons={login.reasons} score={login.score} codes />
+        </>
+      )}
+    </section>
+  );
+}
+
+const ROWS: [field: Field, name: ReactNode, isNew: (features: Record<string, number | null>) => boolean][] = [
+  ["country", "Country", (f) => f.country_share === 0],
+  ["device", "Device", (f) => f.new_device_type === 1],
+  ["os", "Operating system", (f) => f.new_os === 1],
+  ["browser", "Browser", (f) => f.browser_share === 0],
+  ["asn", <>Internet provider <small>network number, ASN</small></>, (f) => f.asn_share === 0],
+  ["ip", "IP address", (f) => f.new_ip === 1],
+  ["part_of_day_utc", <>Time of day <small>UTC</small></>, () => false],
+];
+
+function show(field: Field, value: string | number | null): string {
+  if (value === null) return "Unknown";
+  if (field === "country") return country(String(value));
+  if (field === "device") return deviceType(String(value));
+  return field === "asn" ? `AS${value}` : String(value);
+}
+
+function Compared({ login }: { login: Incident }) {
+  const mono = (field: Field) => (["asn", "ip", "part_of_day_utc"].includes(field) ? "mono" : undefined);
+  const unusualHour = login.reasons.some((reason) => reason.code === "UNUSUAL_HOUR");
+  return (
+    <section>
+      <h3>Usually, and this login</h3>
+      {login.earlier_logins === 0 ? (
+        <p>There are no earlier logins to compare with.</p>
+      ) : (
+        <p>Compared with {login.earlier_logins} earlier logins that count as usual.</p>
+      )}
+      <table className="compared">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">Usually</th>
+            <th scope="col">This login</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ROWS.map(([field, name, isNew]) => {
+            const { usual, this_login } = login.compared[field];
+            const marked = login.features && isNew(login.features);
+            const odd = field === "part_of_day_utc" && unusualHour;
+            return (
+              <tr key={field} className={marked || odd ? "new" : undefined}>
+                <th scope="row">{name}</th>
+                <td className={mono(field)}>
+                  {usual.length === 0
+                    ? "Nothing yet"
+                    : field === "part_of_day_utc" && usual.length === 4
+                    ? <span className="words">All day</span>
+                    : usual.map((one) => <span key={one.value}>{show(field, one.value)}</span>)}
+                </td>
+                <td className={mono(field)}>
+                  {show(field, this_login)} {marked && <span className="mark">New</span>}
+                  {odd && <span className="mark">Unusual</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Timeline({ login, me }: { login: Incident; me: Visitor }) {
+  const tries = login.wrong_passwords_before;
+  const events: [at: string, text: ReactNode][] = [];
+  if (login.last_usual_login) events.push([login.last_usual_login, "Last usual login before this one"]);
+  if (tries.count > 0 && tries.first && tries.last) {
+    events.push([
+      tries.first,
+      <>
+        {tries.count === 1 ? "1 wrong password" : `${tries.count} wrong passwords`}
+        {tries.count > 1 && (
+          <>
+            , the last at <span className="mono">{time(tries.last)}</span>
+          </>
+        )}
+      </>,
+    ]);
+  }
+  events.push([
+    login.at,
+    login.outcome === "wrong_password"
+      ? "Wrong password"
+      : login.decision === "allow"
+        ? "Right password. Let in"
+        : login.decision === "challenge"
+          ? "Right password. We asked for a sign-in code"
+          : "Right password or code, but the account was locked",
+  ]);
+  if (login.completed_at && login.decision === "challenge") events.push([login.completed_at, "Right code. Let in"]);
+  for (const entry of login.log) {
+    const who = entry.analyst === `${me.user}-analyst` ? "you" : entry.analyst;
+    events.push([
+      entry.at,
+      entry.action === "unlock" ? `Account unlocked by ${who}` : `Marked as ${VERDICTS[entry.new_verdict!].toLowerCase()} by ${who}`,
+    ]);
+  }
+  events.sort(([a], [b]) => Date.parse(a) - Date.parse(b));
+  return (
+    <section>
+      <h3>Timeline</h3>
+      <ol className="timeline">
+        {events.map(([at, text], index) => (
+          <li key={index}>
+            <time className="mono" dateTime={at}>
+              {time(at)}
+            </time>
+            <span>{text}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// Closing the panel must not throw away a half-written note. Kept in memory only.
+const drafts = new Map<number, string>();
+
+function Judge({ login, me, judged, expired }: {
+  login: Incident;
+  me: Visitor;
+  judged: () => void;
+  expired: () => void;
+}) {
+  const [note, setNote] = useState(drafts.get(login.id) ?? "");
+  const [problem, setProblem] = useState<string>();
+  const [saved, setSaved] = useState<Verdict>();
+  const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  function write(text: string) {
+    drafts.set(login.id, text);
+    setNote(text);
+  }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const verdict = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value as Verdict;
+    if (busy) return;
+    setSaved(undefined);
+    if (!note.trim()) {
+      setProblem("Write a short note first. It is saved with the verdict.");
+      field.current?.focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.judge(login.id, verdict, note, me.csrf_token);
+      setProblem(undefined);
+      write("");
+      setSaved(verdict);
+      judged();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) expired();
+      else setProblem(explain(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const verdicts = login.log.filter((entry) => entry.action === "verdict");
+  return (
+    <section>
+      <h3>Your verdict</h3>
+      {login.read_only ? (
+        <p>
+          {login.sample ? "Sample data is read-only." : "This earlier login is read-only."} You can judge the logins you make
+          under Try a login.
+        </p>
+      ) : (
+        <form className="judge" onSubmit={send}>
+          <p id="judge-help">
+            Takeover signs {login.user} out everywhere, and this login no longer counts as usual. Real user makes it count
+            again.
+          </p>
+          <label htmlFor="note">Note</label>
+          <textarea
+            id="note"
+            ref={field}
+            rows={2}
+            maxLength={2000}
+            placeholder="For example: called them, it was not them"
+            value={note}
+            onChange={(event) => write(event.target.value)}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? "judge-problem" : "judge-help"}
+          />
+          {problem && (
+            <p id="judge-problem" className="problem" role="alert">
+              {problem}
+            </p>
+          )}
+          <div className="buttons">
+            <button type="submit" value="takeover">
+              Takeover
+            </button>
+            <button type="submit" value="real_user">
+              Real user
+            </button>
+          </div>
+        </form>
+      )}
+      <p role="status" className="saved">
+        {saved === "takeover" && `Saved as takeover. ${login.user} is signed out everywhere, and this login no longer counts as usual.`}
+        {saved === "real_user" && "Saved as real user. This login counts as usual again if it was completed."}
+      </p>
+      <h3>Verdict history</h3>
+      {verdicts.length === 0 ? (
+        <p>No verdict yet.</p>
+      ) : (
+        <ol className="history">
+          {verdicts.map((entry, index) => (
+            <li key={index}>
+              <p>
+                <VerdictLabel verdict={entry.new_verdict!} /> <span className="mono">{time(entry.at)}</span>
+              </p>
+              <p className="note">{entry.note}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

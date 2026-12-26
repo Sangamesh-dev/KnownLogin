@@ -1,9 +1,9 @@
 # KnownLogin
 
 KnownLogin aims to catch stolen logins without annoying real users.
-Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks. Week 3 adds two ML models, runs one final test and decides what goes live. Week 4 puts the winning rules behind a login API.
+Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks. Week 3 adds two ML models, runs one final test and decides what goes live. Week 4 puts the winning rules behind a login API. Week 5 adds a web app.
 
-## Run the login API (week 4)
+## Run it
 
 You need Docker Desktop. You do not need the dataset, Python or any account.
 
@@ -14,7 +14,9 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Demo   # once: rando
 docker compose up -d --build --wait
 ```
 
-Now try the five scenarios (up to a minute, because a code from the authenticator works only once):
+Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. The model results page and the login page for normal mode are not built yet.
+
+Or try the five scenarios in the terminal (up to a minute, because a code from the authenticator works only once):
 
 ```powershell
 docker compose exec api python -m knownlogin_api.walkthrough
@@ -36,9 +38,25 @@ Tests, in their own empty database:
 docker compose --profile test run --rm --build tests
 ```
 
-Five of them compare with the dataset and are skipped without it. If you have run weeks 1 to 3, add `-v ./data/processed:/app/data/processed:ro` before the final `tests`. To measure the speed, add `python scripts/measure_speed.py` after it.
+Five of those compare with the dataset and are skipped without it. If you have run weeks 1 to 3, add `-v ./data/processed:/app/data/processed:ro` before the final `tests`. To measure the speed, add `python scripts/measure_speed.py` after it.
+
+Tests of the web app in Chromium (laptop and phone size) and Firefox, with keyboard, accessibility and script-tag checks:
+
+```powershell
+docker compose --profile web-test run --rm --build web-tests
+```
 
 `docker compose down` stops everything. `docker compose down -v` also deletes the database. Do that if you create a new `.env`, because the old database keeps its old password.
+
+### The demo
+
+- Each visitor gets a temporary user with 40 invented earlier logins. After an hour it is deleted, with its logins and verdicts.
+- Visitors see and judge only their own logins. The sample logins are the same for everyone and read-only.
+- The database enforces the rest: verdicts on real accounts can never be changed or deleted, and a demo verdict only after its hour.
+
+### The web app
+
+React, TypeScript and Vite, served by the API from the same address. `web/package.json` lists every library. The browser may load files only from our own server and run no inline scripts. Passwords, codes and tokens are never stored or put in an address. The font is [Geist](https://github.com/vercel/geist-font), under the SIL Open Font License (`web/public/assets/geist-license.txt`).
 
 ### Normal mode
 

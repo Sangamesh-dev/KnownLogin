@@ -22,6 +22,7 @@ HISTORY_LOGINS = 24
 class SampleUser:
     usual: Login
     every: int   # hours between two usual logins. 6 or 18 makes each part of the day equally usual
+    last: float  # hours since the latest usual login
     odd: tuple[tuple[float, dict, str], ...] = ()   # hours ago, what is different, how it ended
 
 
@@ -30,25 +31,25 @@ ABROAD = {"ip": "203.0.113.77", "country": "ES", "asn": 64505}
 NEW_WIFI = {"ip": "198.51.100.61", "asn": 64506}
 NEW_PHONE = {"device": "mobile", "os": "Android", "browser": "Chrome Mobile"}
 USERS = {
-    "sample-ada": SampleUser(Login("192.0.2.21", "NO", 64500, "desktop", "Windows", "Edge"), 6, (
-        (5.2, ABROAD, "succeeded"),)),
-    "sample-bo": SampleUser(Login("192.0.2.34", "SE", 64501, "mobile", "iOS", "Mobile Safari"), 6, (
-        (2.4, NEW_WIFI, "succeeded"), (9.7, {}, "wrong_password"), (9.6, {}, "succeeded"))),
-    "sample-chen": SampleUser(Login("192.0.2.47", "NO", 64500, "desktop", "Mac OS X", "Safari"), 18, (
-        (7.9, ABROAD | NEW_PHONE, "waiting_for_code"),)),
-    "sample-dina": SampleUser(Login("192.0.2.58", "DK", 64502, "desktop", "Windows", "Firefox"), 6, (
-        (3.3, NEW_PHONE, "succeeded"), (14.1, {"browser": "Chrome"}, "succeeded"))),
-    "sample-emil": SampleUser(Login("192.0.2.63", "NO", 64503, "mobile", "Android", "Chrome Mobile"), 6, (
-        *((11 + n / 60, NEW_WIFI, "wrong_password") for n in (9, 7, 6, 4, 2)),
-        (11.0, NEW_WIFI, "waiting_for_code"))),
-    "sample-fay": SampleUser(Login("192.0.2.70", "FI", 64504, "desktop", "Ubuntu", "Firefox"), 24, (
-        (13.0, {}, "succeeded"),)),
+    "sample-ada": SampleUser(Login("192.0.2.21", "NO", 64500, "desktop", "Windows", "Edge"), 6, 1.137, (
+        (5.219, ABROAD, "succeeded"),)),
+    "sample-bo": SampleUser(Login("192.0.2.34", "SE", 64501, "mobile", "iOS", "Mobile Safari"), 6, 0.824, (
+        (2.408, NEW_WIFI, "succeeded"), (9.713, {}, "wrong_password"), (9.704, {}, "succeeded"))),
+    "sample-chen": SampleUser(Login("192.0.2.47", "NO", 64500, "desktop", "Mac OS X", "Safari"), 18, 2.351, (
+        (7.926, ABROAD | NEW_PHONE, "waiting_for_code"),)),
+    "sample-dina": SampleUser(Login("192.0.2.58", "DK", 64502, "desktop", "Windows", "Firefox"), 6, 1.572, (
+        (3.341, NEW_PHONE, "succeeded"), (14.118, {"browser": "Chrome"}, "succeeded"))),
+    "sample-emil": SampleUser(Login("192.0.2.63", "NO", 64503, "mobile", "Android", "Chrome Mobile"), 6, 0.613, (
+        *((11 + n / 60, NEW_WIFI, "wrong_password") for n in (9.2, 7.5, 6.1, 4.4, 2.8)),
+        (11.007, NEW_WIFI, "waiting_for_code"))),
+    "sample-fay": SampleUser(Login("192.0.2.70", "FI", 64504, "desktop", "Ubuntu", "Firefox"), 24, 2.945, (
+        (13.032, {}, "succeeded"),)),
 }
 
 
 def logins(user: SampleUser) -> Iterator[tuple[timedelta, Login, str]]:
     """How long ago, what the server saw and how it ended. The oldest first."""
-    usual = [(user.every * n + 0.5 + user.every / 10, {}, "succeeded") for n in range(3)]
+    usual = [(user.every * n + user.last, {}, "succeeded") for n in range(3)]
     for hours, change, end in sorted((*usual, *user.odd), key=lambda one: -one[0]):
         yield timedelta(hours=hours), replace(user.usual, **change), end
 

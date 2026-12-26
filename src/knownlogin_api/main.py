@@ -13,7 +13,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from redis import Redis
 from redis.exceptions import RedisError
 
-from knownlogin_api import analyst, auth, client, demo, mfa, rules
+from knownlogin_api import analyst, auth, client, demo, mfa, pages, rules
 from knownlogin_api.context import Context, Ctx
 from knownlogin_api.settings import Settings
 
@@ -55,8 +55,8 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
     @app.middleware("http")
     async def protect(request: Request, call_next) -> Response:
         response = refuse(request) or await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers.update(pages.HEADERS)
+        response.headers["Cache-Control"] = pages.cache(request.url.path, response.status_code)
         return response
 
     @app.exception_handler(RequestValidationError)
@@ -86,4 +86,5 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
     app.include_router(auth.router)
     app.include_router(mfa.router)
     app.include_router(analyst.router)
+    pages.add_to(app)
     return app

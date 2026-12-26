@@ -192,15 +192,16 @@ def test_the_code_and_password_never_show_a_normal_or_sample_user(demo_app, db, 
     record = json.loads(store.get(key))
     for (user_id,) in db.execute("SELECT id FROM users WHERE name IN ('real', 'sample')").fetchall():
         store.set(key, json.dumps(record | {"user_id": user_id}))
-        for path in ("/demo/codes", "/demo/visitor", "/analyst/logins"):
+        for path in ("/demo/codes", "/analyst/logins"):
             assert visitor.get(path).status_code == 401
+        assert visitor.get("/demo/visitor").json() is None
 
 
 def test_a_reload_finds_the_same_visitor(demo_app, store):
     visitor = Visitor(demo_app)
     assert visitor.get("/demo/visitor").json() == visitor.me
     assert visitor.me["usual"]["country"] == "NO" and visitor.me["earlier_logins"] == 40
-    assert Browser(demo_app).get("/demo/visitor").status_code == 401
+    assert Browser(demo_app).get("/demo/visitor").json() is None
     [key] = store.keys("visitor:*")
     assert visitor.me["password"] not in store.get(key)   # only encrypted
 
