@@ -17,6 +17,7 @@ from knownlogin_api.settings import Settings
 
 # The __Host- prefix makes browsers refuse the cookie without Secure or from another subdomain.
 SESSION_COOKIE = "__Host-session"
+VISITOR_COOKIE = "__Host-visitor"
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ class SignedIn:
     role: str
     demo: bool
     csrf_token: str
+    own_user: int | None = None   # demo mode: the only account whose logins this visitor may judge
 
 
 def get_context(request: Request) -> Context:
@@ -63,11 +65,40 @@ def signed_in(request: Request, ctx: Ctx) -> SignedIn:
 User = Annotated[SignedIn, Depends(signed_in)]
 
 
-def may_change(request: Request, user: User) -> SignedIn:
+def visitor(request: Request, ctx: Context) -> dict:
+    """The demo visitor of this browser, with their temporary account."""
+    found = tokens.get(ctx.redis, "visitor", request.cookies.get(VISITOR_COOKIE))
+    if found:
+        with ctx.pool.connection() as con:
+            account = con.cursor(row_factory=namedtuple_row).execute(
+                """SELECT name, totp_secret, totp_last_step, expires_at, now() AS now FROM users
+                   WHERE id = %s AND demo AND NOT sample AND expires_at > now()""",
+                [found["user_id"]]).fetchone()
+        if account:
+            return found | {"account": account}
+    raise HTTPException(401, "Not a demo visitor.")
+
+
+def analyst(request: Request, ctx: Ctx) -> SignedIn:
+    """Who reads the analyst routes. In demo mode, each visitor is the analyst of their own account."""
+    if ctx.settings.demo_mode:
+        me = visitor(request, ctx)
+        return SignedIn(me["analyst_id"], me["account"].name, "analyst", True, me["csrf"], me["user_id"])
+    user = signed_in(request, ctx)
+    if user.role != "analyst":
+        raise HTTPException(403, "Only for analysts.")
+    return user
+
+
+def check_csrf(request: Request, user: SignedIn) -> SignedIn:
     given = request.headers.get("X-CSRF-Token", "")
     if not hmac.compare_digest(given.encode(), user.csrf_token.encode()):
         raise HTTPException(403, "Missing or wrong X-CSRF-Token.")
     return user
+
+
+def may_change(request: Request, user: User) -> SignedIn:
+    return check_csrf(request, user)
 
 
 ChangingUser = Annotated[SignedIn, Depends(may_change)]

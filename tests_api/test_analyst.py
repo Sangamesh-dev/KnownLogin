@@ -1,12 +1,14 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from conftest import ABROAD, CAFE, HOME, Browser
-from test_demo import Visitor, demo_app  # noqa: F401
+from test_demo import EXPECTED, Visitor, demo_app  # noqa: F401
 from test_login import attempts
 from test_mfa import enter, wrong
+
+from knownlogin_api import demo
 
 
 @pytest.fixture
@@ -221,28 +223,94 @@ def test_unlock(eva, ann, browser, db):
     assert eva.change("/analyst/users/1/unlock", {"note": "again"}).status_code == 409
 
 
-# --- demo analyst ---
+# --- demo visitors as analysts ---
 
-def test_the_demo_analyst_only_reads_and_only_demo_data(ann, demo_app, db):  # noqa: F811
-    visitor = Visitor(demo_app)
-    visitor.run("copied_device")
-    name = visitor.me["analyst"]
-    analyst = Browser(demo_app)
-    reply = analyst.login(name, visitor.me["password"], scenario="usual").json()
-    assert reply["status"] == "code_needed"
-    assert enter(analyst, visitor.code(name), reply["challenge_id"]).status_code == 200
+def decide(visitor, login_id, verdict="takeover", note="not them", **headers):
+    return visitor.post(f"/analyst/logins/{login_id}/verdict", json={"verdict": verdict, "note": note},
+                        headers={"X-CSRF-Token": visitor.me["csrf_token"]} | headers)
 
-    rows = analyst.get("/analyst/logins?limit=100").json()["logins"]
-    assert {row["user"] for row in rows} == {visitor.me["user"], name}
-    [mine] = analyst.get("/analyst/logins?user=" + visitor.me["user"] + "&min_score=1").json()["logins"]
-    assert mine["scenario"] == "copied_device"
-    assert analyst.get(f"/analyst/logins/{mine['id']}").json()["earlier_logins"] == 40
-    assert analyst.get("/analyst/logins/1").status_code == 404   # ann's, not a demo login
-    assert analyst.get("/analyst/results/week3").status_code == 200
 
-    assert judge(analyst, mine["id"], "takeover").status_code == 403
-    assert analyst.change("/analyst/users/1/unlock", {"note": "x"}).status_code == 403
+def test_a_visitor_sees_and_judges_only_their_own_logins(ann, demo_app, db):  # noqa: F811
+    one, two = Visitor(demo_app), Visitor(demo_app)
+    mine, theirs = (v.run("copied_device").json()["login_id"] for v in (one, two))
+    missing = one.get("/analyst/logins/999999")
+    for other in (theirs, 1):   # another visitor's login, and ann's from normal mode
+        reply = one.get(f"/analyst/logins/{other}")
+        assert (reply.status_code, reply.json()) == (404, missing.json())
+        assert decide(one, other).status_code == 404
+        assert ids(one.get(f"/analyst/logins?before={other}")) == []
+    assert {row["user"] for row in one.get("/analyst/logins?limit=100").json()["logins"]} == {one.me["user"]}
+    assert ids(one.get("/analyst/logins?user=" + two.me["user"])) == []
+    assert Browser(demo_app).get("/analyst/logins").status_code == 401
     assert db.execute("SELECT count(*) FROM analyst_log").fetchone() == (0,)
+
+    assert decide(one, mine).status_code == 200
+    [entry] = one.get(f"/analyst/logins/{mine}").json()["log"]
+    assert (entry["analyst"], entry["new_verdict"], entry["note"]) == \
+        (one.me["user"] + "-analyst", "takeover", "not them")
+
+
+def test_a_visitor_needs_their_own_csrf_token(demo_app, db):  # noqa: F811
+    one, two = Visitor(demo_app), Visitor(demo_app)
+    reply = one.run("usual").json()
+    for token in ("", "x", two.me["csrf_token"], reply["csrf_token"]):
+        assert decide(one, reply["login_id"], **{"X-CSRF-Token": token}).status_code == 403
+    assert decide(one, reply["login_id"], Origin="https://evil.example").status_code == 403
+    assert db.execute("SELECT count(*) FROM analyst_log").fetchone() == (0,)
+
+
+def test_a_demo_takeover_ends_the_session_and_leaves_the_history(demo_app, db, store):  # noqa: F811
+    one, two = Visitor(demo_app), Visitor(demo_app)
+    mine, _ = one.run("copied_device").json()["login_id"], two.run("usual")
+    assert one.get("/auth/me").status_code == 200 and attempts(db)[-2]["trusted_at"]
+    decide(one, mine)
+    assert one.get("/auth/me").status_code == 401 and two.get("/auth/me").status_code == 200
+    assert db.execute("SELECT trusted_at FROM login_attempts WHERE id = %s", [mine]).fetchone() == (None,)
+    decide(one, mine, "real_user")
+    assert db.execute("SELECT trusted_at IS NOT NULL FROM login_attempts WHERE id = %s", [mine]).fetchone() == (True,)
+    # And no verdict changes what the next scenarios give.
+    for scenario in EXPECTED:
+        store.delete(*store.keys("limit:*"))
+        assert one.finish(scenario, db) == EXPECTED[scenario]
+
+
+def test_the_starting_logins_are_read_only(demo_app):  # noqa: F811
+    one = Visitor(demo_app)
+    mine = one.run("usual").json()["login_id"]
+    starting = ids(one.get("/analyst/logins?starting=true&limit=100"))
+    assert len(starting) == 40 and ids(one.get("/analyst/logins?starting=false")) == [mine]
+    assert one.get(f"/analyst/logins/{starting[0]}").json()["read_only"] is True
+    assert one.get(f"/analyst/logins/{mine}").json()["read_only"] is False
+    assert decide(one, starting[0]).status_code == 403
+    assert one.post("/analyst/users/1/unlock", json={"note": "x"},
+                    headers={"X-CSRF-Token": one.me["csrf_token"]}).status_code == 404
+
+
+def test_an_expired_visitor_goes_with_their_verdicts_and_nobody_elses(demo_app, db, monkeypatch):  # noqa: F811
+    visitors = []
+    for lifetime in (timedelta(seconds=3), demo.LIFETIME):
+        monkeypatch.setattr(demo, "LIFETIME", lifetime)
+        visitors.append(Visitor(demo_app))
+        assert decide(visitors[-1], visitors[-1].run("copied_device").json()["login_id"]).status_code == 200
+    old, new = visitors
+    db.execute("SELECT pg_sleep_until((SELECT min(expires_at) FROM users))")
+    demo.delete_expired(demo_app.state.context.pool)
+    assert db.execute("SELECT DISTINCT u.name FROM analyst_log l JOIN users u ON u.id = l.user_id").fetchall() == \
+        [(new.me["user"],)]
+    assert old.get("/analyst/logins").status_code == 401 and new.get("/analyst/logins").status_code == 200
+
+
+def test_the_timeline_facts_of_a_login(eva, browser):
+    for _ in range(2):
+        browser(ABROAD).login(password="wrong")   # 3, 4
+    browser(ABROAD).login()                       # 5
+    browser().login(password="wrong")             # 6
+    now = eva.get("/analyst/logins/5").json()
+    assert now["last_usual_login"] == eva.get("/analyst/logins/1").json()["completed_at"]
+    first, last = (eva.get(f"/analyst/logins/{i}").json()["at"] for i in (3, 4))
+    assert now["wrong_passwords_before"] == {"count": 2, "first": first, "last": last}
+    assert eva.get("/analyst/logins/6").json()["wrong_passwords_before"]["count"] == 0
+    assert now["read_only"] is False and now["sample"] is False
 
 
 def test_a_normal_analyst_sees_no_demo_data(eva, demo_app):  # noqa: F811
@@ -254,8 +322,9 @@ def test_a_normal_analyst_sees_no_demo_data(eva, demo_app):  # noqa: F811
 
 # --- week 3 results ---
 
-def test_week_3_results_are_served_as_saved_and_read_only(eva):
+def test_week_3_results_are_served_as_saved_and_read_only(eva, demo_app):  # noqa: F811
     results = eva.get("/analyst/results/week3").json()
+    assert Browser(demo_app).get("/analyst/results/week3").json() == results   # without being a visitor
     assert results == json.loads(Path("reports/week3_results.json").read_text(encoding="utf-8"))
     rules = results["test_period"]["methods"]["rules"]["real_takeovers"]["with_history"]
     assert (rules["caught"], rules["of"]) == (9, 11)

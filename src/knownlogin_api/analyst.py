@@ -4,35 +4,35 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi import Path as InPath
 from psycopg.rows import dict_row
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from knownlogin_api.auth import Text, clean_text, lock_user
-from knownlogin_api.context import ChangingUser, Ctx, SignedIn, User
+from knownlogin_api.context import Ctx, SignedIn, analyst, check_csrf
 
 WEEK3 = Path("reports/week3_results.json")
 COLUMNS = """a.id, a.at, a.user_id, u.name AS "user", a.ip, a.country, a.asn, a.device, a.os, a.browser,
-             a.score, a.reasons, a.decision, a.outcome, a.no_history, a.verdict, a.scenario"""
+             a.score, a.reasons, a.decision, a.outcome, a.no_history, a.verdict, a.scenario,
+             coalesce(u.sample, false) AS sample"""
 TABLE = "login_attempts a LEFT JOIN users u ON u.id = a.user_id"
 PART_OF_DAY = """(ARRAY['00:00-06:00', '06:00-12:00', '12:00-18:00', '18:00-24:00'])
                  [extract(hour FROM {} AT TIME ZONE 'UTC')::int / 6 + 1]"""
 
 
-def analyst(user: User) -> SignedIn:
-    if user.role != "analyst":
-        raise HTTPException(403, "Only for analysts.")
-    return user
-
-
-def deciding_analyst(user: ChangingUser) -> SignedIn:
-    if analyst(user).demo:
-        raise HTTPException(403, "The demo analyst can only read.")
-    return user
+def visible(user: SignedIn) -> str:
+    """Part of every query. A demo visitor sees their own account and the samples, nobody else's."""
+    return "a.demo AND (a.user_id = %(own_user)s OR u.sample)" if user.demo else "NOT a.demo"
 
 
 Analyst = Annotated[SignedIn, Depends(analyst)]
+
+
+def deciding_analyst(request: Request, user: Analyst) -> SignedIn:
+    return check_csrf(request, user)
+
+
 DecidingAnalyst = Annotated[SignedIn, Depends(deciding_analyst)]
 Id = Annotated[int, InPath(ge=1, le=2**63 - 1)]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000),
@@ -50,6 +50,7 @@ class Filters(BaseModel):
     reason: Annotated[str, Field(pattern="^[A-Z_]{1,50}$")] | None = None
     min_score: Annotated[int, Field(ge=0, le=1000)] | None = None
     no_history: bool | None = None
+    starting: bool | None = None
     since: AwareDatetime | None = None
     until: AwareDatetime | None = None
     before: Annotated[int, Field(ge=1, le=2**63 - 1)] | None = None
@@ -64,18 +65,21 @@ FILTERS = {
     "reason": "%(reason)s = ANY(a.reasons)",
     "min_score": "a.score >= %(min_score)s",
     "no_history": "a.no_history = %(no_history)s",
+    # The invented logins a demo account starts with. They were never scored.
+    "starting": "(a.outcome = 'succeeded' AND a.features IS NULL) = %(starting)s",
     "since": "a.at >= %(since)s",
     "until": "a.at < %(until)s",
     # Continue after the last row of the previous page, so new logins do not shift the pages.
-    "before": "(a.at, a.id) < (SELECT at, id FROM login_attempts WHERE id = %(before)s)",
+    "before": f"(a.at, a.id) < (SELECT a.at, a.id FROM {TABLE} WHERE a.id = %(before)s AND {{visible}})",
 }
 
 
 @router.get("/logins")
 def logins(filters: Annotated[Filters, Query()], user: Analyst, ctx: Ctx) -> dict:
     """Newest first. For the next page, send next_before as before."""
-    values = filters.model_dump(exclude_none=True) | {"demo": user.demo}
-    where = " AND ".join(["a.demo = %(demo)s", *(sql for name, sql in FILTERS.items() if name in values)])
+    values = filters.model_dump(exclude_none=True) | {"own_user": user.own_user}
+    where = " AND ".join([visible(user), *(sql.format(visible=visible(user))
+                                               for name, sql in FILTERS.items() if name in values)])
     with ctx.pool.connection() as con:
         rows = con.cursor(row_factory=dict_row).execute(
             f"SELECT {COLUMNS} FROM {TABLE} WHERE {where} ORDER BY a.at DESC, a.id DESC LIMIT %(limit)s + 1",
@@ -106,12 +110,21 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
             f"""SELECT {COLUMNS}, a.features, a.rules_version, a.completed_at, a.trusted_at,
                        CASE WHEN u.locked_until > now() THEN u.locked_until END AS locked_until,
                        {PART_OF_DAY.format("a.at")} AS part_of_day_utc
-                FROM {TABLE} WHERE a.id = %s AND a.demo = %s""", [login_id, user.demo]).fetchone()
+                FROM {TABLE} WHERE a.id = %(id)s AND {visible(user)}""",
+            {"id": login_id, "own_user": user.own_user}).fetchone()
         if login is None:
             raise HTTPException(404, "No such login.")
         compared = compare(con, login)
-        earlier = con.execute("SELECT count(*) FROM login_attempts WHERE user_id = %s AND trusted_at < %s",
-                              [login["user_id"], login["at"]]).fetchone()[0]
+        earlier = cursor.execute(
+            """SELECT count(*) AS earlier_logins, max(trusted_at) AS last_usual_login FROM login_attempts
+               WHERE user_id = %s AND trusted_at < %s""", [login["user_id"], login["at"]]).fetchone()
+        # Wrong passwords since the last time the right one was entered, whatever happened next.
+        tries = cursor.execute(
+            """SELECT count(*), min(at) AS first, max(at) AS last FROM login_attempts
+               WHERE user_id = %(user)s AND outcome = 'wrong_password' AND id < %(id)s AND id > (
+                   SELECT coalesce(max(id), 0) FROM login_attempts
+                   WHERE user_id = %(user)s AND outcome <> 'wrong_password' AND id < %(id)s)""",
+            {"user": login["user_id"], "id": login_id}).fetchone()
         log = cursor.execute(
             """SELECT l.at, who.name AS analyst, l.action, l.old_verdict, l.new_verdict, l.note
                FROM analyst_log l JOIN users who ON who.id = l.analyst_id
@@ -121,8 +134,13 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
     rules = {rule.code: rule for rule in ctx.rules.rules}
     login["reasons"] = [{"code": code, "points": rules[code].weight, "text": rules[code].text}
                         for code in login["reasons"]]
-    return login | {"threshold": ctx.rules.threshold, "earlier_logins": earlier, "compared": compared,
-                    "log": log}
+    return login | earlier | {"threshold": ctx.rules.threshold, "compared": compared, "log": log,
+                              "wrong_passwords_before": tries, "read_only": read_only(user, login)}
+
+
+def read_only(user: SignedIn, login: dict) -> bool:
+    """Samples and the starting history have no scenario. A visitor may judge everything else they see."""
+    return user.demo and login["scenario"] is None
 
 
 class Verdict(BaseModel):
@@ -135,22 +153,26 @@ class Verdict(BaseModel):
 def decide(login_id: Id, body: Verdict, user: DecidingAnalyst, ctx: Ctx) -> dict:
     """A takeover leaves the trusted history and ends the user's sessions and pending challenges."""
     with ctx.pool.connection() as con:
-        login = con.execute("SELECT user_id FROM login_attempts WHERE id = %s AND NOT demo",
-                            [login_id]).fetchone()
+        login = con.cursor(row_factory=dict_row).execute(
+            f"SELECT a.user_id, a.scenario FROM {TABLE} WHERE a.id = %(id)s AND {visible(user)}",
+            {"id": login_id, "own_user": user.own_user}).fetchone()
         if login is None:
             raise HTTPException(404, "No such login.")
+        if read_only(user, login):
+            raise HTTPException(403, "Sample data and the starting logins are read-only.")
+        account = login["user_id"]
         # The same lock as a login takes, so no login is scored or finished half way through this.
-        if login[0] is None or lock_user(con, login[0]) is None:
+        if account is None or lock_user(con, account) is None:
             raise HTTPException(409, "This login belongs to no account.")
         takeover = body.verdict == "takeover"
         old = con.execute("SELECT verdict FROM login_attempts WHERE id = %s", [login_id]).fetchone()[0]
         con.execute("""UPDATE login_attempts SET verdict = %s, trusted_at = CASE WHEN %s THEN NULL
                        ELSE completed_at END WHERE id = %s""", [body.verdict, takeover, login_id])
         if takeover:
-            con.execute("UPDATE users SET session_version = session_version + 1 WHERE id = %s", [login[0]])
+            con.execute("UPDATE users SET session_version = session_version + 1 WHERE id = %s", [account])
         con.execute("""INSERT INTO analyst_log (analyst_id, action, attempt_id, user_id, old_verdict,
                        new_verdict, note) VALUES (%s, 'verdict', %s, %s, %s, %s, %s)""",
-                    [user.user_id, login_id, login[0], old, body.verdict, body.note])
+                    [user.user_id, login_id, account, old, body.verdict, body.note])
     return {"verdict": body.verdict}
 
 
@@ -163,7 +185,7 @@ class Unlock(BaseModel):
 def unlock(user_id: Id, body: Unlock, user: DecidingAnalyst, ctx: Ctx) -> dict:
     with ctx.pool.connection() as con:
         locked = lock_user(con, user_id)
-        if locked is None or locked[0].demo:
+        if locked is None or locked[0].demo or user.demo:
             raise HTTPException(404, "No such user.")
         target, now = locked
         if target.locked_until is None or target.locked_until <= now:
@@ -175,5 +197,7 @@ def unlock(user_id: Id, body: Unlock, user: DecidingAnalyst, ctx: Ctx) -> dict:
 
 
 @router.get("/results/week3")
-def week3(user: Analyst) -> Response:
+def week3(request: Request, ctx: Ctx) -> Response:
+    if not ctx.settings.demo_mode:   # in the demo anyone may read them: they hold only totals
+        analyst(request, ctx)
     return Response(WEEK3.read_bytes(), media_type="application/json")

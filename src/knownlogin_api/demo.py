@@ -6,25 +6,25 @@ The addresses and networks are reserved for documentation, and the history is in
 import asyncio
 import logging
 import secrets
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta
 from functools import partial
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import psycopg
 import pyotp
 from fastapi import APIRouter, HTTPException, Request, Response
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from knownlogin_api import auth, passwords, tokens, users
-from knownlogin_api.context import Context, Ctx
+from knownlogin_api import auth, passwords, samples, tokens, users
+from knownlogin_api.context import VISITOR_COOKIE, Context, Ctx, visitor
 from knownlogin_api.mfa import STEP_SECONDS
 from knownlogin_api.scoring import Login
 
-VISITOR_COOKIE = "__Host-visitor"
 LIFETIME = timedelta(hours=1)
 MAX_VISITORS = 500
 HISTORY_LOGINS = 40
+HISTORY_EVERY = 6   # hours, so each part of the day is equally usual
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -54,19 +54,13 @@ SCENARIOS = {
 }
 
 
+class Account(NamedTuple):
+    name: str
+    expires_at: datetime
+
+
 class DemoLoginRequest(auth.LoginRequest):
     scenario: Literal[tuple(SCENARIOS)]
-
-
-def add_history(con: psycopg.Connection, user_id: int, now: datetime) -> None:
-    """Every 6 hours, so each part of the day is equally usual."""
-    con.execute("""
-        INSERT INTO login_attempts (user_id, demo, at, ip, country, asn, device, os, browser,
-            decision, outcome, completed_at, trusted_at)
-        SELECT %s, true, t, %s, %s, %s, %s, %s, %s, 'allow', 'succeeded', t, t
-        FROM (SELECT %s::timestamptz - n * interval '6 hours' AS t FROM generate_series(1, %s) n) times""",
-        [user_id, USUAL.ip, USUAL.country, USUAL.asn, USUAL.device, USUAL.os, USUAL.browser,
-         now, HISTORY_LOGINS])
 
 
 def set_stage(scenario: Scenario, name: str, con: psycopg.Connection, user_id: int, now: datetime) -> None:
@@ -95,45 +89,50 @@ def scenarios() -> list[dict]:
     return [{"name": name, "description": s.description} for name, s in SCENARIOS.items()]
 
 
+def about(ctx: Context, me: dict) -> dict:
+    """What the page needs to log in as the temporary user. Only this visitor's browser gets it."""
+    return {"user": me["account"].name, "password": ctx.fernet.decrypt(me["password"]).decode(),
+            "expires_at": me["account"].expires_at, "csrf_token": me["csrf"],
+            "usual": asdict(USUAL), "earlier_logins": HISTORY_LOGINS}
+
+
+@router.get("/demo/visitor")
+def same_visitor(request: Request, ctx: Ctx) -> dict:
+    return about(ctx, visitor(request, ctx))
+
+
 @router.post("/demo/visitor")
 def new_visitor(request: Request, response: Response, ctx: Ctx) -> dict:
     tokens.limit(ctx.redis, "visitor-address", str(auth.address(request, ctx)), 10)
     name, password = f"demo-{secrets.token_hex(4)}", secrets.token_urlsafe(12)
-    names = {"user": name, "analyst": f"{name}-analyst"}
     password_hash = passwords.HASHER.hash(password)
     with ctx.pool.connection() as con:
-        living, now = con.execute("SELECT count(*), now() FROM users WHERE demo").fetchone()
+        living, now = con.execute("SELECT count(*), now() FROM users WHERE demo AND NOT sample").fetchone()
         if living >= 2 * MAX_VISITORS:
             raise HTTPException(503, "Too many visitors now. Try again in an hour.")
-        for role, user in names.items():
-            user_id, _ = users.add(con, ctx.fernet, user, password_hash, role, now + LIFETIME)
-            if role == "user":
-                add_history(con, user_id, now)
+        user_id, _ = users.add(con, ctx.fernet, name, password_hash, "user", now + LIFETIME)
+        # Only the name in the verdict log. Nobody knows its password, so nobody logs in with it.
+        analyst_id, _ = users.add(con, ctx.fernet, f"{name}-analyst", passwords.NOBODY, "analyst",
+                                  now + LIFETIME)
+        auth.add_history(con, user_id, USUAL, now, HISTORY_EVERY, HISTORY_LOGINS)
         seconds = int(LIFETIME.total_seconds())
-        visitor = tokens.put(ctx.redis, "visitor", {"names": list(names.values())}, seconds)
-    auth.set_cookie(response, VISITOR_COOKIE, visitor, seconds)
-    return names | {"password": password, "expires_at": now + LIFETIME}
+        me = {"user_id": user_id, "analyst_id": analyst_id, "csrf": secrets.token_urlsafe(32),
+              "password": ctx.fernet.encrypt(password.encode()).decode()}
+        token = tokens.put(ctx.redis, "visitor", me, seconds)
+    auth.set_cookie(response, VISITOR_COOKIE, token, seconds)
+    return about(ctx, me | {"account": Account(name, now + LIFETIME)})
 
 
 @router.get("/demo/codes")
 def codes(request: Request, ctx: Ctx) -> dict:
-    """The current codes of this visitor's own two temporary users, in place of a phone."""
-    visitor = tokens.get(ctx.redis, "visitor", request.cookies.get(VISITOR_COOKIE))
-    found = []
-    if visitor:
-        with ctx.pool.connection() as con:
-            found = con.execute(
-                """SELECT name, totp_secret, totp_last_step, extract(epoch FROM now())::float8 FROM users
-                   WHERE name = ANY(%s) AND demo AND expires_at > now() ORDER BY id""",
-                [visitor["names"]]).fetchall()
-    if not found:
-        raise HTTPException(401, "Not a demo visitor.")
-    seconds = found[0][3]
-    step = int(seconds) // STEP_SECONDS
-    return {"next_code_in": STEP_SECONDS - int(seconds) % STEP_SECONDS, "codes": [
-        {"name": name, "code": None if last >= step else
-         pyotp.TOTP(ctx.fernet.decrypt(secret).decode()).generate_otp(step)}
-        for name, secret, last, _ in found]}
+    """The current code of this visitor's own temporary user, in place of a phone."""
+    account = visitor(request, ctx)["account"]
+    seconds = int(account.now.timestamp())
+    step = seconds // STEP_SECONDS
+    # Never show a used code, because it would be refused.
+    code = None if account.totp_last_step >= step else pyotp.TOTP(
+        ctx.fernet.decrypt(account.totp_secret).decode()).generate_otp(step)
+    return {"code": code, "next_code_in": STEP_SECONDS - seconds % STEP_SECONDS}
 
 
 def delete_expired(pool: ConnectionPool) -> None:
@@ -143,10 +142,16 @@ def delete_expired(pool: ConnectionPool) -> None:
                        WHERE demo AND user_id IS NULL AND at <= now() - interval '1 hour'""")
 
 
-async def keep_deleting_expired(ctx: Context) -> None:
+def tidy(ctx: Context) -> None:
+    delete_expired(ctx.pool)
+    if ctx.settings.demo_mode:
+        samples.add_if_missing(ctx)
+
+
+async def keep_tidy(ctx: Context) -> None:
     while True:
         try:
-            await asyncio.to_thread(delete_expired, ctx.pool)
+            await asyncio.to_thread(tidy, ctx)
         except (psycopg.Error, PoolTimeout) as error:
-            log.warning("could not delete expired demo users: %s", type(error).__name__)
+            log.warning("could not tidy the demo users: %s", type(error).__name__)
         await asyncio.sleep(60)

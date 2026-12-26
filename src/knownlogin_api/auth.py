@@ -83,6 +83,18 @@ def save_attempt(con: psycopg.Connection, ctx: Context, user_id: int | None, at:
          scenario]).fetchone()[0]
 
 
+def add_history(con: psycopg.Connection, user_id: int, usual: Login, until: datetime, every: int,
+                logins: int) -> None:
+    """Demo mode: usual logins, a fixed number of hours apart. They have no score."""
+    con.execute("""
+        INSERT INTO login_attempts (user_id, demo, at, ip, country, asn, device, os, browser,
+            decision, outcome, completed_at, trusted_at)
+        SELECT %s, true, t, %s, %s, %s, %s, %s, %s, 'allow', 'succeeded', t, t
+        FROM (SELECT %s::timestamptz - n * %s * interval '1 hour' AS t FROM generate_series(1, %s) n) times""",
+        [user_id, usual.ip, usual.country, usual.asn, usual.device, usual.os, usual.browser,
+         until, every, logins])
+
+
 def set_cookie(response: Response, name: str, value: str, seconds: int) -> None:
     response.set_cookie(name, value, max_age=seconds, path="/", secure=True, httponly=True,
                         samesite="strict")
@@ -150,10 +162,12 @@ def sign_in(ctx: Context, response: Response, body: LoginRequest, ip: str | None
         elif risky or user.role == "analyst":
             attempt_id = save_attempt(con, ctx, user_id, now, seen, "challenge", "waiting_for_code",
                                       scored, scenario)
-            return start_challenge(ctx, response, user, attempt_id)
+            reply = start_challenge(ctx, response, user, attempt_id)
         else:
-            save_attempt(con, ctx, user_id, now, seen, "allow", "succeeded", scored, scenario)
-            return start_session(ctx, response, user)
+            attempt_id = save_attempt(con, ctx, user_id, now, seen, "allow", "succeeded", scored, scenario)
+            reply = start_session(ctx, response, user)
+        if not blocked:   # only the demo tells which saved login this was
+            return reply | ({"login_id": attempt_id} if scenario else {})
     raise locked_error()
 
 

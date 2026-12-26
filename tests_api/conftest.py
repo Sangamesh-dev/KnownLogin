@@ -35,11 +35,13 @@ def database():
 
 
 @pytest.fixture
-def settings(database):
-    """Clean tables and a clean Redis for every test."""
+def settings(database, monkeypatch):
+    """Clean tables and a clean Redis for every test, and no sample logins in demo mode."""
+    monkeypatch.setattr("knownlogin_api.samples.USERS", {})
     from knownlogin_api.settings import Settings
     current = Settings.from_env()
     with psycopg.connect() as con:
+        con.execute("SET session_replication_role = replica")   # the analyst log refuses this otherwise
         con.execute("TRUNCATE users, login_attempts, analyst_log RESTART IDENTITY")
     redis.Redis.from_url(current.redis_url).flushdb()
     return current

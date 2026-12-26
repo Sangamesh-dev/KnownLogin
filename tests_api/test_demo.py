@@ -1,7 +1,9 @@
 import dataclasses
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import pyotp
 import pytest
 from conftest import ABROAD, Browser, FakeLookup
 from fastapi.testclient import TestClient
@@ -31,12 +33,11 @@ class Visitor(Browser):
         super().__init__(app, **more)
         self.me = self.post("/demo/visitor").json()
 
-    def run(self, scenario, name=None, **more):
-        return self.login(name or self.me["user"], self.me["password"], scenario=scenario, **more)
+    def run(self, scenario, **more):
+        return self.login(self.me["user"], self.me["password"], scenario=scenario, **more)
 
-    def code(self, name=None):
-        [found] = [c for c in self.get("/demo/codes").json()["codes"] if c["name"] == (name or self.me["user"])]
-        return found["code"]
+    def code(self):
+        return self.get("/demo/codes").json()["code"]
 
     def finish(self, scenario, db):
         """Run a scenario to the end and return what was saved."""
@@ -138,7 +139,7 @@ def test_a_visitor_is_gone_after_one_hour(demo_app, db):
     db.execute("""INSERT INTO users (name, password_hash, totp_secret) VALUES ('real', 'x', 'x')""")
     demo.delete_expired(demo_app.state.context.pool)
     names = {name for (name,) in db.execute("SELECT name FROM users").fetchall()}
-    assert names == {new.me["user"], new.me["analyst"], "real"}
+    assert names == {new.me["user"], new.me["user"] + "-analyst", "real"}
     # 40 of the new visitor, and the late try of the old one, which belongs to nobody.
     assert db.execute("SELECT count(user_id), count(*) FROM login_attempts").fetchone() == (40, 41)
     db.execute("UPDATE login_attempts SET at = at - interval '1 hour' WHERE user_id IS NULL")
@@ -169,24 +170,53 @@ def test_visitors_are_limited(demo_app, store, monkeypatch):
 
 # --- codes ---
 
-def test_a_visitor_sees_only_their_own_codes(demo_app):
+def test_a_visitor_sees_only_their_own_code(demo_app, db):
     one, two = Visitor(demo_app), Visitor(demo_app)
-    seen = {c["name"] for c in one.get("/demo/codes").json()["codes"]}
-    assert seen == {one.me["user"], one.me["analyst"]} and not seen & {two.me["user"], two.me["analyst"]}
+    secrets = dict(db.execute("SELECT name, totp_secret FROM users").fetchall())
+    decrypt = demo_app.state.context.fernet.decrypt
+    for visitor in (one, two):
+        codes = pyotp.TOTP(decrypt(secrets[visitor.me["user"]]).decode())
+        assert codes.verify(visitor.code(), valid_window=1)
     assert Browser(demo_app).get("/demo/codes").status_code == 401
     guess = Browser(demo_app)
     guess.cookies.set("__Host-visitor", one.me["user"])
     assert guess.get("/demo/codes").status_code == 401
 
 
-def test_the_codes_never_show_a_normal_user(demo_app, db, store):
+def test_the_code_and_password_never_show_a_normal_or_sample_user(demo_app, db, store):
     """Not even if the visitor's own record named one."""
     visitor = Visitor(demo_app)
-    db.execute("INSERT INTO users (name, password_hash, totp_secret) VALUES ('real', 'x', 'x')")
+    db.execute("""INSERT INTO users (name, password_hash, totp_secret, demo, expires_at, sample)
+                  VALUES ('real', 'x', 'x', false, NULL, false), ('sample', 'x', 'x', true, '2999-01-01', true)""")
     [key] = store.keys("visitor:*")
-    store.set(key, '{"names": ["real"]}')
-    reply = visitor.get("/demo/codes")
-    assert reply.status_code == 401 and "real" not in reply.text
+    record = json.loads(store.get(key))
+    for (user_id,) in db.execute("SELECT id FROM users WHERE name IN ('real', 'sample')").fetchall():
+        store.set(key, json.dumps(record | {"user_id": user_id}))
+        for path in ("/demo/codes", "/demo/visitor", "/analyst/logins"):
+            assert visitor.get(path).status_code == 401
+
+
+def test_a_reload_finds_the_same_visitor(demo_app, store):
+    visitor = Visitor(demo_app)
+    assert visitor.get("/demo/visitor").json() == visitor.me
+    assert visitor.me["usual"]["country"] == "NO" and visitor.me["earlier_logins"] == 40
+    assert Browser(demo_app).get("/demo/visitor").status_code == 401
+    [key] = store.keys("visitor:*")
+    assert visitor.me["password"] not in store.get(key)   # only encrypted
+
+
+def test_nobody_can_log_in_as_the_analyst_of_a_visitor(demo_app):
+    visitor = Visitor(demo_app)
+    for password in (visitor.me["password"], "x"):
+        assert visitor.login(visitor.me["user"] + "-analyst", password, scenario="usual").status_code == 401
+
+
+def test_only_the_demo_tells_which_login_it_was(demo_app, app, ann, db):
+    visitor = Visitor(demo_app)
+    for scenario in ("usual", "new_country_known_device"):
+        assert visitor.run(scenario).json()["login_id"] == attempts(db)[-1]["id"]
+    assert "login_id" not in Browser(app).login().json()
+    assert "login_id" not in Browser(app, ip=ABROAD).login().json()
 
 
 def test_a_used_code_is_not_shown_again(demo_app):
@@ -210,9 +240,14 @@ def test_there_is_no_docs_page_in_either_mode(settings, demo_mode):
 def test_no_demo_route_exists_in_normal_mode(app, ann):
     one = Browser(app)
     one.login()
-    for path in ("/demo/codes", "/demo/scenarios"):
+    for path in ("/demo/codes", "/demo/scenarios", "/demo/visitor"):
         assert one.get(path).status_code == 404
     assert one.post("/demo/visitor").status_code == 404
+
+
+def test_the_mode_is_public(app, demo_app):
+    assert Browser(app).get("/mode").json() == {"demo": False}
+    assert Browser(demo_app).get("/mode").json() == {"demo": True}
 
 
 def test_a_normal_user_cannot_use_demo_mode_and_the_other_way_round(app, ann, demo_app):

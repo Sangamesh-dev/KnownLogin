@@ -35,7 +35,7 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
               Redis.from_url(settings.redis_url, decode_responses=True, socket_timeout=2,
                              socket_connect_timeout=2) as redis):
             app.state.context = Context(settings, live, places, pool, redis, Fernet(settings.totp_key))
-            cleaner = asyncio.create_task(demo.keep_deleting_expired(app.state.context))
+            cleaner = asyncio.create_task(demo.keep_tidy(app.state.context))
             yield
             cleaner.cancel()
 
@@ -77,6 +77,10 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
             con.execute("SELECT 1")
         ctx.redis.ping()
         return {"status": "ok"}
+
+    @app.get("/mode")
+    def mode() -> dict:
+        return {"demo": settings.demo_mode}
 
     app.include_router(demo.router if settings.demo_mode else auth.login_router)
     app.include_router(auth.router)

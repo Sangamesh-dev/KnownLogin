@@ -1,4 +1,4 @@
-"""Run the five demo scenarios against the running API, then look at them as the demo analyst.
+"""Run the five demo scenarios against the running API, then mark one as a takeover.
 
     docker compose exec api python -m knownlogin_api.walkthrough
 """
@@ -45,43 +45,39 @@ def main() -> None:
         raise SystemExit(f"No demo visitor ({status}). Is DEMO_MODE=true in .env? {me}")
     print(f"Your temporary user is {me['user']}, with 40 invented earlier logins.\n")
 
-    def sign_in(browser: Browser, name: str, scenario: str) -> str:
-        status, reply = browser.call("/auth/login", {"name": name, "password": me["password"],
+    def sign_in(scenario: str) -> tuple[int, str]:
+        status, reply = visitor.call("/auth/login", {"name": me["user"], "password": me["password"],
                                                      "scenario": scenario})
-        if reply.get("status") != "code_needed":
-            return reply.get("status", f"refused ({status})")
+        if "login_id" not in reply:
+            raise SystemExit(f"{scenario}: refused ({status}). {reply}")
+        if reply["status"] != "code_needed":
+            return reply["login_id"], reply["status"]
         while True:   # a used code cannot be used again, so sometimes wait for the next one
             _, shown = visitor.call("/demo/codes")
-            [code] = [c["code"] for c in shown["codes"] if c["name"] == name]
-            if code:
+            if shown["code"]:
                 break
             print(f"  (waiting {shown['next_code_in']} seconds for a fresh code)")
             time.sleep(shown["next_code_in"])
-        _, done = browser.call("/auth/mfa", {"challenge_id": reply["challenge_id"], "code": code})
-        return f"code needed, then {done.get('status', done)}"
+        _, done = visitor.call("/auth/mfa", {"challenge_id": reply["challenge_id"], "code": shown["code"]})
+        return reply["login_id"], f"code needed, then {done.get('status', done)}"
 
-    results = {scenario: sign_in(visitor, me["user"], scenario) for scenario in EXPECTED}
-
-    analyst = Browser()
-    print(f"\nSigning in as the read-only analyst {me['analyst']}: "
-          f"{sign_in(analyst, me['analyst'], 'usual')}\n")
     wrong = 0
     for scenario, (score, decision) in EXPECTED.items():
-        _, found = analyst.call(f"/analyst/logins?user={me['user']}&outcome=succeeded&min_score=0&limit=100")
-        login = next(row for row in found["logins"] if row["scenario"] == scenario)
-        _, incident = analyst.call(f"/analyst/logins/{login['id']}")
+        login_id, seen = sign_in(scenario)
+        _, incident = visitor.call(f"/analyst/logins/{login_id}")
         good = (incident["score"], incident["decision"]) == (score, decision)
         wrong += not good
         print(f"{'OK   ' if good else 'WRONG'} {scenario}: score {incident['score']}, "
-              f"{incident['decision']}. User saw: {results[scenario]}")
+              f"{incident['decision']}. User saw: {seen}")
         for reason in incident["reasons"]:
             print(f"        +{reason['points']} {reason['text']}")
-    _, me_analyst = analyst.call("/auth/me")
-    status, reply = analyst.call(f"/analyst/logins/{login['id']}/verdict",
-                                 {"verdict": "takeover", "note": "try"},
-                                 **{"X-CSRF-Token": me_analyst["csrf_token"]})
-    print(f"\nThe demo analyst tries to change something: {status} {reply['detail']}")
-    if wrong or status != 403:
+
+    before, _ = visitor.call("/auth/me")
+    status, _ = visitor.call(f"/analyst/logins/{login_id}/verdict", {"verdict": "takeover", "note": "walkthrough"},
+                             **{"X-CSRF-Token": me["csrf_token"]})
+    after, _ = visitor.call("/auth/me")
+    print(f"\nMarking the last login as a takeover: {status}. The user's session before: {before}, after: {after}")
+    if wrong or (before, status, after) != (200, 200, 401):
         raise SystemExit("Some results are not as expected.")
 
 
