@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { api, ApiError, explain, type Method, type MethodResult, type Week3 } from "../api";
 import { Message } from "../parts";
+import { WhatIf } from "../WhatIf";
 import { percent } from "../words";
 
 const METHODS: [Method, name: string, what: string][] = [
@@ -154,6 +155,15 @@ export function Results() {
         <p>
           Asking for exactly as many codes as the rules, XGBoost caught {percent(same.average_abc.rate, 1)} of simulated
           attacks and {same.real_takeovers.with_history.caught} of {same.real_takeovers.with_history.of} real takeovers.
+        </p>
+      </section>
+
+      <section className="panel">
+        <h2>What if the cutoff were different?</h2>
+        <WhatIf />
+        <p>
+          These numbers are from an earlier period than the results above, so they differ a little. We never tried other
+          cutoffs on the test period.
         </p>
       </section>
 

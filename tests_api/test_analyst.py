@@ -31,7 +31,7 @@ def every_analyst_route(app):
     for path, methods in app.openapi()["paths"].items():
         if path.startswith("/analyst"):
             for method in methods:
-                yield method.upper(), path.replace("{login_id}", "1").replace("{user_id}", "1")
+                yield method.upper(), path.replace("{login_id}", "1").replace("{user_id}", "1").replace("{name}", "cutoffs")
 
 
 def test_only_analysts_reach_analyst_routes(app, ann, browser):
@@ -332,6 +332,16 @@ def test_week_3_results_are_served_as_saved_and_read_only(eva, demo_app):  # noq
     assert results["walk_forward"]["pooled"]["rules"]["with_history"]["caught"] == 47
     for method in ("POST", "PUT", "DELETE"):
         assert eva.request(method, "/analyst/results/week3").status_code == 405
+
+
+def test_the_cutoff_preview_is_served_as_saved_and_changes_nothing(eva, demo_app):  # noqa: F811
+    saved = json.loads(Path("reports/cutoffs.json").read_text(encoding="utf-8"))
+    assert eva.get("/analyst/results/cutoffs").json() == saved
+    assert Browser(demo_app).get("/analyst/results/cutoffs").json() == saved
+    assert saved["live_cutoff"] == eva.get("/analyst/logins/1").json()["threshold"] == 45
+    for method in ("POST", "PUT", "PATCH", "DELETE"):
+        assert eva.request(method, "/analyst/results/cutoffs").status_code == 405
+    assert eva.get("/analyst/results/other").status_code == 422
 
 
 @pytest.mark.skipif(not Path("data/processed/test/final.json").exists(), reason="needs the week 3 run")

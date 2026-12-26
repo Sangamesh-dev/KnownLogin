@@ -38,7 +38,9 @@ for (const one of SCENARIOS) {
     }
     if (!one.rules.length) await expect(panel.getByText("No rule fired")).toBeVisible();
     if (one.pick.test("Password guessing")) await expect(panel.getByText(/^5 wrong passwords/)).toBeVisible();
-    await expect(panel).not.toContainText(/%|out of 100|probab/i);
+    await expect(panel).not.toContainText(/out of 100|probab/i);
+    // Points are never a percentage. Only the measured shares in "What if?" are.
+    for (const part of await panel.locator("section:not(:has(.what-if))").all()) await expect(part).not.toContainText("%");
     await expect(page.getByText("Demo data").filter({ visible: true })).toHaveCount(1);
     await expect(page.getByText("Built by Sangamesh Dandin.")).toBeVisible();
     await accessible(page);

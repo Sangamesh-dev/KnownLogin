@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, explain, type Field, type Incident, type Verdict, type Visitor } from "../api";
 import { DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
+import { WhatIf } from "../WhatIf";
 import { country, deviceType, ending, localHours, time, VERDICTS } from "../words";
 
 interface Props {
@@ -67,6 +68,12 @@ export function Investigation({ id, me, close, changed, expired }: Props) {
           <Decided login={login} />
           <Compared login={login} />
           <Timeline login={login} me={me} />
+          {login.score !== null && (
+            <section>
+              <h3>What if the cutoff were different?</h3>
+              <WhatIf key={id} login={login} />
+            </section>
+          )}
           <Judge
             key={id}
             login={login}

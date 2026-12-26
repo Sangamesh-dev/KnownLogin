@@ -1,4 +1,5 @@
-import { accessible, expect, heading, test } from "./kit";
+import type { Page } from "@playwright/test";
+import { accessible, expect, heading, logIn, openIncident, test } from "./kit";
 
 // Typed from reports/week3.md, so a wrong field or a wrong rounding on the page shows up here.
 const REAL = [
@@ -50,4 +51,66 @@ test("the model results when the server is broken", async ({ page }) => {
   await page.unroute("**/analyst/results/week3");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(heading(page, /^XGBoost won/)).toBeVisible();
+});
+
+// Typed from the output of python -m knownlogin.cutoffs.
+const PREVIEW: Record<number, string[]> = {
+  5: ["41.66%", "52.50%", "100.0%"],
+  40: ["6.89%", "8.68%", "47.4%"],
+  45: ["4.88%", "6.15%", "33.6%"],
+  70: ["0.27%", "0.35%", "13.9%"],
+};
+
+async function shows(page: Page, cutoff: number) {
+  const area = page.locator(".what-if");
+  await expect(area.getByRole("slider")).toHaveAttribute("aria-valuetext", `${cutoff} points`);
+  await expect(area.getByRole("columnheader").first()).toHaveText(`At ${cutoff}`);
+  for (const [row, value] of PREVIEW[cutoff]!.entries()) {
+    const cells = area.locator("tbody tr").nth(row).getByRole("cell");
+    await expect(cells.nth(0)).toHaveText(new RegExp(`^${value.replace(".", "\\.")}`));
+    await expect(cells.nth(1)).toHaveText(new RegExp(`^${PREVIEW[45]![row]!.replace(".", "\\.")}`));
+  }
+  await expect(area.getByText("Measured on synthesized research data, validation period.")).toBeVisible();
+  await expect(area.getByText("Preview only. The live cutoff stays at 45.")).toBeVisible();
+}
+
+test("another cutoff can be tried on a login, and it changes nothing", async ({ page }) => {
+  await page.goto("/");
+  await logIn(page, /^New country/);
+  await openIncident(page);
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(`${request.method()} ${request.url()}`));
+  const slider = page.getByRole("slider", { name: "Ask for a code at 45 points" });
+  const answer = page.locator(".what-if").getByRole("status");
+  await shows(page, 45);
+  await expect(answer).toHaveText("At 45, this login with 65 points would be: Code needed");
+  await slider.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  await expect(answer).toHaveText("At 65, this login with 65 points would be: Code needed");
+  await page.keyboard.press("ArrowRight");
+  await shows(page, 70);
+  await expect(answer).toHaveText("At 70, this login with 65 points would be: Allowed");
+  await accessible(page);
+  await page.keyboard.press("End");
+  await expect(answer).toContainText("At 125");
+  await page.keyboard.press("Home");
+  await shows(page, 5);
+  expect(sent).toEqual([]);
+
+  await page.reload();
+  await shows(page, 45);
+  await expect(page.locator(".investigation").getByText("Code needed").first()).toBeVisible();
+  await expect(page.getByText("65 points. We ask for a code at 45.")).toBeVisible();
+});
+
+test("another cutoff can be tried on the results page by touch or mouse", async ({ page }) => {
+  await page.goto("/results");
+  await shows(page, 45);
+  const slider = page.getByRole("slider");
+  const { width, height } = (await slider.boundingBox())!;
+  expect(height).toBeGreaterThanOrEqual(24);
+  await slider.click({ position: { x: 2, y: height / 2 } });
+  await shows(page, 5);
+  await slider.click({ position: { x: width - 2, y: height / 2 } });
+  await expect(page.getByText("At 125, we would ask for a code at under 0.01% of all logins.")).toBeVisible();
 });

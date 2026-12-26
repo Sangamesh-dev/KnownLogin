@@ -97,6 +97,18 @@ export interface Week3 {
   walk_forward: { pooled: Record<Method, { with_history: Caught }> };
 }
 
+/** reports/cutoffs.json: what the rules would do at each cutoff. */
+export interface Cutoffs {
+  label: string;
+  live_cutoff: number;
+  cutoffs: {
+    cutoff: number;
+    overall: number;
+    returning: number;
+    average_abc: { rate: number; interval: Interval };
+  }[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number, // 0 if there was no answer at all
@@ -136,6 +148,7 @@ export const api = {
   logins: (filters: Record<string, string>) =>
     call<{ logins: LoginRow[]; next_before: number | null }>(`/analyst/logins?${new URLSearchParams(filters)}`),
   incident: (id: number) => call<Incident>(`/analyst/logins/${id}`),
+  cutoffs: () => call<Cutoffs>("/analyst/results/cutoffs"),
   week3: () => call<Week3>("/analyst/results/week3"),
   judge: (id: number, verdict: Verdict, note: string, csrf: string) =>
     call<{ verdict: Verdict }>(`/analyst/logins/${id}/verdict`, { verdict, note }, csrf),

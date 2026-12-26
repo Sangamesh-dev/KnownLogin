@@ -13,7 +13,7 @@ from knownlogin_api import samples
 from knownlogin_api.auth import Text, clean_text, lock_user
 from knownlogin_api.context import Context, Ctx, SignedIn, analyst, check_csrf
 
-WEEK3 = Path("reports/week3_results.json")
+RESULTS = {"week3": Path("reports/week3_results.json"), "cutoffs": Path("reports/cutoffs.json")}
 COLUMNS = """a.id, a.at, a.user_id, u.name AS "user", a.ip, a.country, a.asn, a.device, a.os, a.browser,
              a.score, a.reasons, a.decision, a.outcome, a.no_history, a.verdict, a.scenario,
              coalesce(u.sample, false) AS sample"""
@@ -210,8 +210,8 @@ def unlock(user_id: Id, body: Unlock, user: DecidingAnalyst, ctx: Ctx) -> dict:
     return {"unlocked": target.name}
 
 
-@router.get("/results/week3")
-def week3(request: Request, ctx: Ctx) -> Response:
+@router.get("/results/{name}")
+def results(name: Literal["week3", "cutoffs"], request: Request, ctx: Ctx) -> Response:
     if not ctx.settings.demo_mode:   # in the demo anyone may read them: they hold only totals
         analyst(request, ctx)
-    return Response(WEEK3.read_bytes(), media_type="application/json")
+    return Response(RESULTS[name].read_bytes(), media_type="application/json")

@@ -14,7 +14,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Demo   # once: rando
 docker compose up -d --build --wait
 ```
 
-Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. The model results page and the login page for normal mode are not built yet.
+Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. **Model results** shows what we measured, with real and simulated results kept apart. The login page for normal mode is not built yet.
 
 Or try the five scenarios in the terminal (up to a minute, because a code from the authenticator works only once):
 
@@ -54,6 +54,14 @@ docker compose --profile web-test run --rm --build web-tests
 - Visitors see and judge only their own logins. The sample logins are the same for everyone and read-only.
 - Internet providers have invented names. One click is enough for a verdict, because the note is already filled in. In normal mode an analyst has to write one.
 - The database enforces the rest: verdicts on real accounts can never be changed or deleted, and a demo verdict only after its hour.
+
+### "What if?"
+
+In an incident and on Model results you can try another cutoff. It shows whether that login would need a code, how many logins would be asked for one, and how many simulated attacks would be caught. It is a preview: the live cutoff stays at 45. The numbers are in `reports/cutoffs.json`, measured on train and validation data only, never on the test period. To make them again after week 2, in about 15 seconds:
+
+```powershell
+.\.venv\Scripts\python.exe -m knownlogin.cutoffs
+```
 
 ### The web app
 

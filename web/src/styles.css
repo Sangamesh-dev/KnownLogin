@@ -997,6 +997,19 @@ html:has(.investigation) {
   padding-right: 0;
 }
 
+/* Beside the numbers it changes, so nothing jumps while it moves. */
+.what-if {
+  display: grid;
+  gap: 8px;
+}
+
+.what-if input {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--violet);
+}
+
 .results ul {
   display: grid;
   gap: 12px;
