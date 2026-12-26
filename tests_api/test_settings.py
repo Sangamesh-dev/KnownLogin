@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from cryptography.fernet import Fernet
 
@@ -22,6 +24,12 @@ def test_a_missing_or_example_secret_stops_startup(name):
     if name != "PUBLIC_ORIGIN":
         with pytest.raises(SettingsError, match=name):
             Settings.from_env(GOOD | {name: "change-me"})
+
+
+def test_docker_opens_only_the_api_and_only_on_this_computer():
+    lines = [line.strip() for line in Path("compose.yaml").read_text(encoding="utf-8").splitlines()]
+    assert [line for line in lines if line.startswith("ports:")] == ['ports: ["127.0.0.1:8000:8000"]']
+    assert not [line for line in lines if line.startswith("network_mode: host")]
 
 
 def test_a_broken_totp_key_stops_startup_without_showing_it():

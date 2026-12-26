@@ -18,7 +18,7 @@ FROM api AS test
 USER root
 COPY requirements-test.txt .
 RUN pip install --no-cache-dir --root-user-action=ignore --disable-pip-version-check -r requirements-test.txt
-COPY pyproject.toml ./
+COPY pyproject.toml compose.yaml ./
 COPY configs configs
 COPY src/knownlogin src/knownlogin
 COPY scripts scripts

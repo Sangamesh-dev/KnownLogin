@@ -3,7 +3,9 @@
 import random
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
+from pathlib import Path
 
+import duckdb
 import pytest
 
 from knownlogin import audit, features, simulate, split
@@ -128,6 +130,21 @@ def test_a_and_b_have_a_new_ip_and_a_new_device(world):
         fake = clean(attack | {"row_id": 0, "success": True})
         assert fake["ip"] not in {s["ip"] for s in seen}
         assert device_of(fake) not in {device_of(s) for s in seen}
+
+
+SIM = Path("data/processed/full/sim")
+
+
+@pytest.mark.skipif(not SIM.exists(), reason="needs the week 2 run")
+@pytest.mark.parametrize("period, familiar, total", [("train", 477, 39_995), ("validation", 536, 19_998)])
+def test_how_many_a_and_b_attacks_use_only_familiar_values(period, familiar, total):
+    """The 1.2% and 2.7% in reports/week2.md."""
+    assert duckdb.sql(f"""
+        SELECT count(*) FILTER (new_device_type = 0 AND new_os = 0 AND browser_share > 0),
+               count(*) FILTER (new_ip = 1), count(*)
+        FROM '{SIM.as_posix()}/attacks.parquet' a JOIN '{SIM.as_posix()}/features/*.parquet' f
+             ON f.row_id = a.attack_id
+        WHERE a.kind IN ('A', 'B') AND a.period = '{period}'""").fetchone() == (familiar, total, total)
 
 
 def test_b_and_c_come_from_the_victims_usual_country(world):

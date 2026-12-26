@@ -1,6 +1,7 @@
 *
 !requirements-*.txt
 !alembic.ini
+!compose.yaml
 !pyproject.toml
 !configs
 !migrations

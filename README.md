@@ -30,13 +30,6 @@ docker compose exec api python -m knownlogin_api.walkthrough
 
 A score of 45 or more asks for a code. Every scenario starts from the same invented history, so it always gives the same result.
 
-To do it by hand, open http://localhost:8000/docs in Chrome, Edge or Firefox:
-
-1. `POST /demo/visitor` creates your own temporary user and a read-only analyst. Both are deleted after 1 hour.
-2. `POST /auth/login` with that name, the password and a scenario name.
-3. If it asks for a code, get it from `GET /demo/codes` and send it with `POST /auth/mfa`.
-4. Log in as the analyst, then open `GET /analyst/logins` and `GET /analyst/logins/{login_id}`.
-
 Tests, in their own empty database:
 
 ```powershell

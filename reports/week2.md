@@ -57,7 +57,7 @@ It asks how common a value is for everyone compared with this user. It is based 
 
 ## Limitations
 
-- A and B always have a new IP and device because we built them that way. **An ML model trained on them could learn our recipe** instead of real attacks.
+- A and B always have a new IP, and almost always a new device type, system or browser, because we built them that way. The exception: 1.2% of them in train and 2.7% in validation combine only values the victim had already used. **An ML model trained on them could learn our recipe** instead of real attacks.
 - Attacks keep the victim's real time and failure counts. Real attackers may come at odd hours or after many failures, which the rules would notice and Freeman would not.
 - Labels were not read, so a few victims or copied logins may themselves be real takeovers.
 - First-ever logins are never challenged, so at most 11 of the 16 real test takeovers can be caught.

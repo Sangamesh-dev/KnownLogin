@@ -39,9 +39,8 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
             yield
             cleaner.cancel()
 
-    show = settings.demo_mode
-    app = FastAPI(title="KnownLogin", lifespan=lifespan, redoc_url=None,
-                  docs_url="/docs" if show else None, openapi_url="/openapi.json" if show else None)
+    # No /docs page: it loads scripts from another server.
+    app = FastAPI(title="KnownLogin", lifespan=lifespan, redoc_url=None, docs_url=None, openapi_url=None)
 
     def refuse(request: Request) -> JSONResponse | None:
         if request.method not in ("GET", "HEAD", "OPTIONS"):

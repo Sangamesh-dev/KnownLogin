@@ -3,7 +3,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from conftest import ABROAD, Browser
+from conftest import ABROAD, Browser, FakeLookup
 from fastapi.testclient import TestClient
 from test_login import attempts
 
@@ -199,10 +199,18 @@ def test_a_used_code_is_not_shown_again(demo_app):
 
 # --- the two modes stay apart ---
 
+@pytest.mark.parametrize("demo_mode", [True, False])
+def test_there_is_no_docs_page_in_either_mode(settings, demo_mode):
+    app = main.create_app(dataclasses.replace(settings, demo_mode=demo_mode), FakeLookup())
+    with TestClient(app) as one:
+        for path in ("/docs", "/redoc", "/openapi.json"):
+            assert one.get(path).status_code == 404
+
+
 def test_no_demo_route_exists_in_normal_mode(app, ann):
     one = Browser(app)
     one.login()
-    for path in ("/demo/codes", "/demo/scenarios", "/docs", "/openapi.json"):
+    for path in ("/demo/codes", "/demo/scenarios"):
         assert one.get(path).status_code == 404
     assert one.post("/demo/visitor").status_code == 404
 
