@@ -75,6 +75,28 @@ export interface LoginReply {
   challenge_id?: string;
 }
 
+export type Method = "rules" | "freeman" | "forest" | "xgboost";
+type Interval = [number, number];
+interface Caught {
+  caught: number;
+  of: number;
+  interval: Interval;
+}
+
+export interface MethodResult {
+  validation: { overall: number; returning: number }; // the judged period. In test_period that is the test period
+  random_would_catch: number;
+  detection: Record<"A" | "B" | "C" | "D", Caught & { rate: number }>;
+  average_abc: { rate: number; interval: Interval };
+  real_takeovers: { with_history: Caught; all: Caught };
+}
+
+/** The parts of reports/week3_results.json that the page shows. */
+export interface Week3 {
+  test_period: { complete_victims: number; methods: Record<Method | "xgboost: comparison only", MethodResult> };
+  walk_forward: { pooled: Record<Method, { with_history: Caught }> };
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number, // 0 if there was no answer at all
@@ -114,6 +136,7 @@ export const api = {
   logins: (filters: Record<string, string>) =>
     call<{ logins: LoginRow[]; next_before: number | null }>(`/analyst/logins?${new URLSearchParams(filters)}`),
   incident: (id: number) => call<Incident>(`/analyst/logins/${id}`),
+  week3: () => call<Week3>("/analyst/results/week3"),
   judge: (id: number, verdict: Verdict, note: string, csrf: string) =>
     call<{ verdict: Verdict }>(`/analyst/logins/${id}/verdict`, { verdict, note }, csrf),
 };

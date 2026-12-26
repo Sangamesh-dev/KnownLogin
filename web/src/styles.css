@@ -870,9 +870,148 @@ html:has(.investigation) {
   white-space: pre-wrap;
 }
 
+/* Model results */
+
+.results {
+  display: grid;
+  gap: 16px;
+  max-width: 1076px;
+}
+
+.results > .panel {
+  display: grid;
+  gap: 16px;
+}
+
+.results p,
+.results li,
+.results h2 {
+  max-width: 72ch;
+}
+
+/* Dashed means invented, as for the demo code. */
+.simulated {
+  border: 1px dashed var(--edge);
+}
+
+.shares caption {
+  padding-bottom: 8px;
+  text-align: left;
+}
+
+.shares {
+  table-layout: fixed;
+  align-self: start;
+}
+
+.shares th {
+  width: 34%;
+}
+
+.shares :is(td, th):last-child {
+  width: 28%;
+  padding-right: 0;
+  text-align: right;
+}
+
+.shares tr:first-child th,
+.rates tr:first-child th {
+  font-weight: 600;
+}
+
+.shares td,
+.rates td {
+  font-variant-numeric: tabular-nums;
+}
+
+.range {
+  position: relative;
+  display: block;
+  height: 14px;
+  border-inline: 1px solid var(--line);
+  background: var(--page);
+  forced-color-adjust: none;
+}
+
+.range > * {
+  position: absolute;
+  top: 50%;
+}
+
+.range i {
+  height: 4px;
+  min-width: 2px;
+  margin-top: -2px;
+  background: var(--edge);
+}
+
+.range b {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 5px;
+  background: var(--ink);
+}
+
+.range s {
+  width: 2px;
+  height: 14px;
+  margin: -7px 0 0 -1px;
+  background: var(--violet);
+}
+
+.key {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 12px;
+  align-items: start;
+  color: var(--quiet);
+}
+
+.key .range {
+  margin-top: 4px;
+  border: 0;
+}
+
+.key i {
+  left: 15%;
+  width: 70%;
+}
+
+.key :is(b, s) {
+  left: 50%;
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 24px 40px;
+}
+
+.rates td,
+.rates thead th:not(:first-child) {
+  text-align: right;
+}
+
+.rates :is(td, th):last-child {
+  padding-right: 0;
+}
+
+.results ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* Laptop */
 
 @media (min-width: 900px) {
+  .panel > .shares th {
+    width: 22%;
+  }
+
   body {
     font-size: 0.875rem;
   }

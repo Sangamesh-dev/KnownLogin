@@ -11,6 +11,8 @@ export const RULES: Record<string, string> = {
   UNUSUAL_HOUR: "Unusual time of day",
 };
 
+export const percent = (share: number, digits = 3) => `${(100 * share).toFixed(digits)}%`;
+
 /** The rules that fired, in one short sentence. */
 export function why(reasons: Reason[]): string {
   const [first, ...rest] = reasons.map((reason) => RULES[reason.code] ?? reason.text);

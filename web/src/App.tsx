@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api, explain, type Visitor } from "./api";
 import { Logins } from "./pages/Logins";
+import { Results } from "./pages/Results";
 import { TryLogin, type Attempt } from "./pages/TryLogin";
 import { Message } from "./parts";
 import { Link, useAddress } from "./router";
@@ -76,7 +77,7 @@ export function App() {
       />
     );
   } else if (page === "/results") {
-    content = <p>This page comes next, after the design is approved.</p>;
+    content = <Results />;
   } else {
     content = <p>There is no page at this address.</p>;
   }
