@@ -1,7 +1,7 @@
 # KnownLogin
 
 KnownLogin aims to catch stolen logins without annoying real users.
-Week 1 answers one question: can this dataset support that project honestly?
+Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks.
 
 ## Data
 
@@ -41,12 +41,25 @@ python -m venv .venv
 
 The first step needs about 18 GB of free disk space for a short time. DuckDB is limited to 6 GB of memory.
 
+## Run week 2
+
+Needs the week 1 results above.
+
+```powershell
+.\.venv\Scripts\python.exe -m knownlogin.simulate   # build simulated attacks and check them for fingerprints
+.\.venv\Scripts\python.exe -m knownlogin.compare    # rules against the Freeman-style score
+```
+
 ## Results so far
 
-Week 1 ended in **FIX**: the project continues, with limits on what it can claim. Detection has not been measured yet.
+Week 1 ended in **FIX**: the project continues, with limits on what it can claim. Detection of real takeovers has not been measured yet.
+
+Week 2, on **simulated attacks in the validation period**: the Freeman-style score caught 40.0% on average over attack types A to C and the rules 33.6%, at a slightly lower challenge rate. Neither catches an attacker who copies the victim's country and device. This does not show how many real attackers would be caught.
 
 - [Week 1 report](reports/week1.md)
+- [Week 2 report](reports/week2.md)
 - [Threat model](docs/threat-model.md)
 - [Evaluation plan](docs/evaluation-plan.md)
+- [Decision rule for ML](docs/decision-rule.md)
 
 The approved cutoffs are frozen in `configs/split.json`, and a test fails if they change.

@@ -17,13 +17,15 @@ DEVICES = [("mobile", "iOS 13.4", "Safari 13.0"), ("mobile", "Android 10", "Chro
            ("tablet", "iOS 13.4", "Safari 13.0"), ("desktop", "Ubuntu 18", "Firefox 72.0")]
 
 
-def crowd(seed=3, users=400, logins=12):
+def crowd(seed=3, users=400, logins=12, shared_ips=False):
     """Users with a home country, two IPs and one or two devices, around the train cutoff."""
     rng = random.Random(seed)
     rows = []
     for user in range(users):
         home = rng.choice(["NO", "NO", "NO", "SE", "US"])
         ips = [(f"{user}.0.0.{i}", home, rng.choice([100, 200, 300])) for i in range(2)]
+        if shared_ips:
+            ips = [(f"{home}.{i}", home, 100) for i in rng.sample(range(6), 2)]
         devices = rng.sample(DEVICES, rng.choice([1, 2]))
         for _ in range(logins):
             ip, country, asn = rng.choice(ips)
@@ -32,10 +34,14 @@ def crowd(seed=3, users=400, logins=12):
                 milliseconds=rng.randrange(80 * 86_400_000))
             rows.append(event(len(rows), user=user, ts=ts, ok=rng.random() < 0.8, ip=ip,
                               country=country, asn=asn, device=device, os=os, browser=browser))
-    # One user in a country nobody else uses: types B and C cannot be built for them.
-    rows += [event(len(rows) + i, user=9_000 + i // 6, country="IS", ip=f"9.9.{i // 6}.9",
-                   ts=VALIDATION_START + timedelta(days=i % 6, hours=i // 6)) for i in range(6)]
     return rows
+
+
+def lonely_users():
+    """Ten users, each alone in a country, so types B and C cannot be built for them."""
+    return [event(200_000 + 10 * user + i, user=user, country=f"X{user}", ip=f"8.8.{user}.8",
+                  ts=VALIDATION_START + timedelta(days=i)) for user in range(9_100, 9_110)
+            for i in range(6)]
 
 
 class World:
@@ -152,6 +158,22 @@ def test_d_copies_one_earlier_login_of_the_same_user(world):
         assert source["success"] and source["ts"] < attack["ts"]
 
 
+@pytest.mark.parametrize("rows", [
+    # 40 users on 18 IPs: most random donors have an IP the victim already used.
+    crowd(users=40, shared_ips=True),
+    # Two users per country and a new IP on every login: half of the possible donor logins are
+    # the victim's own, and the later ones look just like a stranger's.
+    [r | {"ip": f"1.1.1.{r['row_id']}", "country": f"C{r['user_id'] // 2}"}
+     for r in crowd(users=60)],
+], ids=["shared-ips", "always-new-ips"])
+def test_attackers_are_new_and_never_the_victim(tmp_path, rows):
+    result = World(tmp_path / "w", rows, {"train": 40, "validation": 40})
+    for attack in result.of("A", "B", "C"):
+        assert result.rows[attack["donor_row_id"]]["user_id"] != attack["user_id"]
+        assert attack["ip"] not in {e["ip"] for e in result.earlier(attack)}
+        assert attack["ip"] != result.victim(attack)["ip"]
+
+
 # --- victims ---
 
 def test_victims_do_not_overlap_and_appear_once(world):
@@ -167,12 +189,9 @@ def test_victims_do_not_overlap_and_appear_once(world):
 
 
 def test_a_victim_no_attack_fits_is_skipped_and_counted(tmp_path):
-    # Everyone becomes a victim, so the lone user from IS is among them if in the right pool.
-    rows = crowd(users=60)
-    lonely = [{**r, "user_id": user, "row_id": 100_000 + i} for user in range(9_100, 9_110)
-              for i, r in enumerate(rows[-6:], start=10 * user)]
-    lonely = [{**r, "country": f"X{r['user_id']}", "ip": f"8.8.{r['user_id']}.8"} for r in lonely]
-    result = World(tmp_path / "w", rows + lonely, {"train": 1000, "validation": 1000})
+    # Everyone becomes a victim, so the lonely users in the validation pool are included.
+    result = World(tmp_path / "w", crowd(users=60) + lonely_users(),
+                   {"train": 1000, "validation": 1000})
     alone = [a for a in result.attacks if a["user_id"] >= 9_000 and a["period"] == "validation"]
     assert alone and {a["kind"] for a in alone} == {"original", "A", "D"}
     assert not any(a["complete"] for a in alone)

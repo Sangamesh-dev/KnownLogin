@@ -16,7 +16,7 @@ from pathlib import Path
 import duckdb
 
 from knownlogin import features, rules
-from knownlogin.audit import EVENT_COLUMNS, PROCESSED, connect, fetch_dict, fetch_dicts
+from knownlogin.audit import PROCESSED, connect, fetch_dict
 from knownlogin.split import load_split, period_sql
 
 SEED = 2022
@@ -50,14 +50,14 @@ def load_logins(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict) -> 
 
 def pick_victims(con: duckdb.DuckDBPyConnection, folder: Path, sizes: dict) -> None:
     """Draw logins with history at random and keep one per user, until the size is reached."""
-    pool = " OR ".join(f"(period = '{p}' AND hash(user_id) % 3 = {n})" for p, n in POOLS.items())
+    pool = " OR ".join(f"(good.period = '{p}' AND hash(user_id) % 3 = {n})" for p, n in POOLS.items())
     size = " ".join(f"WHEN '{p}' THEN {n}" for p, n in sizes.items())
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE victims AS
         SELECT * EXCLUDE (draw) FROM (
             SELECT good.*, {DRAW} AS draw FROM good
             JOIN '{folder.as_posix()}/features/*.parquet' AS f USING (row_id)
-            WHERE f.no_history = 0 AND ({pool.replace("period", "good.period")})
+            WHERE f.no_history = 0 AND ({pool})
             QUALIFY row_number() OVER (PARTITION BY good.period, user_id ORDER BY draw, row_id) = 1)
         QUALIFY row_number() OVER (PARTITION BY period ORDER BY draw, row_id)
                 <= CASE period {size} END""")
