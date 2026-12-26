@@ -30,6 +30,17 @@ def test_a_first_login_is_allowed_and_marked_no_history(add_user, browser, db):
     assert saved["trusted_at"] == saved["completed_at"] == saved["at"]
 
 
+def test_a_first_login_is_never_challenged_whatever_it_scores(add_user, app, browser, db):
+    """With today's rules it cannot reach 45, so this lowers the threshold."""
+    context = app.state.context
+    app.state.context = dataclasses.replace(context, rules=dataclasses.replace(context.rules, threshold=25))
+    add_user()
+    for _ in range(3):
+        browser().login(password="wrong")
+    assert browser().login().json()["status"] == "signed_in"
+    assert (attempts(db)[-1]["score"], attempts(db)[-1]["no_history"]) == (25, True)
+
+
 def test_a_usual_login_is_allowed(ann, browser, db):
     assert browser().login().json()["status"] == "signed_in"
     saved = attempts(db)[-1]

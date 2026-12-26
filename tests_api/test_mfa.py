@@ -3,6 +3,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
+import psycopg
 import pytest
 from conftest import ABROAD, CAFE, CHROME, HOME, Browser
 from test_login import attempts
@@ -222,3 +223,16 @@ def test_codes_and_secrets_never_reach_the_logs(ann, risky, caplog, db):
     [(saved,)] = db.execute("SELECT totp_secret FROM users").fetchall()
     for secret in (bad, code, ann.secret, saved, one.challenge, one.cookies["__Host-session"]):
         assert json.dumps(secret)[1:-1] not in caplog.text
+
+
+def test_a_login_that_waited_sees_the_login_it_waited_for(ann, browser, db):
+    with psycopg.connect() as other, ThreadPoolExecutor(1) as pool:
+        other.execute("SELECT 1 FROM users WHERE id = 1 FOR UPDATE")
+        waiting = pool.submit(browser().login)
+        while not db.execute("SELECT count(*) FROM pg_locks WHERE NOT granted").fetchone()[0]:
+            assert not waiting.done()
+        other.execute("""INSERT INTO login_attempts (user_id, demo, at, decision, outcome, completed_at, trusted_at)
+                         SELECT 1, false, t, 'allow', 'succeeded', t, t FROM clock_timestamp() t""")
+        other.commit()
+        assert waiting.result().json()["status"] == "signed_in"
+    assert attempts(db)[-1]["features"]["prior_successes"] == 2

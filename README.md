@@ -1,7 +1,88 @@
 # KnownLogin
 
 KnownLogin aims to catch stolen logins without annoying real users.
-Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks. Week 3 adds two ML models, runs one final test and decides what goes live.
+Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks. Week 3 adds two ML models, runs one final test and decides what goes live. Week 4 puts the winning rules behind a login API.
+
+## Run the login API (week 4)
+
+You need Docker Desktop. You do not need the dataset, Python or any account.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Demo   # once: random secrets in .env
+```
+```powershell
+docker compose up -d --build --wait
+```
+
+Now try the five scenarios (up to a minute, because a code from the authenticator works only once):
+
+```powershell
+docker compose exec api python -m knownlogin_api.walkthrough
+```
+
+| Scenario | Points | Decision |
+|---|---|---|
+| `usual`: usual place and device | 0 | allow |
+| `new_country_known_device`: travelling | 40 + 15 + 10 = 65 | ask for a code |
+| `new_device_at_home`: a new phone at home | 20 + 15 = 35 | allow |
+| `copied_device`: a thief in the same country who copied the device | 15 + 10 = 25 | allow, **missed** |
+| `password_guessing_then_copied_device`: the same thief after wrong guesses | 25 + 15 + 10 = 50 | ask for a code |
+
+A score of 45 or more asks for a code. Every scenario starts from the same invented history, so it always gives the same result.
+
+To do it by hand, open http://localhost:8000/docs in Chrome, Edge or Firefox:
+
+1. `POST /demo/visitor` creates your own temporary user and a read-only analyst. Both are deleted after 1 hour.
+2. `POST /auth/login` with that name, the password and a scenario name.
+3. If it asks for a code, get it from `GET /demo/codes` and send it with `POST /auth/mfa`.
+4. Log in as the analyst, then open `GET /analyst/logins` and `GET /analyst/logins/{login_id}`.
+
+Tests, in their own empty database:
+
+```powershell
+docker compose --profile test run --rm --build tests
+```
+
+Four of them compare with the dataset and are skipped in Docker. Scoring speed: add `python scripts/measure_speed.py` to the end of that command.
+
+`docker compose down` stops everything. `docker compose down -v` also deletes the database. Do that if you create a new `.env`, because the old database keeps its old password.
+
+### Normal mode
+
+Demo mode invents the place and device. Normal mode uses the real connection, and only normal users can log in.
+
+1. Download **IP to Country Lite** and **IP to ASN Lite** in MMDB format from [DB-IP](https://db-ip.com/db/lite.php). You accept their terms yourself. Save them as `data/ip/country.mmdb` and `data/ip/asn.mmdb`. Without them the API does not start. (IP geolocation by [DB-IP](https://db-ip.com), CC BY 4.0.)
+2. Set `DEMO_MODE=false` in `.env` and run `docker compose up -d --wait` again.
+3. Create users. There is no public sign-up. The authenticator secret is shown once:
+
+```powershell
+docker compose run --rm api python -m knownlogin_api.users NAME --analyst
+```
+
+Behind your own proxy, use HTTPS, set `PUBLIC_ORIGIN` to the address people type, and `TRUSTED_PROXIES` to the proxy's network. On a laptop, Docker hides the real address, so country and network are unknown and never count as new.
+
+### How it decides
+
+- **Wrong password:** the same reply whether or not the account exists. It counts as a failure.
+- **Below 45: allow. 45 or more: ask for a code.** Analysts always need a code.
+- **Block:** only after 5 wrong codes in 15 minutes. New logins to that account are locked for 15 minutes, for the real user too, or until an analyst unlocks it. No score blocks anyone, because we never measured one.
+- **First-ever logins are allowed and marked "no history".** The rules have nothing to compare them with. A thief who logs in first is not caught.
+- A login joins the user's trusted history only after it fully succeeds, including the code.
+- When an analyst marks a login as "takeover", it leaves that history, and the user's sessions and waiting codes end. Correcting the verdict brings the login back, but not the sessions. Each change is logged with who, when and why.
+- Limits per minute: 20 logins and 20 codes per address, 10 logins per name. So someone can briefly keep a user out by trying their name again and again.
+- The device comes from the browser's own User-Agent text, which a thief can fake.
+
+### Where live differs from what we tested
+
+The live rules and scores equal the offline code exactly, and a test proves it on random histories. But what goes in is different:
+
+- **Only fully completed logins enter the history.** In the dataset, every successful login did.
+- **Takeovers can be removed from the history.** In the dataset they stayed.
+- **The live device parser is different.** On 100,000 train logins it agreed with the dataset on 91.6% of device types, 96.6% of systems and 62.7% of browsers (`scripts/check_device_parser.py`).
+- Country and network come from DB-IP, not from the dataset's source.
+- Rate limits stop many wrong passwords before they are counted.
+
+**So our measured results may not carry over exactly.** They come from artificial data, and this API has never seen real users.
 
 ## Data
 
@@ -21,7 +102,7 @@ Please cite:
 > on a Real-World Large-Scale Online Service. ACM Transactions on Privacy and
 > Security (2022). https://doi.org/10.1145/3546069
 
-## Setup (Windows, PowerShell, Python 3.12)
+## Setup for weeks 1 to 3 (Windows, PowerShell, Python 3.12)
 
 ```powershell
 python -m venv .venv
