@@ -144,7 +144,7 @@ def test_how_many_a_and_b_attacks_use_only_familiar_values(period, familiar, tot
                count(*) FILTER (new_ip = 1), count(*)
         FROM '{SIM.as_posix()}/attacks.parquet' a JOIN '{SIM.as_posix()}/features/*.parquet' f
              ON f.row_id = a.attack_id
-        WHERE a.kind IN ('A', 'B') AND a.period = '{period}'""").fetchone() == (familiar, total, total)
+        WHERE a.kind IN ('A', 'B') AND a.period = '{period}'""").fetchall() == [(familiar, total, total)]
 
 
 def test_b_and_c_come_from_the_victims_usual_country(world):
