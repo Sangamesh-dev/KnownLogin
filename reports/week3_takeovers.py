@@ -28,6 +28,11 @@ with connect() as con:
     rows = con.execute(f"""
         SELECT country_share = 0, new_device_type = 0 AND new_os = 0 AND browser_share > 0,
                {points} FROM real ORDER BY row_id""").fetchall()
+    (share,) = con.execute(f"""
+        SELECT avg((new_device_type = 0 AND new_os = 0 AND browser_share > 0)::INTEGER)
+        FROM '{PROCESSED.as_posix()}/full/sim/features/*.parquet' f
+        JOIN '{PROCESSED.as_posix()}/full/sim/attacks.parquet' a ON a.attack_id = f.row_id
+        WHERE a.period = 'train' AND a.kind IN ('A', 'B')""").fetchone()
 caught = {k: m.score(X) >= cuts[k] for k, m in fitted.items()}
 caught["rules"] = [score >= cuts["rules"] for *_, score in rows]
 
@@ -35,6 +40,7 @@ print(f"{len(takeovers)} successful takeovers, {len(rows)} with history")
 print("new country | known device type, system and browser | caught by")
 for i, (new_country, familiar, _) in enumerate(rows):
     print(f"{new_country!s:5} | {familiar!s:5} | {', '.join(k for k in caught if caught[k][i])}")
+print(f"XGBoost training attacks with a known device type, system and browser: {share:.1%}")
 print("caught:", {k: int(sum(c)) for k, c in caught.items()})
 known = json.loads((Path(folder) / "final.json").read_text(encoding="utf-8"))["methods"]
 assert all(sum(c) == known[k]["real_takeovers"]["with_history"]["caught"]

@@ -33,7 +33,7 @@ Thresholds come from train. Brackets are 95% intervals over 9,997 victims (3 dro
 | **Average of A to C** | 32.8% (32.4–33.3) | 39.4% (38.9–39.8) | 41.8% (41.2–42.4) | **58.1%** (57.7–58.5) |
 | *Comparison only:* at rules' rate | 32.8% | 39.4% | 27.6% | 56.1% |
 
-**XGBoost catches fewer type C attacks (0.8%) than random challenges would (6.1%).** It trained only on A and B, which always have a new device, so it learned that a familiar device means safe. Type C uses the victim's usual country and device. No method has skill on C.
+**XGBoost catches fewer type C attacks (0.8%) than random challenges would (6.1%).** It trained only on A and B, which almost always have a new device, system or browser, so it learned that familiar ones mean safe. Type C uses the victim's usual country and device. No method has skill on C.
 
 **Isolation Forest's threshold does not hold:** it challenges almost twice the 5% it was set to, so its extra catches cost users far more. One cause is that the time since the last login keeps growing.
 
@@ -45,11 +45,11 @@ Thresholds come from train. Brackets are 95% intervals over 9,997 victims (3 dro
 | All successful | 9 of 16 (33–77%) | 4 of 16 (10–49%) | 10 of 16 (39–82%) | 4 of 16 (10–49%) |
 | *Comparison only:* at the rules' rate | 9 of 11 | 4 of 11 | 7 of 11 | 4 of 11 |
 
-**Why XGBoost missed them** (looked at afterwards): 9 of the 11 came from a new country, which the rules weigh most. But 8 of the 11 used a device type, system and browser the user already had, including all 7 that XGBoost missed. Our A and B attacks never look like that.
+**Why XGBoost missed them** (looked at afterwards): 9 of the 11 came from a new country, which the rules weigh most. But 8 of the 11 used a device type, system and browser the user already had, including all 7 XGBoost missed. Only 1% of its training attacks did.
 
 ## Walk-forward: real takeovers, June to November
 
-Number caught (share of all logins challenged that month). First-ever logins are never challenged, so all catches have history.
+Number caught (share of all logins challenged that month). First-ever logins are never challenged, so all catches have history. Each month sets its own threshold from earlier data: for the rules, 40 in June and 45 in the other months.
 
 | Month | With history / all | Rules | Freeman | Isolation Forest | XGBoost |
 |---|---|---|---|---|---|
@@ -78,17 +78,12 @@ Number caught (share of all logins challenged that month). First-ever logins are
 
 - **Training:** Isolation Forest used all train logins with history. XGBoost used 60,000 normal logins and 39,995 A and B attacks. No real label was used, so 46 real takeovers with history sit among the "normal" train logins.
 - **Sampling mistake:** our first way to sample normal logins (one random login per user) made the simulator's fingerprint worse. We found this before training any model, and switched to the victims' own sampling method. XGBoost then could not tell the two apart (AUC 0.491; 0.5 is a coin flip).
-- **Validation is optimistic:** all 24 settings (listed in `configs/models.json`) were compared on it, type C included.
+- **Validation is optimistic:** all 24 settings (in `configs/models.json`) were compared on it, with type C.
+- **Labels cover only noticed takeovers:** the dataset README and paper say an incident response team identified them, but not how, or whether any were missed. Our inference: if foreign logins are easier to notice, the labels favour rules that react to new countries.
 - **Most used by XGBoost:** `browser_share` 33%, `new_ip` 30%, `new_os` 21%.
 - **Weak spots:** the rules catch almost no C or D, so "not worse on C or D" is easy to pass. `no_history` is always 0 in training, so only 11 of the 12 inputs carry information.
 - **Tests:** we broke the code on purpose in 19 ways. Tests caught 18 at first and all 19 after we added more.
-- **Model files:** XGBoost is saved as JSON. Isolation Forest needs joblib (pickle-based), so its hash is checked before opening.
+- **Model files:** XGBoost is saved as JSON. Isolation Forest needs joblib (pickle-based), so its hash is checked first.
 - **Future work:** the version without device features, and simulated attacks from a new country with a familiar device. Both need new data, because this test period is now used.
 - **Saved winner:** `models/live/` holds the rules, version 1.0.0, threshold 45 (from train only) and a file hash.
-
-```powershell
-.\.venv\Scripts\python.exe -m knownlogin.tune
-.\.venv\Scripts\python.exe -m knownlogin.final --open-test
-.\.venv\Scripts\python.exe -m knownlogin.walkforward
-.\.venv\Scripts\python.exe reports\week3_takeovers.py   # why XGBoost missed them
-```
+- **Commands** (`python` in `.venv`): `-m knownlogin.tune`, `-m knownlogin.final --open-test`, `-m knownlogin.walkforward`, `reports\week3_takeovers.py`.
