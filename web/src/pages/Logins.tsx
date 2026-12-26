@@ -106,6 +106,11 @@ export function Logins({ me, open, heading, restart }: Props) {
     setPages([]);
     setFilters(wanted);
   };
+  /** For buttons that disappear or change the whole list: go on from the top, not from nowhere. */
+  const fromTop = (action: () => void) => () => {
+    action();
+    heading.current?.focus();
+  };
   const filtered = Object.values(filters).some(Boolean);
 
   if (expired) {
@@ -127,15 +132,15 @@ export function Logins({ me, open, heading, restart }: Props) {
           </button>
         </div>
         <FilterForm filters={filters} change={(name, value) => filterBy({ ...filters, [name]: value })} startingLogins={me.earlier_logins} />
-        {problem && <Message action={<button type="button" onClick={load}>Try again</button>}>{problem}</Message>}
+        {problem && <Message action={<button type="button" onClick={fromTop(load)}>Try again</button>}>{problem}</Message>}
         <div className="news" role="status">
           {waiting > 0 && (
             <button
               type="button"
-              onClick={() => {
+              onClick={fromTop(() => {
                 if (before) setPages([]);
                 else void load();
-              }}
+              })}
             >
               Show {waiting === PAGE ? `${PAGE} or more` : waiting} new {waiting === 1 ? "login" : "logins"}
             </button>
@@ -146,7 +151,7 @@ export function Logins({ me, open, heading, restart }: Props) {
           <p>
             {filtered ? "No login matches these filters. " : "No logins yet. "}
             {filtered ? (
-              <button type="button" onClick={() => filterBy({})}>
+              <button type="button" onClick={fromTop(() => filterBy({}))}>
                 Clear filters
               </button>
             ) : (
@@ -211,11 +216,11 @@ export function Logins({ me, open, heading, restart }: Props) {
         )}
         {rows && (pages.length > 0 || older) && (
           <nav className="pages" aria-label="Pages of logins">
-            <button type="button" disabled={!pages.length} onClick={() => setPages(pages.slice(0, -1))}>
+            <button type="button" disabled={!pages.length} onClick={fromTop(() => setPages(pages.slice(0, -1)))}>
               Newer
             </button>
             <span>Page {pages.length + 1}</span>
-            <button type="button" disabled={!older} onClick={() => older && setPages([...pages, older])}>
+            <button type="button" disabled={!older} onClick={fromTop(() => older && setPages([...pages, older]))}>
               Older
             </button>
           </nav>

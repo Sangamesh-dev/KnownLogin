@@ -58,11 +58,14 @@ test("a wrong code says so, and five lock the account", async ({ page }) => {
   await expect(heading(page, "This account is locked")).toBeFocused();
   await accessible(page);
   await page.getByRole("button", { name: "Use a new temporary user" }).click();
+  await expect(heading(page, "Try a login")).toBeFocused();
   await logIn(page, /^Usual login/);
   await expect(heading(page, "Let in, no questions asked")).toBeVisible();
 });
 
-test("a takeover ends the session and the login stops counting as usual", async ({ page }) => {
+// That the login also leaves the user's history is tested in tests_api/test_analyst.py. It cannot be
+// seen here, because the demo starts every scenario from the same history.
+test("a takeover ends the session and is kept with its note", async ({ page }) => {
   await page.goto("/");
   await logIn(page, /^Copied device/);
   await openIncident(page);
@@ -79,12 +82,13 @@ test("a takeover ends the session and the login stops counting as usual", async 
   expect(await status(page, "/auth/me")).toBe(401);
   await accessible(page);
 
-  // If it still counted, the same thief would now look usual and get 0 points.
+  await page.reload();
+  await expect(page.locator(".history")).toContainText("Called them. It was not them.");
+
   await page.goto("/");
   await logIn(page, /^Copied device/);
-  await expect(page.getByText("25 points. We ask for a code at 45.")).toBeVisible();
-  await openIncident(page);
-  await expect(page.getByText("Compared with 40 earlier logins that count as usual.")).toBeVisible();
+  await page.getByRole("button", { name: "Next: New device at home" }).click();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeFocused();
 });
 
 test("another visitor's login cannot be seen or judged, also not through the address", async ({ page, browser }) => {

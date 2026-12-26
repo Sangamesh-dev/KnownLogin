@@ -46,6 +46,7 @@ export function TryLogin({ me, attempt, setAttempt, restart }: Props) {
   const [problem, setProblem] = useState<string>();
   const [expired, setExpired] = useState(false);
   const result = useRef<HTMLHeadingElement>(null);
+  const start = useRef<HTMLButtonElement>(null);
   const [moved, setMoved] = useState(0); // counts the steps, so the focus moves only after an action
   useFocusOn(result, moved);
 
@@ -121,7 +122,7 @@ export function TryLogin({ me, attempt, setAttempt, restart }: Props) {
             <dt>Password</dt>
             <dd>Filled in, and correct</dd>
           </dl>
-          <button type="submit" className="main" aria-disabled={busy}>
+          <button type="submit" className="main" aria-disabled={busy} ref={start}>
             {busy ? "Checking" : "Log in"}
           </button>
           {problem && <Message>{problem}</Message>}
@@ -173,7 +174,13 @@ export function TryLogin({ me, attempt, setAttempt, restart }: Props) {
                   See the full incident
                 </Link>
                 {step === "done" && next && (
-                  <button type="button" onClick={() => setAttempt({ scenario: next.name, step: "choose" })}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttempt({ scenario: next.name, step: "choose" });
+                      start.current?.focus(); // this button disappears
+                    }}
+                  >
                     Next: {next.title}
                   </button>
                 )}
@@ -215,6 +222,7 @@ function CodeStep({ challenge, done }: { challenge: string; done: (locked: boole
   const [shown, setShown] = useState<string | null>();
   const [problem, setProblem] = useState<string>();
   const field = useRef<HTMLInputElement>(null);
+  const finish = useRef<HTMLButtonElement>(null);
   const sending = useRef(false);
 
   useEffect(() => {
@@ -283,7 +291,7 @@ function CodeStep({ challenge, done }: { challenge: string; done: (locked: boole
             {problem}
           </p>
         )}
-        <button type="submit" className="main">
+        <button type="submit" className="main" ref={finish}>
           Finish login
         </button>
         <p>Not you? Don't enter the code. This login can't finish without it.</p>
@@ -293,7 +301,13 @@ function CodeStep({ challenge, done }: { challenge: string; done: (locked: boole
         {shown ? (
           <>
             <p className="mono big">{shown}</p>
-            <button type="button" onClick={() => setCode(shown)}>
+            <button
+              type="button"
+              onClick={() => {
+                setCode(shown);
+                finish.current?.focus();
+              }}
+            >
               Fill it in
             </button>
           </>

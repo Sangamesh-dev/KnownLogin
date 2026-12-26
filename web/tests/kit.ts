@@ -48,6 +48,7 @@ export async function logIn(page: Page, scenario: RegExp) {
 
 export async function enterCode(page: Page) {
   await page.getByRole("button", { name: "Fill it in" }).click();
+  await expect(page.getByRole("button", { name: "Finish login" })).toBeFocused();
   await page.getByRole("button", { name: "Finish login" }).click();
 }
 

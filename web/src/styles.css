@@ -454,6 +454,7 @@ dt {
 }
 
 .code-step {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 20px;
   justify-items: stretch;
 }
@@ -928,10 +929,6 @@ html:has(.investigation) {
   .try {
     grid-template-columns: minmax(320px, 420px) minmax(0, 640px);
     align-items: start;
-  }
-
-  .code-step {
-    grid-template-columns: 1fr 1fr;
   }
 
   .investigation .demo-data {

@@ -22,6 +22,7 @@ export function App() {
   const [problem, setProblem] = useState<string>();
   const [attempt, setAttempt] = useState<Attempt>({ scenario: "new_country_known_device", step: "choose" });
 
+  const heading = useRef<HTMLHeadingElement>(null);
   const start = useCallback(async (fresh: boolean) => {
     setProblem(undefined);
     setDemo(undefined); // nothing of the old user may be used while the new one is made
@@ -39,7 +40,6 @@ export function App() {
   useEffect(() => void start(false), [start]);
 
   // On a new page, start reading at its title. Not on the first load, and not for the panel.
-  const heading = useRef<HTMLHeadingElement>(null);
   const lastPage = useRef(page);
   useEffect(() => {
     if (!incident) document.title = `${title} - KnownLogin`;
@@ -49,17 +49,22 @@ export function App() {
     if (!incident) heading.current?.focus();
   }, [page, title, incident]);
 
+  function startAgain(fresh: boolean) {
+    heading.current?.focus(); // the button that was used disappears
+    void start(fresh);
+  }
+
   let content: ReactNode;
   if (problem) {
     content = (
-      <Message action={<button type="button" onClick={() => start(false)}>Try again</button>}>{problem}</Message>
+      <Message action={<button type="button" onClick={() => startAgain(false)}>Try again</button>}>{problem}</Message>
     );
   } else if (demo === undefined) {
     content = <p role="status">Loading</p>;
   } else if (!demo || !me) {
     content = <p>The login page for normal mode is not built yet.</p>;
   } else if (page === "/") {
-    content = <TryLogin me={me} attempt={attempt} setAttempt={setAttempt} restart={() => start(true)} />;
+    content = <TryLogin me={me} attempt={attempt} setAttempt={setAttempt} restart={() => startAgain(true)} />;
   } else if (page === "/logins") {
     content = (
       <Logins
@@ -67,7 +72,7 @@ export function App() {
         me={me}
         open={incident ? Number(incident) : undefined}
         heading={heading}
-        restart={() => start(true)}
+        restart={() => startAgain(true)}
       />
     );
   } else if (page === "/results") {

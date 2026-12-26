@@ -122,6 +122,7 @@ test("filters, pages and the empty list", async ({ page }) => {
   await expect(rows).toHaveCount(25);
   await page.getByRole("button", { name: "Older" }).click();
   await expect(page.getByText("Page 2")).toBeVisible();
+  await expect(heading(page, "Live logins")).toBeFocused();
   await expect(rows).toHaveCount(7);
   await page.getByRole("button", { name: "Newer" }).click();
   await expect(rows).toHaveCount(25);
@@ -139,6 +140,7 @@ test("filters, pages and the empty list", async ({ page }) => {
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(rows).toHaveCount(25);
   await expect(page.getByLabel("User name")).toHaveValue("");
+  await expect(heading(page, "Live logins")).toBeFocused();
   await page.getByLabel(/^Show the 40 earlier logins/).check();
   await expect(rows.filter({ hasText: "demo-" }).first()).toBeVisible();
 });
