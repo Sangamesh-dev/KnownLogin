@@ -43,7 +43,7 @@ Tests, in their own empty database:
 docker compose --profile test run --rm --build tests
 ```
 
-Four of them compare with the dataset and are skipped in Docker. Scoring speed: add `python scripts/measure_speed.py` to the end of that command.
+Five of them compare with the dataset and are skipped without it. If you have run weeks 1 to 3, add `-v ./data/processed:/app/data/processed:ro` before the final `tests`. To measure the speed, add `python scripts/measure_speed.py` after it.
 
 `docker compose down` stops everything. `docker compose down -v` also deletes the database. Do that if you create a new `.env`, because the old database keeps its old password.
 

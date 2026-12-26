@@ -117,6 +117,7 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
                FROM analyst_log l JOIN users who ON who.id = l.analyst_id
                WHERE l.attempt_id = %s OR (l.action = 'unlock' AND l.user_id = %s) ORDER BY l.id""",
             [login_id, login["user_id"]]).fetchall()
+    # shortcut: explains old logins with the current rules, fine until a second rules version exists.
     rules = {rule.code: rule for rule in ctx.rules.rules}
     login["reasons"] = [{"code": code, "points": rules[code].weight, "text": rules[code].text}
                         for code in login["reasons"]]
