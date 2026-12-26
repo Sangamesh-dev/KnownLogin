@@ -161,6 +161,8 @@ test("five wrong codes lock the account until an analyst unlocks it", async ({ p
   await expect(desk.getByLabel("Note")).toHaveValue("");
   await expect(desk.getByRole("button", { name: "Unlock account" })).toHaveCount(0);
   await expect(desk.locator(".timeline")).toContainText("Account unlocked by you");
+  await expect(desk.locator(".history")).toContainText(/Unlocked .* by you/);
+  await expect(desk.locator(".history")).toContainText("<script>alert(1)</script> Ann called."); // plain text
   await desk.context().close();
 
   await page.getByRole("button", { name: "Back to login" }).click();

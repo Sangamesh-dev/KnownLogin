@@ -38,8 +38,7 @@ export function Investigation({ id, me, close, changed, expired }: Props) {
         );
       else setProblem(explain(error));
     }
-    // expired is new on every render of the page, and only ever does one thing.
-  }, [id]);
+  }, [id, me.demo, expired]);
   useEffect(() => {
     setLogin(undefined);
     void load();
@@ -204,6 +203,9 @@ function Compared({ login }: { login: Incident }) {
   );
 }
 
+/** Who did it, as this reader knows them. */
+const by = (analyst: string, me: Reader) => (analyst === (me.demo ? `${me.user}-analyst` : me.user) ? "you" : analyst);
+
 function Timeline({ login, me }: { login: Incident; me: Reader }) {
   const tries = login.wrong_passwords_before;
   const events: [at: string, text: ReactNode][] = [];
@@ -233,7 +235,7 @@ function Timeline({ login, me }: { login: Incident; me: Reader }) {
   ]);
   if (login.completed_at && login.decision === "challenge") events.push([login.completed_at, "Right code. Let in"]);
   for (const entry of login.log) {
-    const who = entry.analyst === (me.demo ? `${me.user}-analyst` : me.user) ? "you" : entry.analyst;
+    const who = by(entry.analyst, me);
     events.push([
       entry.at,
       entry.action === "unlock" ? `Account unlocked by ${who}` : `Marked as ${VERDICTS[entry.new_verdict!].toLowerCase()} by ${who}`,
@@ -311,7 +313,6 @@ function Judge({ login, me, judged, expired }: {
     }
   }
 
-  const verdicts = login.log.filter((entry) => entry.action === "verdict");
   return (
     <>
       <section>
@@ -343,14 +344,15 @@ function Judge({ login, me, judged, expired }: {
           </form>
         )}
         <h3>Verdict history</h3>
-        {verdicts.length === 0 ? (
+        {login.log.length === 0 ? (
           <p>No verdict yet.</p>
         ) : (
           <ol className="history">
-            {verdicts.map((entry, index) => (
+            {login.log.map((entry, index) => (
               <li key={index}>
                 <p>
-                  <VerdictLabel verdict={entry.new_verdict!} /> <span className="mono">{time(entry.at)}</span>
+                  {entry.action === "unlock" ? <span className="label">Unlocked</span> : <VerdictLabel verdict={entry.new_verdict!} />}{" "}
+                  <span className="mono">{time(entry.at)}</span> by {by(entry.analyst, me)}
                 </p>
                 <p className="note">{entry.note}</p>
               </li>

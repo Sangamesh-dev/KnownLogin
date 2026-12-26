@@ -1,7 +1,21 @@
 # KnownLogin
 
-KnownLogin aims to catch stolen logins without annoying real users.
-Week 1 asked whether this dataset can support that project honestly. Week 2 compares simple rules with a Freeman-style score on simulated attacks. Week 3 adds two ML models, runs one final test and decides what goes live. Week 4 puts the winning rules behind a login API. Week 5 adds a web app.
+KnownLogin aims to catch stolen logins without annoying real users. When someone logs in with the right password, seven simple rules compare the login with how that user usually logs in. If too much is new, it asks for a code.
+
+![An incident: a login from a new country, the rules that fired and what is usual for this user](docs/screenshots/investigation.png)
+
+**What we found:** XGBoost won on simulated attacks, but the rules caught 9 of 11 real takeovers in the research data against 4. So the rules stayed live. 11 cases are few, so this does not prove that the rules are better. All data is synthesized or invented, and nothing here was tested on real users.
+
+| | |
+|---|---|
+| ![A thief with a copied device gets in](docs/screenshots/missed-takeover.png) | ![Model results, with real takeovers first](docs/screenshots/model-results.png) |
+| **It also shows what it misses.** This thief copied the device and got in. | **Real and simulated results are kept apart,** with intervals and limits. |
+| ![Trying a cutoff of 70 on one login](docs/screenshots/what-if.png) | ![An account that an analyst can unlock](docs/screenshots/normal-unlock.png) |
+| **What if?** previews another cutoff and changes nothing. | **Normal mode** has a real login page, a code step and account locks. |
+
+The first page: [try a login](docs/screenshots/try-a-login.png). On a phone: [try a login](docs/screenshots/phone-try-a-login.png), [an incident](docs/screenshots/phone-investigation.png), [model results](docs/screenshots/phone-model-results.png). In normal mode: [login](docs/screenshots/normal-login.png), [code step](docs/screenshots/normal-code.png), [locked account](docs/screenshots/normal-locked.png).
+
+The project was built in five weeks: is the dataset good enough (1), rules against a Freeman-style score (2), two ML models and one final test (3), a login API (4) and this web app (5).
 
 ## Run it
 
@@ -79,7 +93,7 @@ Demo mode invents the place and device. Normal mode uses the real connection, an
 docker compose run --rm api python -m knownlogin_api.users NAME --analyst
 ```
 
-They log in on the same page. Analysts see all logins, and can unlock an account that five wrong codes have locked. A login lasts 30 minutes.
+They log in at http://localhost:8000. Analysts see all logins, and can unlock an account that five wrong codes have locked. A login lasts 30 minutes.
 
 Behind your own proxy, use HTTPS, set `PUBLIC_ORIGIN` to the address people type, and `TRUSTED_PROXIES` to the proxy's network. On a laptop, Docker hides the real address, so country and network are unknown and never count as new.
 

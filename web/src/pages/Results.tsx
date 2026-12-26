@@ -56,6 +56,7 @@ function Shares({ title, digits, row }: { title: ReactNode; digits: number; row:
                 <small>
                   {percent(low, digits)} to {percent(high, digits)}
                 </small>
+                {random !== undefined && <span className="hidden">, by chance {percent(random, digits)}</span>}
               </td>
             </tr>
           );
@@ -102,8 +103,8 @@ export function Results({ expired }: { expired: () => void }) {
           {xgboost.caught}
         </h2>
         <p>
-          So the simple rules stayed live. We decided how to choose before we saw any result, and opened the test period
-          only once. {rules.of} cases are few, so this does not prove that the rules are better.
+          So the simple rules stayed live. We fixed the rule for this choice before we saw these results, and opened the
+          test period only once. {rules.of} cases are few, so this does not prove that the rules are better.
         </p>
         <Shares
           title={

@@ -9,6 +9,7 @@ const REAL = [
   ["Isolation Forest", "10 of 11 62% to 98%"],
 ];
 const RATES = [["Rules (live)", "4.21%", "5.18%"], ["XGBoost", "4.98%", "6.14%"], ["Freeman-style score", "3.86%", "4.76%"], ["Isolation Forest", "9.63%", "11.88%"]];
+const CHANCE = ["5.2%", "6.1%", "4.8%", "11.9%"]; // rules, XGBoost, Freeman, Isolation Forest
 const SIMULATED: Record<string, string[]> = {
   "Average of types A, B and C": ["32.8% 32.4% to 33.3%", "58.1% 57.7% to 58.5%", "39.4% 38.9% to 39.8%", "41.8% 41.2% to 42.4%"],
   "Type A.": ["65.5% 64.6% to 66.5%", "90.0% 89.4% to 90.6%", "72.2% 71.3% to 73.1%", "72.2% 71.3% to 73.1%"],
@@ -29,7 +30,9 @@ test("the model results lead with the real takeovers and match the week 3 report
   for (const [method, ...rates] of RATES)
     expect(text(await page.locator(".rates").getByRole("row", { name: method }).getByRole("cell").allTextContents())).toEqual(rates);
   for (const [name, values] of Object.entries(SIMULATED))
-    expect(text(await table(new RegExp(name.replace(".", "\\."))).locator("tbody tr td:last-child").allTextContents()), name).toEqual(values);
+    expect(text(await table(new RegExp(name.replace(".", "\\."))).locator("tbody tr td:last-child").allTextContents()), name).toEqual(
+      values.map((value, method) => `${value}, by chance ${CHANCE[method]}`),
+    );
   await expect(page.getByText("XGBoost caught 56.1% of simulated attacks and 4 of 11 real takeovers.")).toBeVisible();
   await expect(page.getByText(/the rules caught 47 of 60 and XGBoost 31,/)).toBeVisible();
   await expect(page.getByText(/^First logins are a blind spot. 5 more takeovers/)).toBeVisible();
