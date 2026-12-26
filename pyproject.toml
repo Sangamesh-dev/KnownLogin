@@ -19,6 +19,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+api = [
+    "maxminddb==3.3.0",
+    "ua-parser==1.0.2",
+    "ua-parser-builtins==202610",
+    "user-agents==2.2.0",
+]
 dev = [
     "pytest==9.2.0",
     "colorama==0.4.6",

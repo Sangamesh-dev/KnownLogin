@@ -52,7 +52,7 @@ Needs the week 1 results above.
 
 ## Run week 3
 
-Needs the week 1 and 2 results above. The test period has already been opened once, with commit `4118a22`. Running these again only repeats that result.
+Needs the week 1 and 2 results above. The test period has already been opened once, with commit `4118a22`. To repeat it, check out `1b36c78` first. On later commits the final test would rewrite `models/live/`, and the API would refuse to start.
 
 ```powershell
 .\.venv\Scripts\python.exe -m knownlogin.tune               # 24 settings, validation only
