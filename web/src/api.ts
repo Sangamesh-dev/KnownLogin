@@ -16,6 +16,7 @@ export interface Visitor {
   expires_at: string;
   csrf_token: string;
   usual: { ip: string; country: string; asn: number; device: string; os: string; browser: string };
+  provider: string;
   earlier_logins: number;
   threshold: number;
 }
@@ -56,6 +57,7 @@ export interface Incident extends Omit<LoginRow, "reasons"> {
   last_usual_login: string | null;
   wrong_passwords_before: { count: number; first: string | null; last: string | null };
   compared: Record<Field, { this_login: string | number | null; usual: { value: string | number; share: number }[] }>;
+  providers: Record<string, string>; // network number to name, where the name is known
   read_only: boolean;
   log: {
     at: string;

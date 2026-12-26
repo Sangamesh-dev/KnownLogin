@@ -44,7 +44,7 @@ test("everything works with only the keyboard", async ({ page }) => {
   await heading(page, "Your verdict").waitFor();
   await tabTo("Close");
   await tabTo("Note");
-  await page.keyboard.type("It was me");
+  await page.keyboard.type(" It was me");
   await tabTo("Takeover");
   await tabTo("Real user");
   await press("Space");
@@ -192,6 +192,9 @@ test("motion is short, and off for people who ask for less", async ({ page }) =>
 });
 
 test("the list fits at every width, also beside the panel", async ({ page }) => {
+  await page.goto("/");
+  await logIn(page, /^Usual login/); // the demo name is the longest one
+  await expect(heading(page, "Let in, no questions asked")).toBeVisible();
   await page.goto("/logins");
   const list = page.locator(".logins");
   await list.waitFor();
@@ -204,6 +207,8 @@ test("the list fits at every width, also beside the panel", async ({ page }) => 
       expect(box.width, `${width} px, panel ${open}`).toBeLessThanOrEqual(room.width + 1);
       const panel = open ? (await page.locator(".investigation").boundingBox())!.x : width;
       expect(box.x + box.width, `${width} px, panel ${open}`).toBeLessThanOrEqual(panel);
+      if (open) await expect(page.locator("html")).toHaveCSS("scrollbar-width", "none"); // only the panel's is left
+      for (const name of await page.locator(".logins .name").all()) expect((await name.boundingBox())!.height).toBeLessThan(30);
       const device = page.getByRole("cell", { name: "Phone, Android, Chrome Mobile" }).first();
       if (await device.isVisible()) expect((await device.boundingBox())!.width).toBeGreaterThan(90);
     }

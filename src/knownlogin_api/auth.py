@@ -1,8 +1,9 @@
 """Log in, log out, and the decision for each login."""
 
+import random
 import secrets
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Any
 
 import psycopg
@@ -83,16 +84,22 @@ def save_attempt(con: psycopg.Connection, ctx: Context, user_id: int | None, at:
          scenario]).fetchone()[0]
 
 
+def usual_times(seed: str, until: datetime, every: int, logins: int) -> list[datetime]:
+    """About `every` hours apart, but never exactly. The same seed always gives the same gaps."""
+    uneven = random.Random(seed)
+    return [until - timedelta(hours=n * every, seconds=uneven.randrange(3000)) for n in range(1, logins + 1)]
+
+
 def add_history(con: psycopg.Connection, user_id: int, usual: Login, until: datetime, every: int,
                 logins: int) -> None:
-    """Demo mode: usual logins, a fixed number of hours apart. They have no score."""
+    """Demo mode: usual logins. They have no score."""
     con.execute("""
         INSERT INTO login_attempts (user_id, demo, at, ip, country, asn, device, os, browser,
             decision, outcome, completed_at, trusted_at)
         SELECT %s, true, t, %s, %s, %s, %s, %s, %s, 'allow', 'succeeded', t, t
-        FROM (SELECT %s::timestamptz - n * %s * interval '1 hour' AS t FROM generate_series(1, %s) n) times""",
+        FROM unnest(%s::timestamptz[]) AS times(t)""",
         [user_id, usual.ip, usual.country, usual.asn, usual.device, usual.os, usual.browser,
-         until, every, logins])
+         usual_times(usual.ip, until, every, logins)])
 
 
 def set_cookie(response: Response, name: str, value: str, seconds: int) -> None:

@@ -2,7 +2,7 @@ import { type FormEvent, type RefObject, useEffect, useRef, useState } from "rea
 import { api, ApiError, explain, type Incident, type ScenarioName, type Visitor } from "../api";
 import { DecisionLabel, Message, PointsBar, Reasons, useFocusOn } from "../parts";
 import { Link } from "../router";
-import { country, device, points } from "../words";
+import { country, device, points, why } from "../words";
 
 // In the order we suggest. The first three show the system working, staying quiet, and failing.
 const SCENARIOS: { name: ScenarioName; title: string; text: string; order?: string }[] = [
@@ -152,6 +152,8 @@ export function TryLogin({ me, attempt, setAttempt, restart }: Props) {
               <p>
                 <DecisionLabel decision={login.decision} /> A login from {country(login.country)}. {device(login)}.
               </p>
+              <PointsBar reasons={login.reasons} score={login.score!} limit={login.threshold} />
+              <p>{why(login.reasons)}</p>
               <CodeStep
                 challenge={attempt.challenge!}
                 done={(locked) =>
@@ -164,28 +166,30 @@ export function TryLogin({ me, attempt, setAttempt, restart }: Props) {
               />
             </>
           )}
-          {step === "done" && login && <Result login={login} heading={result} />}
-          {step !== "choose" && login && (
+          {step === "done" && login && (
             <>
+              <Result login={login} heading={result} />
               <PointsBar reasons={login.reasons} score={login.score!} limit={login.threshold} />
               <Reasons reasons={login.reasons} score={login.score!} />
-              <div className="buttons">
-                <Link className={step === "done" ? "button main" : "button"} href={`/logins/${login.id}`}>
-                  See the full incident
-                </Link>
-                {step === "done" && next && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAttempt({ scenario: next.name, step: "choose" });
-                      start.current?.focus(); // this button disappears
-                    }}
-                  >
-                    Next: {next.title}
-                  </button>
-                )}
-              </div>
             </>
+          )}
+          {login && (
+            <div className="buttons">
+              <Link className={step === "done" ? "button main" : "button"} href={`/logins/${login.id}`}>
+                See the full incident
+              </Link>
+              {step === "done" && next && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttempt({ scenario: next.name, step: "choose" });
+                    start.current?.focus(); // this button disappears
+                  }}
+                >
+                  Next: {next.title}
+                </button>
+              )}
+            </div>
           )}
         </section>
       </div>
@@ -204,7 +208,7 @@ function Usual({ me }: { me: Visitor }) {
         <dd>{device(me.usual)}</dd>
         <dt>Internet provider</dt>
         <dd>
-          <span className="mono">AS{me.usual.asn}</span> <small>its network number, or ASN</small>
+          {me.provider} <small>AS{me.usual.asn}, its network number (ASN)</small>
         </dd>
         <dt>IP address</dt>
         <dd className="mono">{me.usual.ip}</dd>
@@ -270,10 +274,10 @@ function CodeStep({ challenge, done }: { challenge: string; done: (locked: boole
   }
 
   return (
-    <div className="code-step">
-      <form onSubmit={send} noValidate>
-        <label htmlFor="code">Sign-in code</label>
-        <small id="code-help">From an authenticator app. Also called a TOTP or MFA code.</small>
+    <form className="code-step" onSubmit={send} noValidate>
+      <label htmlFor="code">Sign-in code</label>
+      <small id="code-help">From an authenticator app. Also called a TOTP or MFA code.</small>
+      <div className="buttons">
         <input
           id="code"
           ref={field}
@@ -286,39 +290,38 @@ function CodeStep({ challenge, done }: { challenge: string; done: (locked: boole
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? "code-problem code-help" : "code-help"}
         />
-        {problem && (
-          <p id="code-problem" className="problem" role="alert">
-            {problem}
-          </p>
-        )}
-        <button type="submit" className="main" ref={finish}>
-          Finish login
-        </button>
-        <p>Not you? Don't enter the code. This login can't finish without it.</p>
-      </form>
-      <div className="demo-code">
-        <h3>Your demo code</h3>
-        {shown ? (
-          <>
-            <p className="mono big">{shown}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setCode(shown);
-                finish.current?.focus();
-              }}
-            >
-              Fill it in
-            </button>
-          </>
-        ) : (
-          <p role="status">
-            {shown === null ? "The last code was just used. A new one comes within 30 seconds." : "Loading"}
-          </p>
-        )}
-        <p>You see this code because it is a demo. A thief would not have it.</p>
+        <div className="demo-code">
+          {shown ? (
+            <>
+              <span>Demo code</span> <b className="mono big">{shown}</b>
+              <button
+                type="button"
+                onClick={() => {
+                  setCode(shown);
+                  finish.current?.focus();
+                }}
+              >
+                Fill it in
+              </button>
+            </>
+          ) : (
+            <p role="status">
+              {shown === null ? "The last code was just used. A new one comes within 30 seconds." : "Loading"}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+      {problem && (
+        <p id="code-problem" className="problem" role="alert">
+          {problem}
+        </p>
+      )}
+      <button type="submit" className="main" ref={finish}>
+        Finish login
+      </button>
+      <p>Not you? Don't enter the code. This login can't finish without it.</p>
+      <small>You see the code only because this is a demo. A thief would have to steal it too.</small>
+    </form>
   );
 }
 
@@ -328,7 +331,7 @@ function Result({ login, heading }: { login: Incident; heading: RefObject<HTMLHe
     usual: ["Let in, no questions asked", "Nothing was new, so the real user was not bothered."],
     new_country_known_device: [
       "Let in after the code",
-      "The country was new, so the password alone was not enough. The code showed it was the real user.",
+      "The country was new, so the password alone was not enough. The right code was entered, so we let this login in.",
     ],
     new_device_at_home: [
       "Let in without a code",
@@ -340,7 +343,7 @@ function Result({ login, heading }: { login: Incident; heading: RefObject<HTMLHe
     ],
     password_guessing_then_copied_device: [
       "Let in after the code",
-      "This time the wrong passwords gave the thief away. You could finish only because the demo gave you the code. A thief would be stuck here.",
+      "This time the wrong passwords gave the thief away. You could finish only because the demo gave you the code. A thief without it would be stuck here.",
     ],
   };
   const [title, text] = said[login.scenario!];
@@ -350,7 +353,7 @@ function Result({ login, heading }: { login: Incident; heading: RefObject<HTMLHe
         {title}
       </h2>
       <p>
-        <DecisionLabel decision={login.decision} /> {missed && <span className="label bad">Missed takeover</span>}
+        <DecisionLabel decision={login.decision} outcome={login.outcome} /> {missed && <span className="label bad">Missed takeover</span>}
       </p>
       <p>{text}</p>
     </>

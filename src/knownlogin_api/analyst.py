@@ -9,8 +9,9 @@ from fastapi import Path as InPath
 from psycopg.rows import dict_row
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
+from knownlogin_api import samples
 from knownlogin_api.auth import Text, clean_text, lock_user
-from knownlogin_api.context import Ctx, SignedIn, analyst, check_csrf
+from knownlogin_api.context import Context, Ctx, SignedIn, analyst, check_csrf
 
 WEEK3 = Path("reports/week3_results.json")
 COLUMNS = """a.id, a.at, a.user_id, u.name AS "user", a.ip, a.country, a.asn, a.device, a.os, a.browser,
@@ -103,6 +104,17 @@ def compare(con: psycopg.Connection, login: dict) -> dict:
     return result
 
 
+def providers(con: psycopg.Connection, ctx: Context, login: dict, usual: list[dict]) -> dict[int, str]:
+    """Names of the internet providers in the comparison, where we know them."""
+    addresses = {login["asn"]: login["ip"]}
+    for asn in {one["value"] for one in usual} - {login["asn"]}:
+        addresses[asn] = con.execute("""SELECT ip FROM login_attempts WHERE user_id = %s AND asn = %s
+                                        AND trusted_at < %s ORDER BY trusted_at DESC LIMIT 1""",
+                                     [login["user_id"], asn, login["at"]]).fetchone()[0]
+    find = (lambda ip, asn: samples.PROVIDERS.get(asn)) if ctx.settings.demo_mode else ctx.lookup.provider
+    return {asn: name for asn, ip in addresses.items() if asn is not None and (name := find(ip, asn))}
+
+
 @router.get("/logins/{login_id}")
 def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
     with ctx.pool.connection() as con:
@@ -116,6 +128,7 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
         if login is None:
             raise HTTPException(404, "No such login.")
         compared = compare(con, login)
+        names = providers(con, ctx, login, compared["asn"]["usual"])
         earlier = cursor.execute(
             """SELECT count(*) AS earlier_logins, max(trusted_at) AS last_usual_login FROM login_attempts
                WHERE user_id = %s AND trusted_at < %s""", [login["user_id"], login["at"]]).fetchone()
@@ -135,7 +148,7 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
     rules = {rule.code: rule for rule in ctx.rules.rules}
     login["reasons"] = [{"code": code, "points": rules[code].weight, "text": rules[code].text}
                         for code in login["reasons"]]
-    return login | earlier | {"threshold": ctx.rules.threshold, "compared": compared, "log": log,
+    return login | earlier | {"threshold": ctx.rules.threshold, "compared": compared, "providers": names, "log": log,
                               "wrong_passwords_before": tries, "read_only": read_only(user, login)}
 
 

@@ -3,6 +3,7 @@
 Only the logins are invented. Their scores come from the real rules, and they are made again every day.
 """
 
+import random
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -21,11 +22,17 @@ HISTORY_LOGINS = 24
 @dataclass(frozen=True)
 class SampleUser:
     usual: Login
-    every: int   # hours between two usual logins. 6 or 18 makes each part of the day equally usual
+    every: int   # about how many hours between two usual logins. With 6 or 18 every part of the day is usual
     last: float  # hours since the latest usual login
     odd: tuple[tuple[float, dict, str], ...] = ()   # hours ago, what is different, how it ended
 
 
+# Invented, for every network of the demo. The numbers are reserved for documentation (RFC 5398).
+PROVIDERS = {
+    64496: "Testfjord Broadband", 64497: "Demohavn Mobile", 64498: "Exemplo Telecom",
+    64500: "Eksempel Fiber", 64501: "Exempel Mobil", 64502: "Eksempel Bredband", 64503: "Demohavn Cable",
+    64504: "Esimerkki Netti", 64505: "Ejemplo Telecom", 64506: "Testkaffe Wi-Fi",
+}
 # Addresses and networks are reserved for documentation (RFC 5737 and 5398).
 ABROAD = {"ip": "203.0.113.77", "country": "ES", "asn": 64505}
 NEW_WIFI = {"ip": "198.51.100.61", "asn": 64506}
@@ -49,7 +56,8 @@ USERS = {
 
 def logins(user: SampleUser) -> Iterator[tuple[timedelta, Login, str]]:
     """How long ago, what the server saw and how it ended. The oldest first."""
-    usual = [(user.every * n + user.last, {}, "succeeded") for n in range(3)]
+    uneven = random.Random(user.usual.ip)
+    usual = [(user.every * n + user.last + n * uneven.uniform(0.1, 0.4), {}, "succeeded") for n in range(3)]
     for hours, change, end in sorted((*usual, *user.odd), key=lambda one: -one[0]):
         yield timedelta(hours=hours), replace(user.usual, **change), end
 

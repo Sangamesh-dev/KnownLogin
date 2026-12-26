@@ -76,6 +76,7 @@ small {
   display: block;
   color: var(--quiet);
   font-size: 0.875rem;
+  font-weight: 400;
 }
 
 a {
@@ -427,6 +428,7 @@ legend h2 {
 }
 
 .choice em {
+  display: inline-block;
   margin-left: 8px;
   color: var(--quiet);
   font-size: 0.875rem;
@@ -445,7 +447,6 @@ dt {
 }
 
 .code-step,
-.code-step > *,
 .judge {
   display: grid;
   gap: 8px;
@@ -453,14 +454,12 @@ dt {
   justify-items: start;
 }
 
-.code-step {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  gap: 20px;
-  justify-items: stretch;
+.code-step .buttons {
+  gap: 8px 12px;
 }
 
-.code-step input {
-  max-width: 180px;
+.code-step input:not([type="radio"], [type="checkbox"]) {
+  width: 124px;
   font-size: 1.25rem;
   letter-spacing: 0.12em;
 }
@@ -471,14 +470,18 @@ dt {
 }
 
 .demo-code {
-  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 3px 3px 3px 10px;
   border: 1px dashed var(--edge);
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .big {
-  font-size: 1.5rem;
-  letter-spacing: 0.12em;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
 }
 
 /* The points, with the line where we ask for a code */
@@ -594,6 +597,15 @@ dt {
 .name,
 .note {
   overflow-wrap: break-word;
+}
+
+/* On one line, also at the hyphen of a demo name. The panel shows a very long name in full. */
+.logins .name {
+  display: block;
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .news:empty {
@@ -735,12 +747,14 @@ dt {
 }
 
 html:has(.investigation) {
-  scroll-padding-top: 80px; /* nothing focused may hide under the panel's header */
+  scroll-padding: 80px 0 120px; /* nothing focused may hide under the panel's header or buttons */
 }
 
 .investigation {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
-  padding: 0 16px 32px;
+  padding: 0 16px;
   background: var(--panel);
   animation: investigate 220ms var(--ease);
 }
@@ -776,8 +790,27 @@ html:has(.investigation) {
   border-bottom: 1px solid var(--line);
 }
 
-.investigation section:last-child {
+.investigation section:last-of-type {
   border-bottom: 0;
+}
+
+.decide {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin: auto -16px 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* Zoomed in very far, they would leave no room for the rest. */
+@media (max-height: 400px) {
+  .investigation > header,
+  .decide {
+    position: static;
+  }
 }
 
 /* Device names come from outside, so a long one must break and not push the page wide. */
@@ -927,7 +960,7 @@ html:has(.investigation) {
   }
 
   .try {
-    grid-template-columns: minmax(320px, 420px) minmax(0, 640px);
+    grid-template-columns: clamp(300px, 30vw, 420px) minmax(0, 640px);
     align-items: start;
   }
 
@@ -937,6 +970,11 @@ html:has(.investigation) {
 }
 
 @media (min-width: 1200px) {
+  /* One scrollbar at a time. The table still scrolls with the wheel, touch and keys. */
+  html:has(.investigation) {
+    scrollbar-width: none;
+  }
+
   .app:has(.investigation) .list {
     display: grid;
   }
@@ -960,15 +998,20 @@ html:has(.investigation) {
     inset: 0 0 0 auto;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-padding-top: 80px;
+    scroll-padding: 80px 0 120px;
     width: var(--investigation);
     border-left: 1px solid var(--line);
-    padding: 0 24px 32px;
+    padding: 0 24px;
   }
 
   .investigation > header {
     margin: 0 -24px;
     padding: 12px 24px;
+  }
+
+  .decide {
+    margin-inline: -24px;
+    padding-inline: 24px;
   }
 }
 
@@ -1005,10 +1048,6 @@ html:has(.investigation) {
 
   .logins small {
     white-space: nowrap;
-  }
-
-  .logins td:nth-child(2) {
-    min-width: 7.5rem; /* demo names fit on one line */
   }
 
   .phone {

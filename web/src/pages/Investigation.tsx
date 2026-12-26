@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, explain, type Field, type Incident, type Verdict, type Visitor } from "../api";
 import { DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
-import { country, deviceType, ending, time, VERDICTS } from "../words";
+import { country, deviceType, ending, localHours, time, VERDICTS } from "../words";
 
 interface Props {
   id: number;
@@ -87,7 +87,7 @@ function Decided({ login }: { login: Incident }) {
   return (
     <section>
       <p>
-        <DecisionLabel decision={login.decision} /> {login.verdict && <VerdictLabel verdict={login.verdict} />}{" "}
+        <DecisionLabel decision={login.decision} outcome={login.outcome} /> {login.verdict && <VerdictLabel verdict={login.verdict} />}{" "}
         {login.sample && <span className="label">Sample data</span>}
       </p>
       <p>
@@ -114,18 +114,23 @@ const ROWS: [field: Field, name: ReactNode, isNew: (features: Record<string, num
   ["browser", "Browser", (f) => f.browser_share === 0],
   ["asn", <>Internet provider <small>network number, ASN</small></>, (f) => f.asn_share === 0],
   ["ip", "IP address", (f) => f.new_ip === 1],
-  ["part_of_day_utc", <>Time of day <small>UTC</small></>, () => false],
+  ["part_of_day_utc", <>Time of day <small>your time</small></>, () => false],
 ];
 
-function show(field: Field, value: string | number | null): string {
-  if (value === null) return "Unknown";
-  if (field === "country") return country(String(value));
-  if (field === "device") return deviceType(String(value));
-  return field === "asn" ? `AS${value}` : String(value);
+/** The words, and technical details to show small below them. */
+function show(login: Incident, field: Field, value: string | number | null): [words: string, small?: string] {
+  if (value === null) return ["Unknown"];
+  const text = String(value);
+  if (field === "country") return [country(text)];
+  if (field === "device") return [deviceType(text)];
+  if (field === "part_of_day_utc") return [localHours(text, login.at), `${text} UTC`];
+  if (field !== "asn") return [text];
+  const name = login.providers[text];
+  return name ? [name, `AS${text}`] : [`AS${text}`];
 }
 
 function Compared({ login }: { login: Incident }) {
-  const mono = (field: Field) => (["asn", "ip", "part_of_day_utc"].includes(field) ? "mono" : undefined);
+  const mono = (field: Field) => (["ip", "part_of_day_utc"].includes(field) ? "mono" : undefined);
   const unusualHour = login.reasons.some((reason) => reason.code === "UNUSUAL_HOUR");
   return (
     <section>
@@ -148,6 +153,7 @@ function Compared({ login }: { login: Incident }) {
             const { usual, this_login } = login.compared[field];
             const marked = login.features && isNew(login.features);
             const odd = field === "part_of_day_utc" && unusualHour;
+            const [words, small] = show(login, field, this_login);
             return (
               <tr key={field} className={marked || odd ? "new" : undefined}>
                 <th scope="row">{name}</th>
@@ -156,11 +162,18 @@ function Compared({ login }: { login: Incident }) {
                     ? "Nothing yet"
                     : field === "part_of_day_utc" && usual.length === 4
                     ? <span className="words">All day</span>
-                    : usual.map((one) => <span key={one.value}>{show(field, one.value)}</span>)}
+                    : usual.map((one) => {
+                        const [words, small] = show(login, field, one.value);
+                        return (
+                          <span key={one.value}>
+                            {words} {small && <small className="mono">{small}</small>}
+                          </span>
+                        );
+                      })}
                 </td>
                 <td className={mono(field)}>
-                  {show(field, this_login)} {marked && <span className="mark">New</span>}
-                  {odd && <span className="mark">Unusual</span>}
+                  {words} {marked && <span className="mark">New</span>}
+                  {odd && <span className="mark">Unusual</span>} {small && <small className="mono">{small}</small>}
                 </td>
               </tr>
             );
@@ -224,6 +237,8 @@ function Timeline({ login, me }: { login: Incident; me: Visitor }) {
   );
 }
 
+const DEMO_NOTE = "Marked during the demo"; // so that one click is enough
+
 // Closing the panel must not throw away a half-written note. Kept in memory only.
 const drafts = new Map<number, string>();
 
@@ -233,7 +248,7 @@ function Judge({ login, me, judged, expired }: {
   judged: () => void;
   expired: () => void;
 }) {
-  const [note, setNote] = useState(drafts.get(login.id) ?? "");
+  const [note, setNote] = useState(drafts.get(login.id) ?? DEMO_NOTE);
   const [problem, setProblem] = useState<string>();
   const [saved, setSaved] = useState<Verdict>();
   const [busy, setBusy] = useState(false);
@@ -258,7 +273,7 @@ function Judge({ login, me, judged, expired }: {
     try {
       await api.judge(login.id, verdict, note, me.csrf_token);
       setProblem(undefined);
-      write("");
+      write(DEMO_NOTE);
       setSaved(verdict);
       judged();
     } catch (error) {
@@ -271,65 +286,70 @@ function Judge({ login, me, judged, expired }: {
 
   const verdicts = login.log.filter((entry) => entry.action === "verdict");
   return (
-    <section>
-      <h3>Your verdict</h3>
-      {login.read_only ? (
-        <p>
-          {login.sample ? "Sample data is read-only." : "This earlier login is read-only."} You can judge the logins you make
-          under Try a login.
-        </p>
-      ) : (
-        <form className="judge" onSubmit={send}>
-          <p id="judge-help">
-            Takeover signs {login.user} out everywhere, and this login no longer counts as usual. Real user makes it count
-            again.
+    <>
+      <section>
+        <h3>Your verdict</h3>
+        {login.read_only ? (
+          <p>
+            {login.sample ? "Sample data is read-only." : "This earlier login is read-only."} You can judge the logins you make
+            under Try a login.
           </p>
-          <label htmlFor="note">Note</label>
-          <textarea
-            id="note"
-            ref={field}
-            rows={2}
-            maxLength={2000}
-            placeholder="For example: called them, it was not them"
-            value={note}
-            onChange={(event) => write(event.target.value)}
-            aria-invalid={problem ? true : undefined}
-            aria-describedby={problem ? "judge-problem" : "judge-help"}
-          />
+        ) : (
+          <form id="judge" className="judge" onSubmit={send}>
+            <p id="judge-help">
+              Takeover signs {login.user} out everywhere, and this login no longer counts as usual. Real user makes it count
+              again.
+            </p>
+            <label htmlFor="note">Note</label>
+            <textarea
+              id="note"
+              ref={field}
+              rows={2}
+              maxLength={2000}
+              value={note}
+              onChange={(event) => write(event.target.value)}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? "judge-problem" : "judge-help"}
+            />
+          </form>
+        )}
+        <h3>Verdict history</h3>
+        {verdicts.length === 0 ? (
+          <p>No verdict yet.</p>
+        ) : (
+          <ol className="history">
+            {verdicts.map((entry, index) => (
+              <li key={index}>
+                <p>
+                  <VerdictLabel verdict={entry.new_verdict!} /> <span className="mono">{time(entry.at)}</span>
+                </p>
+                <p className="note">{entry.note}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      {!login.read_only && (
+        <div className="decide">
           {problem && (
             <p id="judge-problem" className="problem" role="alert">
               {problem}
             </p>
           )}
-          <div className="buttons">
-            <button type="submit" value="takeover">
+          <p role="status" className="saved">
+            {saved === "takeover" && `Saved as takeover. ${login.user} is signed out everywhere, and this login no longer counts as usual.`}
+            {saved === "real_user" && "Saved as real user. This login counts as usual again if it was completed."}
+          </p>
+          <div className="buttons" role="group" aria-label="Your verdict">
+            <button type="submit" form="judge" value="takeover" aria-describedby="judge-help">
               Takeover
             </button>
-            <button type="submit" value="real_user">
+            <button type="submit" form="judge" value="real_user" aria-describedby="judge-help">
               Real user
             </button>
           </div>
-        </form>
+        </div>
       )}
-      <p role="status" className="saved">
-        {saved === "takeover" && `Saved as takeover. ${login.user} is signed out everywhere, and this login no longer counts as usual.`}
-        {saved === "real_user" && "Saved as real user. This login counts as usual again if it was completed."}
-      </p>
-      <h3>Verdict history</h3>
-      {verdicts.length === 0 ? (
-        <p>No verdict yet.</p>
-      ) : (
-        <ol className="history">
-          {verdicts.map((entry, index) => (
-            <li key={index}>
-              <p>
-                <VerdictLabel verdict={entry.new_verdict!} /> <span className="mono">{time(entry.at)}</span>
-              </p>
-              <p className="note">{entry.note}</p>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+    </>
   );
 }

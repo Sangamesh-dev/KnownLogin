@@ -116,6 +116,7 @@ def test_an_incident_explains_itself(eva, browser):
     assert incident["compared"]["country"] == {"this_login": "BR", "usual": [{"value": "NO", "share": 1.0}]}
     assert incident["compared"]["device"] == {"this_login": "desktop",
                                               "usual": [{"value": "desktop", "share": 1.0}]}
+    assert incident["providers"] == {"100": "Home Net", "300": "<b>Abroad</b> Net"}
     block = datetime.fromisoformat(incident["at"]).astimezone(UTC).hour // 6
     assert incident["compared"]["part_of_day_utc"]["this_login"] == \
         ["00:00-06:00", "06:00-12:00", "12:00-18:00", "18:00-24:00"][block]

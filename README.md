@@ -52,6 +52,7 @@ docker compose --profile web-test run --rm --build web-tests
 
 - Each visitor gets a temporary user with 40 invented earlier logins. After an hour it is deleted, with its logins and verdicts.
 - Visitors see and judge only their own logins. The sample logins are the same for everyone and read-only.
+- Internet providers have invented names. One click is enough for a verdict, because the note is already filled in. In normal mode an analyst has to write one.
 - The database enforces the rest: verdicts on real accounts can never be changed or deleted, and a demo verdict only after its hour.
 
 ### The web app

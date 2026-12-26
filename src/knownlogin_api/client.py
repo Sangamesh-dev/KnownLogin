@@ -72,6 +72,12 @@ class IpLookup:
         country = (self.countries.get(ip) or {}).get("country", {}).get("iso_code")
         return known(country), (self.networks.get(ip) or {}).get("autonomous_system_number")
 
+    def provider(self, ip: str | None, asn: int | None) -> str | None:
+        """The provider's name today. Nothing if the address has moved to another network since."""
+        network = (self.networks.get(ip) if ip else None) or {}
+        return known(network.get("autonomous_system_organization")) \
+            if network.get("autonomous_system_number") == asn else None
+
 
 def open_lookup(countries: Path, networks: Path) -> IpLookup:
     readers = []

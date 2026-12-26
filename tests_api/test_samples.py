@@ -1,3 +1,5 @@
+from collections import Counter
+
 import pytest
 from test_analyst import decide, ids
 from test_demo import Visitor, demo_app  # noqa: F401
@@ -23,6 +25,16 @@ def test_samples_show_every_kind_of_decision_with_real_scores(with_samples):
         ("sample-dina", 15, "succeeded"), ("sample-emil", None, "wrong_password"),
         ("sample-emil", 50, "waiting_for_code"), ("sample-fay", 5, "succeeded")}
     assert len(rows) == 32
+
+
+def test_sample_times_look_natural_and_every_provider_has_a_name(with_samples):
+    one = Visitor(with_samples)
+    rows = one.get("/analyst/logins?limit=100").json()["logins"]
+    clocks = Counter(row["at"][14:19] for row in rows if row["sample"])   # minutes and seconds
+    seconds = Counter(clock[3:] for clock in clocks)
+    assert clocks.most_common(1)[0][1] <= 2 and seconds.most_common(1)[0][1] <= 8
+    for row in rows[::7]:
+        assert one.get(f"/analyst/logins/{row['id']}").json()["providers"].get(str(row["asn"]))
 
 
 def test_nobody_can_change_a_sample(with_samples, db):

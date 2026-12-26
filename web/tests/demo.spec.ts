@@ -17,11 +17,13 @@ for (const one of SCENARIOS) {
       await expect(heading(page, "Was this you?")).toBeFocused();
       await expect(page.getByText("Not you? Don't enter the code. This login can't finish without it.")).toBeVisible();
       await page.getByRole("button", { name: "Fill it in" }).waitFor();
+      await expect(page.getByText(`${one.rules[0]}, new internet provider, new IP address.`)).toBeVisible();
       await accessible(page);
       expect(await status(page, "/auth/me")).toBe(401);
       await enterCode(page);
     }
     await expect(heading(page, one.title)).toBeFocused();
+    await expect(page.getByText("Let in", { exact: true })).toHaveCount(one.code ? 1 : 0);
     expect(await status(page, "/auth/me")).toBe(200);
     await accessible(page);
 
@@ -29,6 +31,11 @@ for (const one of SCENARIOS) {
     const panel = page.getByRole("complementary", { name: /^Incident/ });
     await expect(panel.getByText(`${one.points} points. We ask for a code at 45.`)).toBeVisible();
     for (const rule of one.rules) await expect(panel.getByRole("cell", { name: rule })).toBeVisible();
+    await expect(panel.getByText("Let in", { exact: true })).toHaveCount(one.code ? 1 : 0);
+    if (one.rules.includes("New internet provider")) {
+      const provider = one.pick.test("New country") ? /^Exemplo Telecom New AS64498$/ : /^Demohavn Mobile New AS64497$/;
+      await expect(panel.getByRole("cell", { name: provider })).toBeVisible();
+    }
     if (!one.rules.length) await expect(panel.getByText("No rule fired")).toBeVisible();
     if (one.pick.test("Password guessing")) await expect(panel.getByText(/^5 wrong passwords/)).toBeVisible();
     await expect(panel).not.toContainText(/%|out of 100|probab/i);
@@ -71,6 +78,7 @@ test("a takeover ends the session and is kept with its note", async ({ page }) =
   await openIncident(page);
   expect(await status(page, "/auth/me")).toBe(200);
 
+  await page.getByLabel("Note").fill(" ");
   await page.getByRole("button", { name: "Takeover" }).click();
   await expect(page.getByRole("alert")).toContainText("Write a short note first");
   await expect(page.getByLabel("Note")).toBeFocused();
@@ -89,6 +97,62 @@ test("a takeover ends the session and is kept with its note", async ({ page }) =
   await logIn(page, /^Copied device/);
   await page.getByRole("button", { name: "Next: New device at home" }).click();
   await expect(page.getByRole("button", { name: "Log in" })).toBeFocused();
+});
+
+test("one click gives a verdict, and the buttons are always in view", async ({ page }) => {
+  await page.goto("/");
+  await logIn(page, /^Copied device/);
+  await openIncident(page);
+  const takeover = page.getByRole("button", { name: "Takeover" });
+  for (const height of [640, 900]) {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height });
+    for (const end of [0, 1e6]) {
+      await page.evaluate((top) => [window, document.querySelector(".investigation")!].forEach((one) => one.scrollTo(0, top)), end);
+      await expect(takeover).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Real user" })).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await takeover.click();
+  await expect(page.getByText(/^Saved as takeover/)).toBeInViewport();
+  await expect(page.locator(".history")).toContainText("Marked during the demo");
+  await page.getByRole("button", { name: "Real user" }).click();
+  await expect(page.getByText(/^Saved as real user/)).toBeVisible();
+  await expect(page.locator(".history li")).toHaveCount(2);
+});
+
+test("on a small laptop the points, the reason and the code box fit without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  await logIn(page, /^New country/);
+  const parts = [
+    page.getByText("65 points. We ask for a code at 45."),
+    page.getByText("New country, new internet provider, new IP address."),
+    page.getByLabel("Sign-in code"),
+    page.getByRole("button", { name: "Finish login" }),
+  ];
+  let last = 0;
+  for (const part of parts) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+    const top = (await part.boundingBox())!.y;
+    expect(top).toBeGreaterThan(last);
+    last = top;
+  }
+  const [field, code] = [(await parts[2]!.boundingBox())!, (await page.locator(".demo-code").boundingBox())!];
+  expect(code.y - (field.y + field.height)).toBeLessThan(20); // beside the box or right under it
+  await expect(page.locator(".demo-code")).toBeInViewport({ ratio: 1 });
+});
+
+test.describe("in India", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+  test("the time of day is local, with UTC in small text", async ({ page }) => {
+    await page.goto("/");
+    await logIn(page, /^Usual login/);
+    await openIncident(page);
+    const cell = page.getByRole("row", { name: /^Time of day/ }).getByRole("cell").last();
+    await expect(cell).toHaveText(
+      /^(05:30-11:30 {1,2}00:00-06:00|11:30-17:30 {1,2}06:00-12:00|17:30-23:30 {1,2}12:00-18:00|23:30-05:30 {1,2}18:00-24:00) UTC$/,
+    );
+  });
 });
 
 test("another visitor's login cannot be seen or judged, also not through the address", async ({ page, browser }) => {

@@ -1,5 +1,5 @@
 // Plain words for what the API returns.
-import type { Incident, LoginRow, Outcome, Verdict } from "./api";
+import type { Incident, LoginRow, Outcome, Reason, Verdict } from "./api";
 
 export const RULES: Record<string, string> = {
   NEW_COUNTRY: "New country",
@@ -10,6 +10,12 @@ export const RULES: Record<string, string> = {
   NEW_IP: "New IP address",
   UNUSUAL_HOUR: "Unusual time of day",
 };
+
+/** The rules that fired, in one short sentence. */
+export function why(reasons: Reason[]): string {
+  const [first, ...rest] = reasons.map((reason) => RULES[reason.code] ?? reason.text);
+  return `${[first, ...rest.map((text) => text[0]!.toLowerCase() + text.slice(1))].join(", ")}.`;
+}
 
 export const STATUS: Record<Outcome, string> = {
   succeeded: "Signed in",
@@ -49,6 +55,16 @@ export function ending(login: Incident | LoginRow): string {
   if (login.outcome === "blocked") return "Too many wrong codes. This account was locked for a short time.";
   if (login.outcome === "waiting_for_code") return "Nobody got in. The sign-in code was never entered.";
   return login.decision === "challenge" ? "Let in after the right sign-in code." : "Let in without a code.";
+}
+
+/** "18:00-24:00" in UTC, in the reader's own time on that day. */
+export function localHours(hours: string, day: string): string {
+  const ahead = -new Date(day).getTimezoneOffset();
+  const local = (clock: string) => {
+    const minutes = (((Number(clock.slice(0, 2)) * 60 + ahead) % 1440) + 1440) % 1440;
+    return [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, "0")).join(":");
+  };
+  return hours.split("-").map(local).join("-");
 }
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();

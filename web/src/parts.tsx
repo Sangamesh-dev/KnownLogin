@@ -1,6 +1,6 @@
 // Small pieces that more than one page uses.
 import { type ReactNode, type RefObject, useEffect } from "react";
-import type { Decision, Reason, Verdict } from "./api";
+import type { Decision, Outcome, Reason, Verdict } from "./api";
 import { RULES, VERDICTS } from "./words";
 
 const DECISIONS: Record<Decision, [string, string]> = {
@@ -10,9 +10,20 @@ const DECISIONS: Record<Decision, [string, string]> = {
   reject: ["Refused", "bad"],
 };
 
-export function DecisionLabel({ decision }: { decision: Decision }) {
+/** With the outcome, it also says that a right code let the login in. */
+export function DecisionLabel({ decision, outcome }: { decision: Decision; outcome?: Outcome }) {
   const [words, tone] = DECISIONS[decision];
-  return <span className={`label ${tone}`}>{words}</span>;
+  return (
+    <>
+      <span className={`label ${tone}`}>{words}</span>
+      {decision === "challenge" && outcome === "succeeded" && (
+        <>
+          {" "}
+          <span className="label good">Let in</span>
+        </>
+      )}
+    </>
+  );
 }
 
 export function VerdictLabel({ verdict }: { verdict: Verdict }) {

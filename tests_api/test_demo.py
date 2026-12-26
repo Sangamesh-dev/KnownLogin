@@ -1,7 +1,9 @@
 import dataclasses
 import json
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
 import pyotp
 import pytest
@@ -9,7 +11,7 @@ from conftest import ABROAD, Browser, FakeLookup
 from fastapi.testclient import TestClient
 from test_login import attempts
 
-from knownlogin_api import demo, main
+from knownlogin_api import auth, demo, main
 
 EXPECTED = {   # score, reasons, decision
     "usual": (0, [], "allow"),
@@ -100,9 +102,20 @@ def test_a_reset_keeps_old_attempts_for_the_analyst(demo_app, db):
 def test_the_history_covers_every_part_of_the_day(demo_app, db):
     """So "unusual hour" never fires, whatever time the demo is run."""
     Visitor(demo_app)
-    blocks = db.execute("""SELECT extract(hour FROM trusted_at AT TIME ZONE 'UTC')::int / 6, count(*)
-                           FROM login_attempts GROUP BY 1 ORDER BY 1""").fetchall()
-    assert blocks == [(0, 10), (1, 10), (2, 10), (3, 10)]
+    seen = [row["trusted_at"] for row in attempts(db)]
+    assert len(seen) == 40 and len({(at.minute, at.second) for at in seen}) > 35   # not on the clock
+    midnight = datetime(2026, 1, 1, tzinfo=UTC)
+    for start in range(0, 24 * 60, 5):
+        times = auth.usual_times(demo.USUAL.ip, midnight + timedelta(minutes=start), demo.HISTORY_EVERY, 40)
+        assert min(Counter(at.hour // 6 for at in [*times, midnight + timedelta(hours=6)]).values()) >= 5
+
+
+def test_an_incident_names_the_invented_providers(demo_app):
+    visitor = Visitor(demo_app)
+    assert visitor.me["provider"] == "Testfjord Broadband"
+    login_id = visitor.run("copied_device").json()["login_id"]
+    assert visitor.get(f"/analyst/logins/{login_id}").json()["providers"] == \
+        {"64496": "Testfjord Broadband", "64497": "Demohavn Mobile"}
 
 
 # --- the client sends only a scenario name ---

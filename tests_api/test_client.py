@@ -71,6 +71,12 @@ def test_country_and_asn_come_from_the_local_files():
     assert LOOKUP.find("203.0.113.7") == ("NO", 2119)
 
 
+def test_the_provider_name_is_only_given_for_the_saved_network():
+    assert LOOKUP.provider("203.0.113.7", 2119) == "Telenor"
+    for ip, asn in ((None, 2119), (None, None), ("203.0.113.7", 1), ("192.168.1.4", 2119), ("192.168.1.4", None)):
+        assert LOOKUP.provider(ip, asn) is None
+
+
 @pytest.mark.parametrize("ip", [None, "198.51.100.1", "192.168.1.4", "127.0.0.1"])
 def test_an_address_without_a_country_is_unknown(ip):
     assert LOOKUP.find(ip) == (None, None)

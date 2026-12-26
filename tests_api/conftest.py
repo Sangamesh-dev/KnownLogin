@@ -25,6 +25,9 @@ class FakeLookup:
     def find(self, ip):
         return PLACES.get(ip, (None, None))
 
+    def provider(self, ip, asn):
+        return {100: "Home Net", 300: "<b>Abroad</b> Net"}.get(asn)
+
 
 @pytest.fixture(scope="session")
 def database():

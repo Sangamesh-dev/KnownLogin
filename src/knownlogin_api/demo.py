@@ -24,7 +24,7 @@ from knownlogin_api.scoring import Login
 LIFETIME = timedelta(hours=1)
 MAX_VISITORS = 500
 HISTORY_LOGINS = 40
-HISTORY_EVERY = 6   # hours, so each part of the day is equally usual
+HISTORY_EVERY = 6   # hours, so every part of the day is usual
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -72,7 +72,8 @@ def set_stage(scenario: Scenario, name: str, con: psycopg.Connection, user_id: i
         INSERT INTO login_attempts (user_id, demo, at, ip, country, asn, device, os, browser,
             decision, outcome, failed_at, scenario)
         SELECT %s, true, t, %s, %s, %s, %s, %s, %s, 'reject', 'wrong_password', t, %s
-        FROM (SELECT %s::timestamptz - n * interval '1 minute' AS t FROM generate_series(1, %s) n) times""",
+        FROM (SELECT %s::timestamptz - (n * 41 + n * n %% 5 * 7) * interval '1 second' AS t
+              FROM generate_series(1, %s) n) times""",
         [user_id, seen.ip, seen.country, seen.asn, seen.device, seen.os, seen.browser, name,
          now, scenario.wrong_passwords])
 
@@ -93,7 +94,7 @@ def about(ctx: Context, me: dict) -> dict:
     """What the page needs to log in as the temporary user. Only this visitor's browser gets it."""
     return {"user": me["account"].name, "password": ctx.fernet.decrypt(me["password"]).decode(),
             "expires_at": me["account"].expires_at, "csrf_token": me["csrf"],
-            "usual": asdict(USUAL), "earlier_logins": HISTORY_LOGINS, "threshold": ctx.rules.threshold}
+            "usual": asdict(USUAL), "provider": samples.PROVIDERS[USUAL.asn], "earlier_logins": HISTORY_LOGINS, "threshold": ctx.rules.threshold}
 
 
 @router.get("/demo/visitor")
