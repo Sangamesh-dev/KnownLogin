@@ -90,10 +90,14 @@ def next_lower(con: duckdb.DuckDBPyConnection, method: str, cutoff: float, perio
     return {"cutoff": lower, **challenge_rate(con, method, lower, period)}
 
 
-def score_everything(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict) -> None:
-    """Create logins (real, successful, before the test period) and attacks, scored by all."""
+def score_everything(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict,
+                     fit_cutoffs: dict | None = None) -> None:
+    """Create logins (real, successful, before cutoffs["test_start"]) and attacks, scored by all.
+
+    Freeman's worldwide counts come from the train period of fit_cutoffs.
+    """
     events, sim = folder / "events.parquet", folder / "sim"
-    fitted = freeman.fit(con, events, cutoffs)
+    fitted = freeman.fit(con, events, fit_cutoffs or cutoffs)
     freeman.score(con, events, cutoffs, fitted, "freeman_logins")
     rules.score(con, folder / "features", events)
     con.execute("""CREATE OR REPLACE TEMP TABLE logins AS
@@ -103,7 +107,7 @@ def score_everything(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict
     rules.score(con, sim / "features", sim / "events.parquet")
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE attacks AS
-        SELECT a.kind, a.period, a.victim_row_id, a.abroad, a.complete, f.prior_successes,
+        SELECT a.attack_id, a.kind, a.period, a.victim_row_id, a.abroad, a.complete, f.prior_successes,
                s.score AS rules, m.freeman, m.freeman_paper
         FROM '{sim.as_posix()}/attacks.parquet' a
         JOIN '{sim.as_posix()}/features/*.parquet' f ON f.row_id = a.attack_id
@@ -145,9 +149,12 @@ def detection(con: duckdb.DuckDBPyConnection, method: str, cutoff: float, random
     return result
 
 
-def evaluate(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict) -> dict:
-    score_everything(con, folder, cutoffs)
-    chosen = choose_settings(con)
+def measure(con: duckdb.DuckDBPyConnection, chosen: dict[str, tuple[str, float]],
+            reference: str = "rules") -> tuple[dict, int]:
+    """Challenge rates and detection for each {name: (method, cutoff)}, and the victim count.
+
+    Methods are columns of logins and attacks. The judged period is called validation there.
+    """
     settings, per_victim = {}, {}
     for name, (method, cutoff) in chosen.items():
         rates = {p: challenge_rate(con, method, cutoff, p) for p in ("train", "validation")}
@@ -171,21 +178,29 @@ def evaluate(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict) -> dic
             GROUP BY victim_row_id ORDER BY victim_row_id""",
             {"cutoff": cutoff, "kinds": list(AVERAGED)}).fetchall()]
 
-    means, differences = bootstrap(per_victim, reference="rules")
-    victims = len(per_victim["rules"])
+    means, differences = bootstrap(per_victim, reference=reference)
+    victims = len(per_victim[reference])
     average = {name: math.fsum(values) / victims for name, values in per_victim.items()}
     for name, setting in settings.items():
         setting["average_abc"] = {"rate": average[name], "interval": means[name]}
-        setting["difference_from_rules_abc"] = {"rate": average[name] - average["rules"],
+        setting["difference_from_rules_abc"] = {"rate": average[name] - average[reference],
                                                 "interval": differences[name]}
+    return settings, victims
 
-    # The fingerprint check again, now for Freeman: an unchanged victim scores as in real life.
-    mismatches = fetch_dict(con, """
+
+def unchanged_victims_differ(con: duckdb.DuckDBPyConnection) -> int:
+    """The fingerprint check again, now for Freeman: an unchanged victim scores as in real life."""
+    return fetch_dict(con, """
         SELECT count(*) FILTER (a.freeman IS DISTINCT FROM l.freeman
                                 OR a.freeman_paper IS DISTINCT FROM l.freeman_paper
                                 OR a.rules IS DISTINCT FROM l.rules) AS n
         FROM attacks a LEFT JOIN logins l ON l.row_id = a.victim_row_id
         WHERE a.kind = 'original'""")["n"]
+
+
+def evaluate(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict) -> dict:
+    score_everything(con, folder, cutoffs)
+    settings, victims = measure(con, choose_settings(con))
     dropped = fetch_dict(con, """SELECT count(*) AS n FROM attacks WHERE period = 'validation'
                                  AND kind = 'original' AND NOT complete""")["n"]
     reasons = {kind: fetch_dicts(con, f"""
@@ -194,7 +209,7 @@ def evaluate(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict) -> dic
         GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5""") for kind in "ABCD"}
     return {"label": LABEL, "seed": SEED, "split_sha256": cutoffs["sha256"],
             "complete_victims": victims, "dropped_victims": dropped,
-            "unchanged_victims_with_a_different_score": mismatches, "settings": settings,
+            "unchanged_victims_with_a_different_score": unchanged_victims_differ(con), "settings": settings,
             "most_common_rule_scores": reasons}
 
 

@@ -22,7 +22,7 @@ from knownlogin.split import load_split, period_sql
 SEED = 2022
 SIZES = {"train": 20_000, "validation": 10_000}
 KINDS = {"train": ("A", "B"), "validation": ("A", "B", "C", "D")}
-# A fixed hash puts each user in one of three pools. Pool 2 is kept for the week 3 test attacks.
+# A fixed hash puts each user in one of three pools. Pool 2 is only for attacks in the test period.
 POOLS = {"train": 0, "validation": 1}
 DONOR_TRIES = 20
 MAX_RATE_GAP = 0.0075
@@ -48,9 +48,10 @@ def load_logins(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict) -> 
         WHERE success AND ts < TIMESTAMP '{cutoffs["test_start"]}'""")
 
 
-def pick_victims(con: duckdb.DuckDBPyConnection, folder: Path, sizes: dict) -> None:
+def pick_victims(con: duckdb.DuckDBPyConnection, folder: Path, sizes: dict,
+                 pools: dict = POOLS) -> None:
     """Draw logins with history at random and keep one per user, until the size is reached."""
-    pool = " OR ".join(f"(good.period = '{p}' AND hash(user_id) % 3 = {n})" for p, n in POOLS.items())
+    pool = " OR ".join(f"(good.period = '{p}' AND hash(user_id) % 3 = {n})" for p, n in pools.items())
     size = " ".join(f"WHEN '{p}' THEN {n}" for p, n in sizes.items())
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE victims AS
@@ -192,12 +193,12 @@ def summarise(con: duckdb.DuckDBPyConnection) -> dict:
 
 
 def build(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict,
-          sizes: dict = SIZES) -> dict:
+          sizes: dict = SIZES, pools: dict = POOLS) -> dict:
     """Write attacks, their copied histories and their features to folder/sim."""
     sim = folder / "sim"
     sim.mkdir(exist_ok=True)
     load_logins(con, folder, cutoffs)
-    pick_victims(con, folder, sizes)
+    pick_victims(con, folder, sizes, pools)
     build_attacks(con, sim / "attacks.parquet")
     write_worlds(con, folder, sim / "events.parquet")
     features.build(con, sim / "events.parquet", sim / "features", cutoffs)
@@ -205,7 +206,7 @@ def build(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict,
 
 
 def check(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict,
-          sizes: dict = SIZES) -> dict:
+          sizes: dict = SIZES, pools: dict = POOLS) -> dict:
     """Do unchanged victims look exactly like the real logins they are? Attacks are not scored."""
     sim = folder / "sim"
     rules.score(con, folder / "features", folder / "events.parquet")
@@ -229,7 +230,7 @@ def check(con: duckdb.DuckDBPyConnection, folder: Path, cutoffs: dict,
                    -- The same random draw without the one-login-per-user rule.
                    (SELECT avg((score >= {threshold})::INTEGER) FROM (
                         FROM scored WHERE period = '{period}' AND no_history = 0
-                                          AND hash(user_id) % 3 = {POOLS[period]}
+                                          AND hash(user_id) % 3 = {pools[period]}
                         ORDER BY {DRAW}, row_id LIMIT {sizes[period]}))
                        AS rate_without_one_per_user""")
         gap = rates["originals_rate"] - rates["normal_returning_rate"]

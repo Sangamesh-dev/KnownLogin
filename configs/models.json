@@ -1,0 +1,1781 @@
+{
+  "label": "simulated attacks, validation period",
+  "seed": 2022,
+  "split_sha256": "f2eb2b14b931c956eb2a349d0c62b44debbf72d0bd512c685a6b15276fb83a10",
+  "fingerprint": {
+    "auc": 0.49141809242283996,
+    "held_out_normal": 18154,
+    "held_out_victims": 6099,
+    "gain": {
+      "hours_since_last_success": 0.29045458170129107,
+      "prior_successes": 0.1976593827943571,
+      "hour_share": 0.1505231539520774,
+      "browser_share": 0.09856731890830404,
+      "asn_share": 0.09453275745251838,
+      "country_share": 0.05788863508883771,
+      "fails_24h": 0.03240672987574642,
+      "fails_1h": 0.030162428443249834,
+      "new_os": 0.017305230172374446,
+      "new_device_type": 0.016412499080346896,
+      "new_ip": 0.014087282530896689,
+      "no_history": 0.0
+    }
+  },
+  "complete_victims": 9997,
+  "xgboost_rows": {
+    "normal": 60000,
+    "attacks": 39995
+  },
+  "chosen_model": "xgboost",
+  "train_cutoffs": {
+    "rules": 45,
+    "freeman": 2.4586089728911675,
+    "forest": 0.5383360606907238,
+    "xgboost": 0.5167931318283081
+  },
+  "models": {
+    "forest": {
+      "kind": "forest",
+      "settings": {
+        "trees": 100,
+        "logins_per_tree": 256,
+        "input_share": 0.5
+      },
+      "inputs": [
+        "new_ip",
+        "new_device_type",
+        "new_os",
+        "country_share",
+        "asn_share",
+        "browser_share",
+        "hour_share",
+        "hours_since_last_success",
+        "fails_1h",
+        "fails_24h",
+        "prior_successes",
+        "no_history"
+      ],
+      "fill": {
+        "new_ip": 0.0,
+        "new_device_type": 0.0,
+        "new_os": 0.0,
+        "country_share": 1.0,
+        "asn_share": 1.0,
+        "browser_share": 1.0,
+        "hour_share": 0.46153846153846156,
+        "hours_since_last_success": 66.40798569444445,
+        "fails_1h": 0.0,
+        "fails_24h": 0.0,
+        "prior_successes": 3.0,
+        "no_history": 0.0
+      },
+      "file": "forest.joblib",
+      "sha256": "4faeba11ae0575f37f634165cabf8e91e7b4593fa5c76b08b6662f4dc10af7df"
+    },
+    "xgboost": {
+      "kind": "xgboost",
+      "settings": {
+        "depth": 5,
+        "trees": 200,
+        "attack_weight": 1
+      },
+      "inputs": [
+        "new_ip",
+        "new_device_type",
+        "new_os",
+        "country_share",
+        "asn_share",
+        "browser_share",
+        "hour_share",
+        "hours_since_last_success",
+        "fails_1h",
+        "fails_24h",
+        "prior_successes",
+        "no_history"
+      ],
+      "fill": {
+        "new_ip": 0.0,
+        "new_device_type": 0.0,
+        "new_os": 0.0,
+        "country_share": 1.0,
+        "asn_share": 1.0,
+        "browser_share": 1.0,
+        "hour_share": 0.46153846153846156,
+        "hours_since_last_success": 66.40798569444445,
+        "fails_1h": 0.0,
+        "fails_24h": 0.0,
+        "prior_successes": 3.0,
+        "no_history": 0.0
+      },
+      "file": "xgboost.json",
+      "sha256": "f27a12a27bc0ff78ab190718406be2c82dc0af3c4623aa17de42aa3ec5a76d7f"
+    }
+  },
+  "validation": {
+    "rules": {
+      "cutoff": 45,
+      "train": {
+        "challenged": 279291,
+        "overall": 0.04499765579309112,
+        "returning": 0.06713719506038937
+      },
+      "validation": {
+        "challenged": 99857,
+        "overall": 0.04879966612323727,
+        "returning": 0.06149481349009871
+      },
+      "next_lower": {
+        "train": {
+          "cutoff": 40,
+          "challenged": 358273,
+          "overall": 0.05772275201835409,
+          "returning": 0.08612323449688991
+        },
+        "validation": {
+          "cutoff": 40,
+          "challenged": 140933,
+          "overall": 0.06887332230836295,
+          "returning": 0.08679059604834995
+        }
+      },
+      "random_would_catch": 0.06149481349009871,
+      "detection": {
+        "A": {
+          "caught": 6487,
+          "of": 9997,
+          "rate": 0.6488946684005201,
+          "interval": [
+            0.6394824767436668,
+            0.6581924751331336
+          ],
+          "has_skill": true
+        },
+        "B": {
+          "caught": 3560,
+          "of": 9997,
+          "rate": 0.3561068320496149,
+          "interval": [
+            0.3467771003563212,
+            0.3655471063787965
+          ],
+          "has_skill": true
+        },
+        "C": {
+          "caught": 31,
+          "of": 9997,
+          "rate": 0.0031009302790837253,
+          "interval": [
+            0.0021855204233548276,
+            0.004398071482586765
+          ],
+          "has_skill": false
+        },
+        "D": {
+          "caught": 0,
+          "of": 9997,
+          "rate": 0.0,
+          "interval": [
+            0.0,
+            0.00038411356655239983
+          ],
+          "has_skill": false
+        }
+      },
+      "same_victims_unchanged": {
+        "caught": 602,
+        "of": 9997,
+        "rate": 0.06021806541962589,
+        "interval": [
+          0.055721562020729865,
+          0.0650524212333159
+        ],
+        "has_skill": false
+      },
+      "a_by_country": {
+        "abroad": {
+          "caught": 4315,
+          "of": 4346,
+          "rate": 0.9928670041417396,
+          "interval": [
+            0.9898932650946681,
+            0.9949702156772888
+          ],
+          "has_skill": true
+        },
+        "home": {
+          "caught": 2172,
+          "of": 5651,
+          "rate": 0.38435675101751904,
+          "interval": [
+            0.3717565135117438,
+            0.3971141065571405
+          ],
+          "has_skill": true
+        }
+      },
+      "abc_by_earlier_logins": {
+        "1-2": {
+          "caught": 3800,
+          "of": 9285,
+          "rate": 0.40926225094238017,
+          "interval": [
+            0.3993004994728735,
+            0.4192990527469646
+          ],
+          "has_skill": true
+        },
+        "3-9": {
+          "caught": 3990,
+          "of": 12636,
+          "rate": 0.3157644824311491,
+          "interval": [
+            0.3077169847864087,
+            0.3239239645762517
+          ],
+          "has_skill": true
+        },
+        "at least 10": {
+          "caught": 2288,
+          "of": 8070,
+          "rate": 0.2835192069392813,
+          "interval": [
+            0.2737905807301013,
+            0.2934538322554213
+          ],
+          "has_skill": true
+        }
+      },
+      "average_abc": {
+        "rate": 0.3360341435764062,
+        "interval": [
+          0.3312327031442766,
+          0.3408689273448701
+        ]
+      },
+      "difference_from_rules_abc": {
+        "rate": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "freeman": {
+      "cutoff": 2.4586089728911675,
+      "train": {
+        "challenged": 246701,
+        "overall": 0.03974695454494191,
+        "returning": 0.05930306797781925
+      },
+      "validation": {
+        "challenged": 92941,
+        "overall": 0.045419848074344266,
+        "returning": 0.057235741716487216
+      },
+      "next_lower": {
+        "train": {
+          "cutoff": 2.4582920690908443,
+          "challenged": 327384,
+          "overall": 0.05274610547481065,
+          "returning": 0.07869800125192188
+        },
+        "validation": {
+          "cutoff": 2.4583676725975634,
+          "challenged": 92942,
+          "overall": 0.04542033676984006,
+          "returning": 0.05723635754525726
+        }
+      },
+      "random_would_catch": 0.057235741716487216,
+      "detection": {
+        "A": {
+          "caught": 7157,
+          "of": 9997,
+          "rate": 0.7159147744323296,
+          "interval": [
+            0.7069928224761887,
+            0.7246708548003136
+          ],
+          "has_skill": true
+        },
+        "B": {
+          "caught": 4838,
+          "of": 9997,
+          "rate": 0.4839451835550665,
+          "interval": [
+            0.47415699380492293,
+            0.49374570705082005
+          ],
+          "has_skill": true
+        },
+        "C": {
+          "caught": 0,
+          "of": 9997,
+          "rate": 0.0,
+          "interval": [
+            0.0,
+            0.00038411356655239983
+          ],
+          "has_skill": false
+        },
+        "D": {
+          "caught": 3,
+          "of": 9997,
+          "rate": 0.00030009002700810244,
+          "interval": [
+            0.00010206281900946154,
+            0.0008820002642580215
+          ],
+          "has_skill": false
+        }
+      },
+      "same_victims_unchanged": {
+        "caught": 581,
+        "of": 9997,
+        "rate": 0.05811743523056917,
+        "interval": [
+          0.053698583707851695,
+          0.06287575292918848
+        ],
+        "has_skill": false
+      },
+      "a_by_country": {
+        "abroad": {
+          "caught": 3973,
+          "of": 4346,
+          "rate": 0.9141739530602854,
+          "interval": [
+            0.9054760899990456,
+            0.9221402803975569
+          ],
+          "has_skill": true
+        },
+        "home": {
+          "caught": 3184,
+          "of": 5651,
+          "rate": 0.5634400990975049,
+          "interval": [
+            0.5504703499108531,
+            0.5763236557590857
+          ],
+          "has_skill": true
+        }
+      },
+      "abc_by_earlier_logins": {
+        "1-2": {
+          "caught": 3101,
+          "of": 9285,
+          "rate": 0.33397953688745285,
+          "interval": [
+            0.32445679218565243,
+            0.34363959920530346
+          ],
+          "has_skill": true
+        },
+        "3-9": {
+          "caught": 5132,
+          "of": 12636,
+          "rate": 0.4061411839189617,
+          "interval": [
+            0.3976080130308982,
+            0.4147314053299761
+          ],
+          "has_skill": true
+        },
+        "at least 10": {
+          "caught": 3762,
+          "of": 8070,
+          "rate": 0.4661710037174721,
+          "interval": [
+            0.45530576453613386,
+            0.4770684339441454
+          ],
+          "has_skill": true
+        }
+      },
+      "average_abc": {
+        "rate": 0.39995331932913203,
+        "interval": [
+          0.3954186255876763,
+          0.40452135640692205
+        ]
+      },
+      "difference_from_rules_abc": {
+        "rate": 0.06391917575272582,
+        "interval": [
+          0.058850988629922274,
+          0.0685872428395185
+        ]
+      }
+    },
+    "forest": {
+      "cutoff": 0.5383360606907238,
+      "train": {
+        "challenged": 310339,
+        "overall": 0.04999991944306155,
+        "returning": 0.07460064942245248
+      },
+      "validation": {
+        "challenged": 191428,
+        "overall": 0.09355000136834739,
+        "returning": 0.11788686979162817
+      },
+      "next_lower": {
+        "train": {
+          "cutoff": 0.53833579303458,
+          "challenged": 310340,
+          "overall": 0.05000008055693845,
+          "returning": 0.07460088980683673
+        },
+        "validation": {
+          "cutoff": 0.5383351157188692,
+          "challenged": 191429,
+          "overall": 0.09355049006384318,
+          "returning": 0.11788748562039822
+        }
+      },
+      "random_would_catch": 0.11788686979162817,
+      "detection": {
+        "A": {
+          "caught": 6949,
+          "of": 9997,
+          "rate": 0.6951085325597679,
+          "interval": [
+            0.6860107384728813,
+            0.7040564389780418
+          ],
+          "has_skill": true
+        },
+        "B": {
+          "caught": 4643,
+          "of": 9997,
+          "rate": 0.4644393317995399,
+          "interval": [
+            0.45467838919222425,
+            0.4742275930770385
+          ],
+          "has_skill": true
+        },
+        "C": {
+          "caught": 642,
+          "of": 9997,
+          "rate": 0.06421926577973391,
+          "interval": [
+            0.05957922517418921,
+            0.06919408496939096
+          ],
+          "has_skill": false
+        },
+        "D": {
+          "caught": 291,
+          "of": 9997,
+          "rate": 0.029108732619785936,
+          "interval": [
+            0.025989864615707816,
+            0.032589352072207645
+          ],
+          "has_skill": false
+        }
+      },
+      "same_victims_unchanged": {
+        "caught": 1186,
+        "of": 9997,
+        "rate": 0.11863559067720317,
+        "interval": [
+          0.11244292741839125,
+          0.12512122842285736
+        ],
+        "has_skill": false
+      },
+      "a_by_country": {
+        "abroad": {
+          "caught": 4346,
+          "of": 4346,
+          "rate": 1.0,
+          "interval": [
+            0.9991168738176762,
+            1.0
+          ],
+          "has_skill": true
+        },
+        "home": {
+          "caught": 2603,
+          "of": 5651,
+          "rate": 0.4606264377986197,
+          "interval": [
+            0.44766172226464906,
+            0.47364464799598877
+          ],
+          "has_skill": true
+        }
+      },
+      "abc_by_earlier_logins": {
+        "1-2": {
+          "caught": 3877,
+          "of": 9285,
+          "rate": 0.41755519655358103,
+          "interval": [
+            0.40756037221452257,
+            0.42761821202795347
+          ],
+          "has_skill": true
+        },
+        "3-9": {
+          "caught": 4836,
+          "of": 12636,
+          "rate": 0.38271604938271603,
+          "interval": [
+            0.3742782111014091,
+            0.3912251767660578
+          ],
+          "has_skill": true
+        },
+        "at least 10": {
+          "caught": 3521,
+          "of": 8070,
+          "rate": 0.4363073110285006,
+          "interval": [
+            0.4255201096309362,
+            0.44715512120739165
+          ],
+          "has_skill": true
+        }
+      },
+      "average_abc": {
+        "rate": 0.4079223767130139,
+        "interval": [
+          0.40202060618185453,
+          0.41385749058050747
+        ]
+      },
+      "difference_from_rules_abc": {
+        "rate": 0.0718882331366077,
+        "interval": [
+          0.06591977593277981,
+          0.07758994364976157
+        ]
+      }
+    },
+    "xgboost": {
+      "cutoff": 0.5167931318283081,
+      "train": {
+        "challenged": 310249,
+        "overall": 0.04998541919414061,
+        "returning": 0.07457901482787035
+      },
+      "validation": {
+        "challenged": 114615,
+        "overall": 0.05601183425012608,
+        "returning": 0.07058321447838072
+      },
+      "next_lower": {
+        "train": {
+          "cutoff": 0.5167611241340637,
+          "challenged": 310551,
+          "overall": 0.050034075584964206,
+          "returning": 0.07465161091191258
+        },
+        "validation": {
+          "cutoff": 0.5167611241340637,
+          "challenged": 114722,
+          "overall": 0.05606412466817576,
+          "returning": 0.07064910815677522
+        }
+      },
+      "random_would_catch": 0.07058321447838072,
+      "detection": {
+        "A": {
+          "caught": 8959,
+          "of": 9997,
+          "rate": 0.8961688506551966,
+          "interval": [
+            0.8900362907915181,
+            0.9019970628585108
+          ],
+          "has_skill": true
+        },
+        "B": {
+          "caught": 8291,
+          "of": 9997,
+          "rate": 0.8293488046413924,
+          "interval": [
+            0.8218480615251654,
+            0.8365965330696382
+          ],
+          "has_skill": true
+        },
+        "C": {
+          "caught": 97,
+          "of": 9997,
+          "rate": 0.009702910873261979,
+          "interval": [
+            0.007960871537070919,
+            0.011821609736602502
+          ],
+          "has_skill": false
+        },
+        "D": {
+          "caught": 0,
+          "of": 9997,
+          "rate": 0.0,
+          "interval": [
+            0.0,
+            0.00038411356655239983
+          ],
+          "has_skill": false
+        }
+      },
+      "same_victims_unchanged": {
+        "caught": 745,
+        "of": 9997,
+        "rate": 0.0745223567070121,
+        "interval": [
+          0.06953617174756875,
+          0.07983540513656262
+        ],
+        "has_skill": false
+      },
+      "a_by_country": {
+        "abroad": {
+          "caught": 4305,
+          "of": 4346,
+          "rate": 0.9905660377358491,
+          "interval": [
+            0.987227557174003,
+            0.9930380548735283
+          ],
+          "has_skill": true
+        },
+        "home": {
+          "caught": 4654,
+          "of": 5651,
+          "rate": 0.8235710493717926,
+          "interval": [
+            0.8134136840450691,
+            0.8332887967568363
+          ],
+          "has_skill": true
+        }
+      },
+      "abc_by_earlier_logins": {
+        "1-2": {
+          "caught": 4495,
+          "of": 9285,
+          "rate": 0.4841141626278945,
+          "interval": [
+            0.4739578216834032,
+            0.4942836429485567
+          ],
+          "has_skill": true
+        },
+        "3-9": {
+          "caught": 7731,
+          "of": 12636,
+          "rate": 0.6118233618233618,
+          "interval": [
+            0.6032934946556924,
+            0.620285259017229
+          ],
+          "has_skill": true
+        },
+        "at least 10": {
+          "caught": 5121,
+          "of": 8070,
+          "rate": 0.6345724907063197,
+          "interval": [
+            0.6240043999446251,
+            0.6450125247821766
+          ],
+          "has_skill": true
+        }
+      },
+      "average_abc": {
+        "rate": 0.5784068553899503,
+        "interval": [
+          0.5745723717115134,
+          0.5823080257410557
+        ]
+      },
+      "difference_from_rules_abc": {
+        "rate": 0.24237271181354408,
+        "interval": [
+          0.23620419459171083,
+          0.2483078256810377
+        ]
+      }
+    },
+    "freeman: comparison only": {
+      "cutoff": 2.4583187313008152,
+      "train": {
+        "challenged": 246701,
+        "overall": 0.03974695454494191,
+        "returning": 0.05930306797781925
+      },
+      "validation": {
+        "challenged": 92943,
+        "overall": 0.04542082546533585,
+        "returning": 0.0572369733740273
+      },
+      "next_lower": {
+        "train": {
+          "cutoff": 2.4582920690908443,
+          "challenged": 327384,
+          "overall": 0.05274610547481065,
+          "returning": 0.07869800125192188
+        },
+        "validation": {
+          "cutoff": 2.4582920690908443,
+          "challenged": 109565,
+          "overall": 0.053543921996379744,
+          "returning": 0.06747327918966788
+        }
+      },
+      "random_would_catch": 0.0572369733740273,
+      "detection": {
+        "A": {
+          "caught": 7157,
+          "of": 9997,
+          "rate": 0.7159147744323296,
+          "interval": [
+            0.7069928224761887,
+            0.7246708548003136
+          ],
+          "has_skill": true
+        },
+        "B": {
+          "caught": 4838,
+          "of": 9997,
+          "rate": 0.4839451835550665,
+          "interval": [
+            0.47415699380492293,
+            0.49374570705082005
+          ],
+          "has_skill": true
+        },
+        "C": {
+          "caught": 0,
+          "of": 9997,
+          "rate": 0.0,
+          "interval": [
+            0.0,
+            0.00038411356655239983
+          ],
+          "has_skill": false
+        },
+        "D": {
+          "caught": 3,
+          "of": 9997,
+          "rate": 0.00030009002700810244,
+          "interval": [
+            0.00010206281900946154,
+            0.0008820002642580215
+          ],
+          "has_skill": false
+        }
+      },
+      "same_victims_unchanged": {
+        "caught": 581,
+        "of": 9997,
+        "rate": 0.05811743523056917,
+        "interval": [
+          0.053698583707851695,
+          0.06287575292918848
+        ],
+        "has_skill": false
+      },
+      "a_by_country": {
+        "abroad": {
+          "caught": 3973,
+          "of": 4346,
+          "rate": 0.9141739530602854,
+          "interval": [
+            0.9054760899990456,
+            0.9221402803975569
+          ],
+          "has_skill": true
+        },
+        "home": {
+          "caught": 3184,
+          "of": 5651,
+          "rate": 0.5634400990975049,
+          "interval": [
+            0.5504703499108531,
+            0.5763236557590857
+          ],
+          "has_skill": true
+        }
+      },
+      "abc_by_earlier_logins": {
+        "1-2": {
+          "caught": 3101,
+          "of": 9285,
+          "rate": 0.33397953688745285,
+          "interval": [
+            0.32445679218565243,
+            0.34363959920530346
+          ],
+          "has_skill": true
+        },
+        "3-9": {
+          "caught": 5132,
+          "of": 12636,
+          "rate": 0.4061411839189617,
+          "interval": [
+            0.3976080130308982,
+            0.4147314053299761
+          ],
+          "has_skill": true
+        },
+        "at least 10": {
+          "caught": 3762,
+          "of": 8070,
+          "rate": 0.4661710037174721,
+          "interval": [
+            0.45530576453613386,
+            0.4770684339441454
+          ],
+          "has_skill": true
+        }
+      },
+      "average_abc": {
+        "rate": 0.39995331932913203,
+        "interval": [
+          0.3954186255876763,
+          0.40452135640692205
+        ]
+      },
+      "difference_from_rules_abc": {
+        "rate": 0.06391917575272582,
+        "interval": [
+          0.058850988629922274,
+          0.0685872428395185
+        ]
+      }
+    },
+    "forest: comparison only": {
+      "cutoff": 0.5664947991680914,
+      "train": {
+        "challenged": 145030,
+        "overall": 0.023366345566710005,
+        "returning": 0.034862947247166105
+      },
+      "validation": {
+        "challenged": 99857,
+        "overall": 0.04879966612323727,
+        "returning": 0.06149481349009871
+      },
+      "next_lower": {
+        "train": {
+          "cutoff": 0.5664940897077803,
+          "challenged": 145032,
+          "overall": 0.023366667794463804,
+          "returning": 0.0348634280159346
+        },
+        "validation": {
+          "cutoff": 0.5664933036475934,
+          "challenged": 99858,
+          "overall": 0.048800154818733066,
+          "returning": 0.06149542931886875
+        }
+      },
+      "random_would_catch": 0.06149481349009871,
+      "detection": {
+        "A": {
+          "caught": 5709,
+          "of": 9997,
+          "rate": 0.5710713213964189,
+          "interval": [
+            0.5613440771804946,
+            0.580743966694861
+          ],
+          "has_skill": true
+        },
+        "B": {
+          "caught": 2505,
+          "of": 9997,
+          "rate": 0.25057517255176553,
+          "interval": [
+            0.2421774052924065,
+            0.2591645547312403
+          ],
+          "has_skill": true
+        },
+        "C": {
+          "caught": 248,
+          "of": 9997,
+          "rate": 0.024807442232669803,
+          "interval": [
+            0.021936152115576233,
+            0.028043788166089708
+          ],
+          "has_skill": false
+        },
+        "D": {
+          "caught": 132,
+          "of": 9997,
+          "rate": 0.013203961188356508,
+          "interval": [
+            0.011145992726490205,
+            0.015635899575525854
+          ],
+          "has_skill": false
+        }
+      },
+      "same_victims_unchanged": {
+        "caught": 627,
+        "of": 9997,
+        "rate": 0.06271881564469341,
+        "interval": [
+          0.05813195298091051,
+          0.06764160957909426
+        ],
+        "has_skill": false
+      },
+      "a_by_country": {
+        "abroad": {
+          "caught": 4334,
+          "of": 4346,
+          "rate": 0.9972388403129314,
+          "interval": [
+            0.995179669407843,
+            0.9984197619405225
+          ],
+          "has_skill": true
+        },
+        "home": {
+          "caught": 1375,
+          "of": 5651,
+          "rate": 0.24331976641302425,
+          "interval": [
+            0.23230914631208616,
+            0.25467912363422845
+          ],
+          "has_skill": true
+        }
+      },
+      "abc_by_earlier_logins": {
+        "1-2": {
+          "caught": 2876,
+          "of": 9285,
+          "rate": 0.30974690360796986,
+          "interval": [
+            0.30042206964796886,
+            0.3192290983002139
+          ],
+          "has_skill": true
+        },
+        "3-9": {
+          "caught": 3185,
+          "of": 12636,
+          "rate": 0.25205761316872427,
+          "interval": [
+            0.2445631952805315,
+            0.25970273871999044
+          ],
+          "has_skill": true
+        },
+        "at least 10": {
+          "caught": 2401,
+          "of": 8070,
+          "rate": 0.2975216852540273,
+          "interval": [
+            0.2876455230153683,
+            0.3075905221010279
+          ],
+          "has_skill": true
+        }
+      },
+      "average_abc": {
+        "rate": 0.28215131206028476,
+        "interval": [
+          0.27688306491947584,
+          0.28741955920109363
+        ]
+      },
+      "difference_from_rules_abc": {
+        "rate": -0.05388283151612144,
+        "interval": [
+          -0.059517855356606975,
+          -0.04861458437531263
+        ]
+      }
+    },
+    "xgboost: comparison only": {
+      "cutoff": 0.6661928296089172,
+      "train": {
+        "challenged": 263293,
+        "overall": 0.042420155990455614,
+        "returning": 0.0632915256812253
+      },
+      "validation": {
+        "challenged": 99843,
+        "overall": 0.048792824386296195,
+        "returning": 0.06148619188731812
+      },
+      "next_lower": {
+        "train": {
+          "cutoff": 0.6661810278892517,
+          "challenged": 263341,
+          "overall": 0.04242788945654678,
+          "returning": 0.0633030641316691
+        },
+        "validation": {
+          "cutoff": 0.6661810278892517,
+          "challenged": 99862,
+          "overall": 0.04880210960071623,
+          "returning": 0.06149789263394891
+        }
+      },
+      "random_would_catch": 0.06148619188731812,
+      "detection": {
+        "A": {
+          "caught": 8751,
+          "of": 9997,
+          "rate": 0.8753626087826348,
+          "interval": [
+            0.8687431896938961,
+            0.8816936641305538
+          ],
+          "has_skill": true
+        },
+        "B": {
+          "caught": 7987,
+          "of": 9997,
+          "rate": 0.7989396819045713,
+          "interval": [
+            0.7909689469246318,
+            0.8066807633097101
+          ],
+          "has_skill": true
+        },
+        "C": {
+          "caught": 82,
+          "of": 9997,
+          "rate": 0.008202460738221467,
+          "interval": [
+            0.006613582081363587,
+            0.010169151608734418
+          ],
+          "has_skill": false
+        },
+        "D": {
+          "caught": 0,
+          "of": 9997,
+          "rate": 0.0,
+          "interval": [
+            0.0,
+            0.00038411356655239983
+          ],
+          "has_skill": false
+        }
+      },
+      "same_victims_unchanged": {
+        "caught": 652,
+        "of": 9997,
+        "rate": 0.06521956586976092,
+        "interval": [
+          0.060544489929933575,
+          0.07022865193603021
+        ],
+        "has_skill": false
+      },
+      "a_by_country": {
+        "abroad": {
+          "caught": 4297,
+          "of": 4346,
+          "rate": 0.9887252646111366,
+          "interval": [
+            0.9851264775906077,
+            0.9914608394773831
+          ],
+          "has_skill": true
+        },
+        "home": {
+          "caught": 4454,
+          "of": 5651,
+          "rate": 0.78817908334808,
+          "interval": [
+            0.7773318820359945,
+            0.7986347518091808
+          ],
+          "has_skill": true
+        }
+      },
+      "abc_by_earlier_logins": {
+        "1-2": {
+          "caught": 4197,
+          "of": 9285,
+          "rate": 0.45201938610662357,
+          "interval": [
+            0.44191809229991,
+            0.46216036528339904
+          ],
+          "has_skill": true
+        },
+        "3-9": {
+          "caught": 7541,
+          "of": 12636,
+          "rate": 0.596786957898069,
+          "interval": [
+            0.5882057572562279,
+            0.6053093281945738
+          ],
+          "has_skill": true
+        },
+        "at least 10": {
+          "caught": 5082,
+          "of": 8070,
+          "rate": 0.6297397769516728,
+          "interval": [
+            0.6191451097611796,
+            0.6402109861770905
+          ],
+          "has_skill": true
+        }
+      },
+      "average_abc": {
+        "rate": 0.5608349171418091,
+        "interval": [
+          0.5567336867726984,
+          0.5650361775199226
+        ]
+      },
+      "difference_from_rules_abc": {
+        "rate": 0.2248007735654029,
+        "interval": [
+          0.21836550965289586,
+          0.2312693808142443
+        ]
+      }
+    }
+  },
+  "all_settings": [
+    {
+      "name": "forest_0",
+      "kind": "forest",
+      "settings": {
+        "trees": 100,
+        "logins_per_tree": 256,
+        "input_share": 0.5
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.5710713213964189,
+        "B": 0.25057517255176553,
+        "C": 0.024807442232669803,
+        "D": 0.013203961188356508
+      },
+      "average_abc": 0.28215131206028476,
+      "unchanged_victims": 0.06271881564469341
+    },
+    {
+      "name": "forest_1",
+      "kind": "forest",
+      "settings": {
+        "trees": 100,
+        "logins_per_tree": 256,
+        "input_share": 1.0
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.5593678103431029,
+        "B": 0.2330699209762929,
+        "C": 0.02840852255676703,
+        "D": 0.011803541062318696
+      },
+      "average_abc": 0.27361541795872096,
+      "unchanged_victims": 0.06301890567170151
+    },
+    {
+      "name": "forest_2",
+      "kind": "forest",
+      "settings": {
+        "trees": 100,
+        "logins_per_tree": 2048,
+        "input_share": 0.5
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.5577673301990597,
+        "B": 0.2467740322096629,
+        "C": 0.03491047314194258,
+        "D": 0.016204861458437532
+      },
+      "average_abc": 0.27981727851688837,
+      "unchanged_victims": 0.06361908572571771
+    },
+    {
+      "name": "forest_3",
+      "kind": "forest",
+      "settings": {
+        "trees": 100,
+        "logins_per_tree": 2048,
+        "input_share": 1.0
+      },
+      "challenged": 99835,
+      "overall": 0.04878891482232987,
+      "returning": 0.061481265257157774,
+      "caught": {
+        "A": 0.5538661598479544,
+        "B": 0.23046914074222266,
+        "C": 0.03491047314194258,
+        "D": 0.01730519155746724
+      },
+      "average_abc": 0.2730819245773732,
+      "unchanged_victims": 0.0621186355906772
+    },
+    {
+      "name": "forest_4",
+      "kind": "forest",
+      "settings": {
+        "trees": 100,
+        "logins_per_tree": 16384,
+        "input_share": 0.5
+      },
+      "challenged": 99158,
+      "overall": 0.04845806797167912,
+      "returning": 0.061064349179839245,
+      "caught": {
+        "A": 0.47194158247474244,
+        "B": 0.2091627488246474,
+        "C": 0.041512453736120836,
+        "D": 0.022806842052615784
+      },
+      "average_abc": 0.24087226167850354,
+      "unchanged_victims": 0.06431929578873662
+    },
+    {
+      "name": "forest_5",
+      "kind": "forest",
+      "settings": {
+        "trees": 100,
+        "logins_per_tree": 16384,
+        "input_share": 1.0
+      },
+      "challenged": 99855,
+      "overall": 0.048798688732245694,
+      "returning": 0.06149358183255862,
+      "caught": {
+        "A": 0.5330599179753926,
+        "B": 0.23757127138141443,
+        "C": 0.034110233069920975,
+        "D": 0.024107232169650897
+      },
+      "average_abc": 0.2682471408089094,
+      "unchanged_victims": 0.06511953586075822
+    },
+    {
+      "name": "forest_6",
+      "kind": "forest",
+      "settings": {
+        "trees": 300,
+        "logins_per_tree": 256,
+        "input_share": 0.5
+      },
+      "challenged": 98761,
+      "overall": 0.04826405585984995,
+      "returning": 0.060819865158132515,
+      "caught": {
+        "A": 0.5678703611083324,
+        "B": 0.2458737621286386,
+        "C": 0.02860858257477243,
+        "D": 0.012503751125337602
+      },
+      "average_abc": 0.28078423527058116,
+      "unchanged_victims": 0.06381914574372312
+    },
+    {
+      "name": "forest_7",
+      "kind": "forest",
+      "settings": {
+        "trees": 300,
+        "logins_per_tree": 256,
+        "input_share": 1.0
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.5658697609282785,
+        "B": 0.24287286185855755,
+        "C": 0.024607382214664398,
+        "D": 0.00990297089126738
+      },
+      "average_abc": 0.2777833350005001,
+      "unchanged_victims": 0.06391917575272582
+    },
+    {
+      "name": "forest_8",
+      "kind": "forest",
+      "settings": {
+        "trees": 300,
+        "logins_per_tree": 2048,
+        "input_share": 0.5
+      },
+      "challenged": 99818,
+      "overall": 0.04878060699890141,
+      "returning": 0.06147079616806706,
+      "caught": {
+        "A": 0.5513654096228868,
+        "B": 0.23917175152545764,
+        "C": 0.032509752925877766,
+        "D": 0.01590477143142943
+      },
+      "average_abc": 0.27434897135807407,
+      "unchanged_victims": 0.06281884565369611
+    },
+    {
+      "name": "forest_9",
+      "kind": "forest",
+      "settings": {
+        "trees": 300,
+        "logins_per_tree": 2048,
+        "input_share": 1.0
+      },
+      "challenged": 98383,
+      "overall": 0.04807932896244082,
+      "returning": 0.06058708188305658,
+      "caught": {
+        "A": 0.5480644193257977,
+        "B": 0.21846553966189858,
+        "C": 0.02570771231369411,
+        "D": 0.016705011503451037
+      },
+      "average_abc": 0.26407922376713017,
+      "unchanged_victims": 0.06051815544663399
+    },
+    {
+      "name": "forest_10",
+      "kind": "forest",
+      "settings": {
+        "trees": 300,
+        "logins_per_tree": 16384,
+        "input_share": 0.5
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.4721416424927478,
+        "B": 0.21686505951785537,
+        "C": 0.039911973592077626,
+        "D": 0.019205761728518556
+      },
+      "average_abc": 0.2429728918675603,
+      "unchanged_victims": 0.06461938581574472
+    },
+    {
+      "name": "forest_11",
+      "kind": "forest",
+      "settings": {
+        "trees": 300,
+        "logins_per_tree": 16384,
+        "input_share": 1.0
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.5215564669400821,
+        "B": 0.2316695008502551,
+        "C": 0.03501050315094528,
+        "D": 0.02350705211563469
+      },
+      "average_abc": 0.2627454903137608,
+      "unchanged_victims": 0.06441932579773932
+    },
+    {
+      "name": "xgboost_0",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 3,
+        "trees": 200,
+        "attack_weight": 1
+      },
+      "challenged": 99831,
+      "overall": 0.0487869600403467,
+      "returning": 0.06147880194207761,
+      "caught": {
+        "A": 0.8770631189356807,
+        "B": 0.7993398019405822,
+        "C": 0.0028008402520756227,
+        "D": 0.0
+      },
+      "average_abc": 0.5597345870427796,
+      "unchanged_victims": 0.06391917575272582
+    },
+    {
+      "name": "xgboost_1",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 3,
+        "trees": 200,
+        "attack_weight": "balanced"
+      },
+      "challenged": 99853,
+      "overall": 0.04879771134125411,
+      "returning": 0.061492350175018536,
+      "caught": {
+        "A": 0.8772631789536861,
+        "B": 0.7998399519855957,
+        "C": 0.002600780234070221,
+        "D": 0.0
+      },
+      "average_abc": 0.5599013037244507,
+      "unchanged_victims": 0.06421926577973391
+    },
+    {
+      "name": "xgboost_2",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 3,
+        "trees": 600,
+        "attack_weight": 1
+      },
+      "challenged": 99810,
+      "overall": 0.04877669743493508,
+      "returning": 0.061465869537906725,
+      "caught": {
+        "A": 0.8726617985395618,
+        "B": 0.7978393518055417,
+        "C": 0.008202460738221467,
+        "D": 0.0
+      },
+      "average_abc": 0.5595678703611083,
+      "unchanged_victims": 0.06521956586976092
+    },
+    {
+      "name": "xgboost_3",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 3,
+        "trees": 600,
+        "attack_weight": "balanced"
+      },
+      "challenged": 99856,
+      "overall": 0.04879917742774149,
+      "returning": 0.061494197661328666,
+      "caught": {
+        "A": 0.8719615884765429,
+        "B": 0.7993398019405822,
+        "C": 0.008302490747224167,
+        "D": 0.0
+      },
+      "average_abc": 0.5598679603881164,
+      "unchanged_victims": 0.06531959587876363
+    },
+    {
+      "name": "xgboost_4",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 5,
+        "trees": 200,
+        "attack_weight": 1
+      },
+      "challenged": 99843,
+      "overall": 0.048792824386296195,
+      "returning": 0.06148619188731812,
+      "caught": {
+        "A": 0.8753626087826348,
+        "B": 0.7989396819045713,
+        "C": 0.008202460738221467,
+        "D": 0.0
+      },
+      "average_abc": 0.5608349171418092,
+      "unchanged_victims": 0.06521956586976092
+    },
+    {
+      "name": "xgboost_5",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 5,
+        "trees": 200,
+        "attack_weight": "balanced"
+      },
+      "challenged": 99818,
+      "overall": 0.04878060699890141,
+      "returning": 0.06147079616806706,
+      "caught": {
+        "A": 0.8730619185755727,
+        "B": 0.7978393518055417,
+        "C": 0.006401920576172852,
+        "D": 0.0
+      },
+      "average_abc": 0.5591010636524291,
+      "unchanged_victims": 0.06421926577973391
+    },
+    {
+      "name": "xgboost_6",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 5,
+        "trees": 600,
+        "attack_weight": 1
+      },
+      "challenged": 99848,
+      "overall": 0.04879526786377515,
+      "returning": 0.06148927103116832,
+      "caught": {
+        "A": 0.8644593378013404,
+        "B": 0.7871361408422527,
+        "C": 0.012303691107332199,
+        "D": 0.0
+      },
+      "average_abc": 0.5546330565836418,
+      "unchanged_victims": 0.0626187856356907
+    },
+    {
+      "name": "xgboost_7",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 5,
+        "trees": 600,
+        "attack_weight": "balanced"
+      },
+      "challenged": 99849,
+      "overall": 0.048795756559270945,
+      "returning": 0.06148988685993837,
+      "caught": {
+        "A": 0.8656596979093728,
+        "B": 0.7893368010403121,
+        "C": 0.01110333099929979,
+        "D": 0.0
+      },
+      "average_abc": 0.5553666099829949,
+      "unchanged_victims": 0.06291887566269881
+    },
+    {
+      "name": "xgboost_8",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 7,
+        "trees": 200,
+        "attack_weight": 1
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.8719615884765429,
+        "B": 0.7916374912473743,
+        "C": 0.009502850855256578,
+        "D": 0.0
+      },
+      "average_abc": 0.5577006435263913,
+      "unchanged_victims": 0.06471941582474743
+    },
+    {
+      "name": "xgboost_9",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 7,
+        "trees": 200,
+        "attack_weight": "balanced"
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.8688606581974593,
+        "B": 0.7932379713914174,
+        "C": 0.01000300090027008,
+        "D": 0.0
+      },
+      "average_abc": 0.5573672101630489,
+      "unchanged_victims": 0.06391917575272582
+    },
+    {
+      "name": "xgboost_10",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 7,
+        "trees": 600,
+        "attack_weight": 1
+      },
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.8523557067120135,
+        "B": 0.7671301390417126,
+        "C": 0.013203961188356508,
+        "D": 0.0
+      },
+      "average_abc": 0.5442299356473609,
+      "unchanged_victims": 0.06331899569870961
+    },
+    {
+      "name": "xgboost_11",
+      "kind": "xgboost",
+      "settings": {
+        "depth": 7,
+        "trees": 600,
+        "attack_weight": "balanced"
+      },
+      "challenged": 99839,
+      "overall": 0.04879086960431303,
+      "returning": 0.061483728572237946,
+      "caught": {
+        "A": 0.8495548664599379,
+        "B": 0.7669300790237071,
+        "C": 0.012303691107332199,
+        "D": 0.0
+      },
+      "average_abc": 0.5429295455303257,
+      "unchanged_victims": 0.06301890567170151
+    }
+  ],
+  "importance": {
+    "browser_share": 0.3316497563760785,
+    "new_ip": 0.30365363891564434,
+    "new_os": 0.2085992186461582,
+    "hours_since_last_success": 0.05187306004986635,
+    "asn_share": 0.027483299846070067,
+    "country_share": 0.026059102338691742,
+    "new_device_type": 0.020681194765472852,
+    "prior_successes": 0.020479275761721705,
+    "hour_share": 0.008154942576422576,
+    "fails_24h": 0.0007335398296069137,
+    "fails_1h": 0.0006329708942667242,
+    "no_history": 0.0
+  },
+  "recipe_checks": {
+    "as chosen": {
+      "challenged": 99843,
+      "overall": 0.048792824386296195,
+      "returning": 0.06148619188731812,
+      "caught": {
+        "A": 0.8753626087826348,
+        "B": 0.7989396819045713,
+        "C": 0.008202460738221467,
+        "D": 0.0
+      },
+      "average_abc": 0.5608349171418092,
+      "unchanged_victims": 0.06521956586976092,
+      "gain": {
+        "browser_share": 0.3316497563760785,
+        "new_ip": 0.30365363891564434,
+        "new_os": 0.2085992186461582,
+        "hours_since_last_success": 0.05187306004986635,
+        "asn_share": 0.027483299846070067,
+        "country_share": 0.026059102338691742,
+        "new_device_type": 0.020681194765472852,
+        "prior_successes": 0.020479275761721705,
+        "hour_share": 0.008154942576422576,
+        "fails_24h": 0.0007335398296069137,
+        "fails_1h": 0.0006329708942667242,
+        "no_history": 0.0
+      }
+    },
+    "trained on A only": {
+      "challenged": 99849,
+      "overall": 0.048795756559270945,
+      "returning": 0.06148988685993837,
+      "caught": {
+        "A": 0.8765629688906672,
+        "B": 0.7931379413824148,
+        "C": 0.0031009302790837253,
+        "D": 0.0
+      },
+      "average_abc": 0.5576006135173885,
+      "unchanged_victims": 0.06281884565369611,
+      "gain": {
+        "browser_share": 0.3278410818764027,
+        "new_ip": 0.16864047074946,
+        "country_share": 0.1603912182966245,
+        "new_os": 0.15527913560962991,
+        "asn_share": 0.09196849421270806,
+        "hours_since_last_success": 0.043391573283060224,
+        "prior_successes": 0.025936466187764604,
+        "new_device_type": 0.017370415490628476,
+        "hour_share": 0.007213634546672765,
+        "fails_24h": 0.0012860857069840765,
+        "fails_1h": 0.0006814240400646377,
+        "no_history": 0.0
+      }
+    },
+    "without new_ip": {
+      "challenged": 99857,
+      "overall": 0.04879966612323727,
+      "returning": 0.06149481349009871,
+      "caught": {
+        "A": 0.8155446633990197,
+        "B": 0.6983094928478544,
+        "C": 0.0009002700810243073,
+        "D": 0.00010003000900270081
+      },
+      "average_abc": 0.5049181421092994,
+      "unchanged_victims": 0.06461938581574472,
+      "gain": {
+        "browser_share": 0.40703364674431064,
+        "new_os": 0.2897379278365208,
+        "asn_share": 0.1402470326168776,
+        "new_device_type": 0.048948757506665296,
+        "hours_since_last_success": 0.04550366397366218,
+        "prior_successes": 0.028874130470605625,
+        "country_share": 0.02789431662966261,
+        "hour_share": 0.00933179971423519,
+        "fails_24h": 0.001374417550186069,
+        "fails_1h": 0.0010543069572739772,
+        "no_history": 0.0
+      }
+    },
+    "without device and software": {
+      "challenged": 99843,
+      "overall": 0.048792824386296195,
+      "returning": 0.06148619188731812,
+      "caught": {
+        "A": 0.6627988396518956,
+        "B": 0.4539361808542563,
+        "C": 0.4572371711513454,
+        "D": 0.0
+      },
+      "average_abc": 0.5246573972191658,
+      "unchanged_victims": 0.05851755526657997,
+      "gain": {
+        "new_ip": 0.6157995783147447,
+        "asn_share": 0.19561308225627866,
+        "hours_since_last_success": 0.10501609454255756,
+        "country_share": 0.047696775959929605,
+        "prior_successes": 0.02088447908907569,
+        "hour_share": 0.011741418260498012,
+        "fails_24h": 0.0020225875107155954,
+        "fails_1h": 0.0012259840662001307,
+        "no_history": 0.0
+      }
+    },
+    "trained on all normal logins": {
+      "challenged": 99851,
+      "overall": 0.04879673395026253,
+      "returning": 0.06149111851747845,
+      "caught": {
+        "A": 0.8766629988996699,
+        "B": 0.7992397719315795,
+        "C": 0.003601080324097229,
+        "D": 0.0
+      },
+      "average_abc": 0.5598346170517822,
+      "unchanged_victims": 0.06291887566269881,
+      "gain": {
+        "country_share": 0.20736602934776927,
+        "new_os": 0.19047751933389906,
+        "browser_share": 0.1600935843375155,
+        "new_ip": 0.14543154759293078,
+        "prior_successes": 0.11978808661431585,
+        "hours_since_last_success": 0.08500760858281421,
+        "hour_share": 0.03552832918159005,
+        "new_device_type": 0.031755536970730566,
+        "asn_share": 0.02291504314596098,
+        "fails_24h": 0.0010337000318261312,
+        "fails_1h": 0.0006030148606476294,
+        "no_history": 0.0
+      }
+    }
+  }
+}
