@@ -12,7 +12,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from redis import Redis
 from redis.exceptions import RedisError
 
-from knownlogin_api import auth, client, rules
+from knownlogin_api import auth, client, mfa, rules
 from knownlogin_api.context import Context, Ctx
 from knownlogin_api.settings import Settings
 
@@ -77,4 +77,5 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
         return {"status": "ok"}
 
     app.include_router(auth.router)
+    app.include_router(mfa.router)
     return app

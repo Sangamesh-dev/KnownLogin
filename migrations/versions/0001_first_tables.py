@@ -17,8 +17,7 @@ def upgrade() -> None:
             role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'analyst')),
             demo BOOLEAN NOT NULL DEFAULT false,
             expires_at TIMESTAMPTZ,
-            wrong_codes INTEGER NOT NULL DEFAULT 0,
-            wrong_codes_since TIMESTAMPTZ,
+            wrong_code_times TIMESTAMPTZ[] NOT NULL DEFAULT '{}', -- of the last 15 minutes
             locked_until TIMESTAMPTZ,
             -- Raising this ends every session and pending challenge of the user at once.
             session_version INTEGER NOT NULL DEFAULT 1,

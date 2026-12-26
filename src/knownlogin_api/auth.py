@@ -35,6 +35,10 @@ def clean_text(text: str) -> str:
 Text = Annotated[str, AfterValidator(clean_text)]
 
 
+def locked_error() -> HTTPException:
+    return HTTPException(403, "Too many wrong codes. New logins are locked for up to 15 minutes.")
+
+
 class LoginRequest(BaseModel):
     # Forbidding extra fields means a client cannot even try to send an IP, country or device.
     model_config = ConfigDict(extra="forbid")
@@ -122,13 +126,18 @@ def login(body: LoginRequest, request: Request, response: Response, ctx: Ctx) ->
             raise HTTPException(401, "Wrong name or password.")
         user, now = locked
         scored = score(con, ctx.rules, user_id, seen, now)
+        blocked = user.locked_until is not None and user.locked_until > now
         risky = scored.score >= ctx.rules.threshold and not scored.features["no_history"]
-        if risky or user.role == "analyst":
+        if blocked:
+            save_attempt(con, ctx, user_id, now, seen, "block", "blocked", scored)
+        elif risky or user.role == "analyst":
             attempt_id = save_attempt(con, ctx, user_id, now, seen, "challenge", "waiting_for_code",
                                       scored)
             return start_challenge(ctx, response, user, attempt_id)
-        save_attempt(con, ctx, user_id, now, seen, "allow", "succeeded", scored)
-        return start_session(ctx, response, user)
+        else:
+            save_attempt(con, ctx, user_id, now, seen, "allow", "succeeded", scored)
+            return start_session(ctx, response, user)
+    raise locked_error()
 
 
 @router.get("/me")
