@@ -50,8 +50,10 @@ class LoginRequest(BaseModel):
 
 
 def address(request: Request, ctx: Context) -> str | None:
+    # Every line of the header: a client can send its own line before the one the proxy adds.
     return client.client_ip(request.client.host if request.client else "",
-                            request.headers.get("X-Forwarded-For"), ctx.settings.trusted_proxies)
+                            ",".join(request.headers.getlist("X-Forwarded-For")),
+                            ctx.settings.trusted_proxies)
 
 
 def lock_user(con: psycopg.Connection, user_id: int) -> tuple[Any, datetime] | None:

@@ -127,14 +127,15 @@ def test_a_forwarded_address_is_ignored_without_a_proxy(ann, browser, db):
     assert attempts(db)[-1]["ip"] == ABROAD
 
 
-def test_a_forwarded_address_counts_from_a_trusted_proxy(settings, add_user, db):
+@pytest.mark.parametrize("lines", [[f"{HOME}, {ABROAD}"], [HOME, ABROAD]])   # some proxies add a line
+def test_a_forwarded_address_counts_from_a_trusted_proxy(settings, add_user, db, lines):
     proxied = dataclasses.replace(settings, trusted_proxies=(ip_network("10.0.0.0/8"),))
     app = main.create_app(proxied, FakeLookup())
     add_user()
     with TestClient(app):
         behind = Browser(app, "10.0.0.5")
-        behind.headers["X-Forwarded-For"] = f"{HOME}, {ABROAD}"
-        behind.login()
+        behind.post("/auth/login", json={"name": "ann", "password": PASSWORD},
+                    headers=[("X-Forwarded-For", line) for line in lines])
     assert attempts(db)[-1]["ip"] == ABROAD
 
 
