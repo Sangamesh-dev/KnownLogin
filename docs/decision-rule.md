@@ -69,3 +69,15 @@ These cutoffs are used only for this decision and are labelled "comparison only"
 | Otherwise | The rules stay |
 
 If ML beats the rules but not Freeman, and Freeman does not qualify either, the rules stay. The result is published either way. The live threshold comes from the train period only.
+
+---
+
+# Note: how XGBoost's normal logins are sampled
+
+Added on 26 December 2026, before any model was trained and before any test-period result. It changes how XGBoost is trained, not the conditions above.
+
+- **First choice:** one random login per user, across all train users with history, so that very active users would not be over-represented on the normal side.
+- **Problem:** a check before training showed that this made the difference between normal rows and simulated victims bigger. The largest gap in the number of earlier logins rose from 0.036 (all normal logins) to 0.306, where 0 means identical. In that sample 57% had only one earlier login, against 28% of victims. The simulator's victims are not an even sample of users: people with many logins are more likely to be drawn.
+- **Replacement:** the victims' exact method, including its size limit. Logins are put in a random order with a different fixed seed, each user keeps their first one, and the first 20,000 from each of the three user pools are used: 60,000 rows. The same gap is then 0.008, which is within chance.
+- **Walk-forward:** every month uses the same method on that month's earlier data.
+- **Not affected:** Isolation Forest trains on all train logins with history. Thresholds and challenge rates always use all real logins.
