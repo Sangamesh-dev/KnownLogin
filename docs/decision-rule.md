@@ -33,3 +33,39 @@ It is labelled **"comparison only"**. A live system cannot do this, because a li
 
 ## Skill compared with random challenges
 Challenging returning users at random would also catch some attacks: exactly the share of returning users it challenges. Every detection rate is shown next to that number. A method has skill on an attack type only if the lower end of its 95% interval is above it.
+
+---
+
+# Added in week 3
+
+Added on 26 December 2026, **after** the week 2 validation results were known, but **before** any ML model was trained and before any test-period result. The text above is unchanged. Where the two disagree, this section applies.
+
+## Freeman can also replace the rules
+The Freeman-style score, main version only, replaces the rules if it meets the same four conditions that ML must meet against the rules.
+
+## ML must beat the rules and Freeman
+ML goes live only if it meets all four conditions against the rules, **and** all of these against Freeman:
+
+1. **Average:** at least 2 points higher on the A to C average, with the 95% interval of the difference above 0.
+2. **No hidden loss:** not more than 2 points worse on any single type: A, B, C or D.
+3. **Real takeovers:** at least as many of the 16 successful real test takeovers caught.
+
+## Only one ML model can go live
+One of Isolation Forest and XGBoost is chosen on validation, before the test period is opened: the one with the higher A to C average at the rules' challenge rate. Only that one can go live. Both are reported.
+
+## Matching with tied scores
+The challenger's cutoff is the one with the highest challenge rate that is **not above** its opponent's actual rate on the test-period logins. If tied scores leave a gap of more than 0.1 points, the challenger is at a disadvantage, so a win still counts. This means condition 1 always holds. The gap is always reported.
+
+- **Against the rules:** Freeman and ML are matched to the rules' rate.
+- **ML against Freeman:** Freeman keeps the cutoff it had against the rules, and ML is matched to Freeman's actual rate.
+
+These cutoffs are used only for this decision and are labelled "comparison only".
+
+## What goes live
+| Result | Goes live |
+|---|---|
+| ML meets everything against the rules and against Freeman | ML |
+| Otherwise, Freeman meets all four conditions against the rules | Freeman |
+| Otherwise | The rules stay |
+
+If ML beats the rules but not Freeman, and Freeman does not qualify either, the rules stay. The result is published either way. The live threshold comes from the train period only.
