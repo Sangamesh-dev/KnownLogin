@@ -90,7 +90,8 @@ services:
       redis-test: {condition: service_healthy}
 
   # docker compose --profile web-test run --rm --build web-tests
-  # The demo's limit of 500 visitors an hour allows about 8 runs an hour.
+  # The demo's limit of 500 visitors an hour allows about 5 runs an hour. After that,
+  # remove api-web-test, db-test and redis-test once.
   api-web-test:
     <<: *api
     # Its own database (postgres) and Redis number (1), so the API tests can run at the same time.
@@ -113,6 +114,27 @@ services:
       db-test: {condition: service_healthy}
       redis-test: {condition: service_healthy}
 
+  # The same in normal mode, with invented places instead of the IP files. Test users only.
+  api-web-test-normal:
+    build: {context: ., target: test}
+    command: ["python", "tests_api/serve_normal.py"]
+    profiles: [web-test]
+    network_mode: service:api-web-test
+    environment:
+      <<: *api-env
+      PGHOST: db-test
+      PGDATABASE: web_normal
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis-test:6379/2
+      DEMO_MODE: "false"
+      PUBLIC_ORIGIN: http://localhost:8001
+      TRUSTED_PROXIES: 127.0.0.0/8,::1/128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 1s
+      retries: 60
+    depends_on:
+      api-web-test: {condition: service_healthy}
+
   web-tests:
     build: {context: ., target: web-test}
     profiles: [web-test]
@@ -120,6 +142,7 @@ services:
     network_mode: service:api-web-test
     depends_on:
       api-web-test: {condition: service_healthy}
+      api-web-test-normal: {condition: service_healthy}
 
 volumes:
   db:

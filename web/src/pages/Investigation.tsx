@@ -1,12 +1,12 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, explain, type Field, type Incident, type Verdict, type Visitor } from "../api";
+import { api, ApiError, explain, type Field, type Incident, type Reader, type Verdict } from "../api";
 import { DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
 import { WhatIf } from "../WhatIf";
 import { country, deviceType, ending, localHours, time, VERDICTS } from "../words";
 
 interface Props {
   id: number;
-  me: Visitor;
+  me: Reader;
   close: () => void;
   changed: () => void;
   expired: () => void;
@@ -31,7 +31,11 @@ export function Investigation({ id, me, close, changed, expired }: Props) {
       if (!(error instanceof ApiError)) throw error;
       if (error.status === 401) expired();
       else if (error.status === 404 || error.status === 422)
-        setProblem("There is no such login here. It may belong to another visitor, or it was deleted after an hour.");
+        setProblem(
+          me.demo
+            ? "There is no such login here. It may belong to another visitor, or it was deleted after an hour."
+            : "There is no such login.",
+        );
       else setProblem(explain(error));
     }
     // expired is new on every render of the page, and only ever does one thing.
@@ -56,7 +60,7 @@ export function Investigation({ id, me, close, changed, expired }: Props) {
         <h2 id="incident" ref={title} tabIndex={-1}>
           Incident {id}
         </h2>
-        <p className="demo-data">Demo data</p>
+        {me.demo && <p className="demo-data">Demo data</p>}
         <button type="button" onClick={close}>
           Close
         </button>
@@ -71,7 +75,7 @@ export function Investigation({ id, me, close, changed, expired }: Props) {
           {login.score !== null && (
             <section>
               <h3>What if the cutoff were different?</h3>
-              <WhatIf key={id} login={login} />
+              <WhatIf key={id} login={login} expired={expired} />
             </section>
           )}
           <Judge
@@ -100,11 +104,17 @@ function Decided({ login }: { login: Incident }) {
       <p>
         <b className="name">{login.user ?? "No such user"}</b>, <span className="mono">{time(login.at)}</span>. {ending(login)}
       </p>
+      {login.locked_until && (
+        <p>
+          <b>Locked until {time(login.locked_until)}.</b> You can unlock the account below.
+        </p>
+      )}
       {login.score === null ? (
         <p>This login has no score. Only logins with the right password get one.</p>
       ) : (
         <>
           <PointsBar reasons={login.reasons} score={login.score} limit={login.threshold} />
+          {login.role === "analyst" && <p>This is an analyst, and analysts always need a code.</p>}
           {login.no_history && <p>This was the first login ever, so there was nothing to compare it with. We cannot judge it.</p>}
           <h3>Rules that fired</h3>
           <Reasons reasons={login.reasons} score={login.score} codes />
@@ -145,7 +155,10 @@ function Compared({ login }: { login: Incident }) {
       {login.earlier_logins === 0 ? (
         <p>There are no earlier logins to compare with.</p>
       ) : (
-        <p>Compared with {login.earlier_logins} earlier logins that count as usual.</p>
+        <p>
+          Compared with {login.earlier_logins === 1 ? "1 earlier login that counts" : `${login.earlier_logins} earlier logins that count`}{" "}
+          as usual.
+        </p>
       )}
       <table className="compared">
         <thead>
@@ -191,7 +204,7 @@ function Compared({ login }: { login: Incident }) {
   );
 }
 
-function Timeline({ login, me }: { login: Incident; me: Visitor }) {
+function Timeline({ login, me }: { login: Incident; me: Reader }) {
   const tries = login.wrong_passwords_before;
   const events: [at: string, text: ReactNode][] = [];
   if (login.last_usual_login) events.push([login.last_usual_login, "Last usual login before this one"]);
@@ -220,7 +233,7 @@ function Timeline({ login, me }: { login: Incident; me: Visitor }) {
   ]);
   if (login.completed_at && login.decision === "challenge") events.push([login.completed_at, "Right code. Let in"]);
   for (const entry of login.log) {
-    const who = entry.analyst === `${me.user}-analyst` ? "you" : entry.analyst;
+    const who = entry.analyst === (me.demo ? `${me.user}-analyst` : me.user) ? "you" : entry.analyst;
     events.push([
       entry.at,
       entry.action === "unlock" ? `Account unlocked by ${who}` : `Marked as ${VERDICTS[entry.new_verdict!].toLowerCase()} by ${who}`,
@@ -246,46 +259,53 @@ function Timeline({ login, me }: { login: Incident; me: Visitor }) {
 
 const DEMO_NOTE = "Marked during the demo"; // so that one click is enough
 
-// Closing the panel must not throw away a half-written note. Kept in memory only.
-const drafts = new Map<number, string>();
+// Closing the panel must not throw away a half-written note. Kept in memory only, for each analyst.
+const drafts = new Map<string, string>();
 
 function Judge({ login, me, judged, expired }: {
   login: Incident;
-  me: Visitor;
+  me: Reader;
   judged: () => void;
   expired: () => void;
 }) {
-  const [note, setNote] = useState(drafts.get(login.id) ?? DEMO_NOTE);
+  const blank = me.demo ? DEMO_NOTE : "";
+  const draft = `${me.user} ${login.id}`;
+  const [note, setNote] = useState(drafts.get(draft) ?? blank);
   const [problem, setProblem] = useState<string>();
-  const [saved, setSaved] = useState<Verdict>();
+  const [saved, setSaved] = useState<Verdict | "unlock">();
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
 
   function write(text: string) {
-    drafts.set(login.id, text);
+    drafts.set(draft, text);
     setNote(text);
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const verdict = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value as Verdict;
+    const action = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value as Verdict | "unlock";
     if (busy) return;
     setSaved(undefined);
     if (!note.trim()) {
-      setProblem("Write a short note first. It is saved with the verdict.");
+      setProblem("Write a short note first. It is saved in the history.");
       field.current?.focus();
       return;
     }
     setBusy(true);
     try {
-      await api.judge(login.id, verdict, note, me.csrf_token);
+      if (action === "unlock") await api.unlock(login.user_id!, note, me.csrf_token);
+      else await api.judge(login.id, action, note, me.csrf_token);
       setProblem(undefined);
-      write(DEMO_NOTE);
-      setSaved(verdict);
+      write(blank);
+      setSaved(action);
+      if (action === "unlock") field.current?.focus(); // its button disappears
       judged();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) expired();
-      else setProblem(explain(error));
+      else if (error instanceof ApiError && error.status === 409) {
+        setProblem("This account is not locked any more.");
+        judged();
+      } else setProblem(explain(error));
     } finally {
       setBusy(false);
     }
@@ -296,7 +316,9 @@ function Judge({ login, me, judged, expired }: {
     <>
       <section>
         <h3>Your verdict</h3>
-        {login.read_only ? (
+        {login.user === null ? (
+          <p>This login belongs to no account, so there is nothing to judge.</p>
+        ) : login.read_only ? (
           <p>
             {login.sample ? "Sample data is read-only." : "This earlier login is read-only."} You can judge the logins you make
             under Try a login.
@@ -336,7 +358,7 @@ function Judge({ login, me, judged, expired }: {
           </ol>
         )}
       </section>
-      {!login.read_only && (
+      {!login.read_only && login.user !== null && (
         <div className="decide">
           {problem && (
             <p id="judge-problem" className="problem" role="alert">
@@ -345,6 +367,7 @@ function Judge({ login, me, judged, expired }: {
           )}
           <p role="status" className="saved">
             {saved === "takeover" && `Saved as takeover. ${login.user} is signed out everywhere, and this login no longer counts as usual.`}
+            {saved === "unlock" && `Unlocked. ${login.user} can log in again.`}
             {saved === "real_user" && "Saved as real user. This login counts as usual again if it was completed."}
           </p>
           <div className="buttons" role="group" aria-label="Your verdict">
@@ -354,6 +377,11 @@ function Judge({ login, me, judged, expired }: {
             <button type="submit" form="judge" value="real_user" aria-describedby="judge-help">
               Real user
             </button>
+            {login.locked_until && (
+              <button type="submit" form="judge" value="unlock">
+                Unlock account
+              </button>
+            )}
           </div>
         </div>
       )}

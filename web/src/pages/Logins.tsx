@@ -1,5 +1,5 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, explain, type LoginRow, type Visitor } from "../api";
+import { api, ApiError, explain, type LoginRow, type Reader } from "../api";
 import { DecisionLabel, Message, VerdictLabel } from "../parts";
 import { go, Link } from "../router";
 import { country, device, RULES, STATUS, time } from "../words";
@@ -11,13 +11,13 @@ const PAGE = 25;
 type Filters = Record<string, string>;
 
 interface Props {
-  me: Visitor;
+  me: Reader;
   open?: number;
   heading: RefObject<HTMLHeadingElement | null>;
-  restart: () => void;
+  expired: () => void;
 }
 
-export function Logins({ me, open, heading, restart }: Props) {
+export function Logins({ me, open, heading, expired }: Props) {
   const [filters, setFilters] = useState<Filters>({});
   const [pages, setPages] = useState<number[]>([]); // where each older page starts
   const [rows, setRows] = useState<LoginRow[]>();
@@ -26,14 +26,13 @@ export function Logins({ me, open, heading, restart }: Props) {
   const [fresh, setFresh] = useState<ReadonlySet<number>>(new Set());
   const [paused, setPaused] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const [expired, setExpired] = useState(false);
   const newest = useRef<ReadonlySet<number>>(undefined); // the first page, as the reader last saw it
   const asked = useRef(0);
 
   const fail = useCallback((error: unknown) => {
-    if (error instanceof ApiError && error.status === 401) setExpired(true);
+    if (error instanceof ApiError && error.status === 401) expired();
     else setProblem(explain(error));
-  }, []);
+  }, [expired]);
 
   const ask = useCallback(
     (before?: number) =>
@@ -69,7 +68,7 @@ export function Logins({ me, open, heading, restart }: Props) {
 
   // Look for news without moving anything: known rows are updated in place, new ones are only counted.
   useEffect(() => {
-    if (paused || expired) return;
+    if (paused) return;
     let gone = false;
     const timer = window.setInterval(async () => {
       if (document.hidden) return;
@@ -89,7 +88,7 @@ export function Logins({ me, open, heading, restart }: Props) {
       gone = true;
       window.clearInterval(timer);
     };
-  }, [paused, expired, ask, fail]);
+  }, [paused, ask, fail]);
 
   // When the panel closes, by Esc, the button or Back, return to the row it came from.
   const lastOpen = useRef(open);
@@ -113,25 +112,18 @@ export function Logins({ me, open, heading, restart }: Props) {
   };
   const filtered = Object.values(filters).some(Boolean);
 
-  if (expired) {
-    return (
-      <Message action={<button type="button" onClick={restart}>Start again</button>}>
-        Your temporary user and its logins were deleted after an hour. Start again with a new one.
-      </Message>
-    );
-  }
   return (
     <>
       <div className="list">
         <div className="bar-row">
           <p>
-            Your own logins and some sample data. {paused ? "Paused." : `Checked every ${EVERY_SECONDS} seconds.`}
+            {me.demo ? "Your own logins and some sample data." : "The logins of all users."} {paused ? "Paused." : `Checked every ${EVERY_SECONDS} seconds.`}
           </p>
           <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>
             Pause
           </button>
         </div>
-        <FilterForm filters={filters} change={(name, value) => filterBy({ ...filters, [name]: value })} startingLogins={me.earlier_logins} />
+        <FilterForm filters={filters} change={(name, value) => filterBy({ ...filters, [name]: value })} startingLogins={me.demo?.earlier_logins} />
         {problem && <Message action={<button type="button" onClick={fromTop(load)}>Try again</button>}>{problem}</Message>}
         <div className="news" role="status">
           {waiting > 0 && (
@@ -155,7 +147,7 @@ export function Logins({ me, open, heading, restart }: Props) {
                 Clear filters
               </button>
             ) : (
-              <Link href="/">Try a login</Link>
+              me.demo && <Link href="/">Try a login</Link>
             )}
           </p>
         )}
@@ -226,7 +218,7 @@ export function Logins({ me, open, heading, restart }: Props) {
           </nav>
         )}
       </div>
-      {open !== undefined && <Investigation id={open} me={me} close={() => go("/logins")} changed={load} expired={() => setExpired(true)} />}
+      {open !== undefined && <Investigation id={open} me={me} close={() => go("/logins")} changed={load} expired={expired} />}
     </>
   );
 }
@@ -241,7 +233,7 @@ const CHOICES: [name: string, label: string, options: [string, string][]][] = [
 function FilterForm({ filters, change, startingLogins }: {
   filters: Filters;
   change: (name: string, value: string) => void;
-  startingLogins: number;
+  startingLogins?: number; // only a demo user has invented ones
 }) {
   const select = ([name, label, options]: (typeof CHOICES)[number]) => (
     <label key={name}>
@@ -296,14 +288,16 @@ function FilterForm({ filters, change, startingLogins }: {
             />
             Only first-ever logins
           </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={Boolean(filters.starting)}
-              onChange={(event) => change("starting", event.target.checked ? "true" : "")}
-            />
-            Show the {startingLogins} earlier logins
-          </label>
+          {startingLogins && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={Boolean(filters.starting)}
+                onChange={(event) => change("starting", event.target.checked ? "true" : "")}
+              />
+              Show the {startingLogins} earlier logins
+            </label>
+          )}
         </div>
       </details>
     </form>

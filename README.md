@@ -14,7 +14,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Demo   # once: rando
 docker compose up -d --build --wait
 ```
 
-Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. **Model results** shows what we measured, with real and simulated results kept apart. The login page for normal mode is not built yet.
+Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. **Model results** shows what we measured, with real and simulated results kept apart.
 
 Or try the five scenarios in the terminal (up to a minute, because a code from the authenticator works only once):
 
@@ -40,7 +40,7 @@ docker compose --profile test run --rm --build tests
 
 Five of those compare with the dataset and are skipped without it. If you have run weeks 1 to 3, add `-v ./data/processed:/app/data/processed:ro` before the final `tests`. To measure the speed, add `python scripts/measure_speed.py` after it.
 
-Tests of the web app in Chromium (laptop and phone size) and Firefox, with keyboard, accessibility and script-tag checks:
+Tests of the web app in demo and normal mode, in Chromium (laptop and phone size) and Firefox, with keyboard, accessibility and script-tag checks:
 
 ```powershell
 docker compose --profile web-test run --rm --build web-tests
@@ -78,6 +78,8 @@ Demo mode invents the place and device. Normal mode uses the real connection, an
 ```powershell
 docker compose run --rm api python -m knownlogin_api.users NAME --analyst
 ```
+
+They log in on the same page. Analysts see all logins, and can unlock an account that five wrong codes have locked. A login lasts 30 minutes.
 
 Behind your own proxy, use HTTPS, set `PUBLIC_ORIGIN` to the address people type, and `TRUSTED_PROXIES` to the proxy's network. On a laptop, Docker hides the real address, so country and network are unknown and never count as new.
 

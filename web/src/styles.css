@@ -152,6 +152,15 @@ main:focus-visible {
   font-weight: 500;
 }
 
+.who {
+  display: flex;
+  order: 1;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+}
+
 .side nav {
   display: flex;
   order: 2;
@@ -482,6 +491,31 @@ dt {
 .big {
   font-size: 1.25rem;
   letter-spacing: 0.08em;
+}
+
+.log-in,
+.log-in form {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+}
+
+.log-in {
+  max-width: 440px;
+}
+
+.log-in form {
+  width: 100%;
+}
+
+.log-in form:not(.code-step) label {
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.log-in form:not(.code-step) .main {
+  margin-top: 8px;
 }
 
 /* The points, with the line where we ask for a code */
@@ -1092,6 +1126,13 @@ html:has(.investigation) {
 
   .demo-data {
     align-self: start;
+    margin: auto 8px 0;
+  }
+
+  .who {
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
     margin: auto 8px 0;
   }
 

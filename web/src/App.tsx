@@ -1,39 +1,62 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { api, explain, type Visitor } from "./api";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Account, api, ApiError, explain, type Reader, type Visitor } from "./api";
+import { LogIn } from "./pages/LogIn";
 import { Logins } from "./pages/Logins";
 import { Results } from "./pages/Results";
 import { TryLogin, type Attempt } from "./pages/TryLogin";
 import { Message } from "./parts";
-import { Link, useAddress } from "./router";
+import { go, Link, useAddress } from "./router";
 
-const PAGES = [
-  ["/", "Try a login"],
+const ANALYST_PAGES: [path: string, title: string][] = [
   ["/logins", "Live logins"],
   ["/results", "Model results"],
-] as const;
+];
 
 export function App() {
   const address = useAddress();
   const incident = /^\/logins\/([1-9]\d*)$/.exec(address)?.[1];
   const page = incident ? "/logins" : address;
-  const title = PAGES.find(([path]) => path === page)?.[1] ?? "Page not found";
 
-  const [demo, setDemo] = useState<boolean>();
-  const [me, setMe] = useState<Visitor>();
+  const [demo, setDemo] = useState<boolean>(); // unknown until the server says it
+  const [ready, setReady] = useState(false);
+  const [me, setMe] = useState<Visitor>(); // demo mode
+  const [account, setAccount] = useState<Account>(); // normal mode, while someone is signed in
+  const [ended, setEnded] = useState(false); // the hour of a demo user or the 30 minutes of a session
   const [problem, setProblem] = useState<string>();
   const [attempt, setAttempt] = useState<Attempt>({ scenario: "new_country_known_device", step: "choose" });
+
+  const pages = useMemo((): [string, string][] => {
+    if (demo !== false) return [["/", "Try a login"], ...ANALYST_PAGES];
+    return account ? [["/", "Your account"], ...(account.role === "analyst" ? ANALYST_PAGES : [])] : [];
+  }, [demo, account]);
+  const logInFirst = demo === false && !account;
+  const title = logInFirst ? "Log in" : (pages.find(([path]) => path === page)?.[1] ?? "Page not found");
+
+  const reader = useMemo((): Reader | undefined => {
+    if (demo && me) return { user: me.user, csrf_token: me.csrf_token, demo: me };
+    return account && { user: account.name, csrf_token: account.csrf_token };
+  }, [demo, me, account]);
 
   const heading = useRef<HTMLHeadingElement>(null);
   const start = useCallback(async (fresh: boolean) => {
     setProblem(undefined);
-    setDemo(undefined); // nothing of the old user may be used while the new one is made
+    setEnded(false);
+    setAccount(undefined);
+    setReady(false); // nothing of the old user may be used while the new one is made
     try {
       const mode = await api.mode();
+      setDemo(mode.demo);
       if (mode.demo) {
         setMe((!fresh && (await api.sameVisitor())) || (await api.newVisitor()));
         setAttempt({ scenario: "new_country_known_device", step: "choose" });
+      } else {
+        const found = await api.account().catch((error: unknown) => {
+          if (error instanceof ApiError && error.status === 401) return undefined; // nobody is signed in
+          throw error;
+        });
+        setAccount(found);
       }
-      setDemo(mode.demo);
+      setReady(true);
     } catch (error) {
       setProblem(explain(error));
     }
@@ -55,31 +78,66 @@ export function App() {
     void start(fresh);
   }
 
+  const end = useCallback(() => setEnded(true), []);
+
+  async function signedIn() {
+    heading.current?.focus();
+    await start(false);
+  }
+
+  async function logOut() {
+    try {
+      await api.logOut(account!.csrf_token);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) return setProblem(explain(error));
+    }
+    go("/");
+    startAgain(false);
+  }
+
   let content: ReactNode;
   if (problem) {
     content = (
       <Message action={<button type="button" onClick={() => startAgain(false)}>Try again</button>}>{problem}</Message>
     );
-  } else if (demo === undefined) {
+  } else if (!ready) {
     content = <p role="status">Loading</p>;
-  } else if (!demo || !me) {
-    content = <p>The login page for normal mode is not built yet.</p>;
-  } else if (page === "/") {
-    content = <TryLogin me={me} attempt={attempt} setAttempt={setAttempt} restart={() => startAgain(true)} />;
-  } else if (page === "/logins") {
+  } else if (ended) {
     content = (
-      <Logins
-        key={me.user}
-        me={me}
-        open={incident ? Number(incident) : undefined}
-        heading={heading}
-        restart={() => startAgain(true)}
-      />
+      <Message action={<button type="button" onClick={() => startAgain(Boolean(demo))}>{demo ? "Start again" : "Log in again"}</button>}>
+        {demo
+          ? "Your temporary user and its logins were deleted after an hour. Start again with a new one."
+          : "You are signed out. A login lasts 30 minutes, and marking a login as a takeover ends it early."}
+      </Message>
     );
-  } else if (page === "/results") {
-    content = <Results />;
+  } else if (logInFirst) {
+    content = <LogIn done={signedIn} />;
+  } else if (demo && me && page === "/") {
+    content = <TryLogin me={me} attempt={attempt} setAttempt={setAttempt} restart={() => startAgain(true)} />;
+  } else if (account && page === "/") {
+    content = (
+      <section className="panel log-in">
+        <p>
+          You are signed in as <b className="name">{account.name}</b>.
+        </p>
+        <p>
+          {account.role === "analyst"
+            ? "You are an analyst. You can investigate logins and judge them under Live logins."
+            : "We compare each login with how you usually log in. If too much is new, we ask for a code."}
+        </p>
+      </section>
+    );
+  } else if (reader && pages.some(([path]) => path === page)) {
+    content =
+      page === "/logins" ? (
+        <Logins key={reader.user} me={reader} open={incident ? Number(incident) : undefined} heading={heading} expired={end} />
+      ) : (
+        <Results expired={end} />
+      );
   } else {
-    content = <p>There is no page at this address.</p>;
+    content = (
+      <p>{ANALYST_PAGES.some(([path]) => path === page) ? "Only analysts can see this page." : "There is no page at this address."}</p>
+    );
   }
 
   return (
@@ -89,14 +147,24 @@ export function App() {
       </a>
       <header className="side">
         <p className="brand">KnownLogin</p>
-        <nav aria-label="Pages">
-          {PAGES.map(([path, name]) => (
-            <Link key={path} href={path} aria-current={path === page ? "page" : undefined}>
-              {name}
-            </Link>
-          ))}
-        </nav>
+        {pages.length > 1 && (
+          <nav aria-label="Pages">
+            {pages.map(([path, name]) => (
+              <Link key={path} href={path} aria-current={path === page ? "page" : undefined}>
+                {name}
+              </Link>
+            ))}
+          </nav>
+        )}
         {demo && <p className="demo-data">Demo data</p>}
+        {account && !ended && (
+          <div className="who">
+            <span className="name">{account.name}</span>
+            <button type="button" onClick={logOut}>
+              Log out
+            </button>
+          </div>
+        )}
       </header>
       <div className="page">
         <main id="main" tabIndex={-1}>

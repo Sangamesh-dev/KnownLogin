@@ -65,7 +65,7 @@ function Shares({ title, digits, row }: { title: ReactNode; digits: number; row:
   );
 }
 
-export function Results() {
+export function Results({ expired }: { expired: () => void }) {
   const [saved, setSaved] = useState<Week3>();
   const [problem, setProblem] = useState<string>();
   const load = useCallback(async () => {
@@ -73,10 +73,10 @@ export function Results() {
     try {
       setSaved(await api.week3());
     } catch (error) {
-      const refused = error instanceof ApiError && error.status === 403;
-      setProblem(refused ? "Only analysts can see the model results." : explain(error));
+      if (error instanceof ApiError && error.status === 401) expired();
+      else setProblem(explain(error));
     }
-  }, []);
+  }, [expired]);
   useEffect(() => void load(), [load]);
 
   if (problem) return <Message action={<button type="button" onClick={load}>Try again</button>}>{problem}</Message>;
@@ -160,7 +160,7 @@ export function Results() {
 
       <section className="panel">
         <h2>What if the cutoff were different?</h2>
-        <WhatIf />
+        <WhatIf expired={expired} />
         <p>
           These numbers are from an earlier period than the results above, so they differ a little. We never tried other
           cutoffs on the test period.

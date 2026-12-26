@@ -10,7 +10,7 @@ export const test = base.extend<{ rules: void }>({
     await use({ "X-Forwarded-For": `10.${part()}.${part()}.${part()}` }); // request limits are per address
   },
   rules: [
-    async ({ page }, use) => {
+    async ({ page, baseURL }, use) => {
       const wrong: string[] = [];
       let secret: string | undefined;
       page.on("pageerror", (error) => wrong.push(`crash: ${error}`));
@@ -21,7 +21,7 @@ export const test = base.extend<{ rules: void }>({
       });
       page.on("request", (request) => {
         const url = new URL(request.url());
-        if (url.origin !== "http://localhost:8000") wrong.push(`outside request: ${url.origin}`);
+        if (url.origin !== baseURL) wrong.push(`outside request: ${url.origin}`);
         const login = request.url().endsWith("/auth/login") && request.postDataJSON();
         if (login) secret = login.password;
       });

@@ -78,11 +78,11 @@ test("another cutoff can be tried on a login, and it changes nothing", async ({ 
   await page.goto("/");
   await logIn(page, /^New country/);
   await openIncident(page);
-  const sent: string[] = [];
-  page.on("request", (request) => sent.push(`${request.method()} ${request.url()}`));
   const slider = page.getByRole("slider", { name: "Ask for a code at 45 points" });
   const answer = page.locator(".what-if").getByRole("status");
   await shows(page, 45);
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(`${request.method()} ${request.url()}`));
   await expect(answer).toHaveText("At 45, this login with 65 points would be: Code needed");
   await slider.focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");

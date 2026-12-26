@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { api, explain, type Cutoffs, type Incident } from "./api";
+import { api, ApiError, explain, type Cutoffs, type Incident } from "./api";
 import { DecisionLabel, Message } from "./parts";
 import { percent } from "./words";
 
@@ -7,7 +7,7 @@ import { percent } from "./words";
 const small = (share: number) => (share > 0 && share < 0.00005 ? "under 0.01%" : percent(share, 2));
 
 /** Try another cutoff. It only reads saved numbers and changes nothing on the server. */
-export function WhatIf({ login }: { login?: Incident }) {
+export function WhatIf({ login, expired }: { login?: Incident; expired: () => void }) {
   const [saved, setSaved] = useState<Cutoffs>();
   const [problem, setProblem] = useState<string>();
   const [chosen, setChosen] = useState<number>(); // a position in saved.cutoffs
@@ -17,9 +17,10 @@ export function WhatIf({ login }: { login?: Incident }) {
     try {
       setSaved(await api.cutoffs());
     } catch (error) {
-      setProblem(explain(error));
+      if (error instanceof ApiError && error.status === 401) expired();
+      else setProblem(explain(error));
     }
-  }, []);
+  }, [expired]);
   useEffect(() => void load(), [load]);
 
   if (problem) return <Message action={<button type="button" onClick={load}>Try again</button>}>{problem}</Message>;
@@ -48,11 +49,13 @@ export function WhatIf({ login }: { login?: Incident }) {
       <p role="status">
         {!login ? (
           `At ${now.cutoff}, we would ask for a code at ${small(now.overall)} of all logins.`
+        ) : login.role === "analyst" ? (
+          "This is an analyst, who always needs a code. The cutoff changes nothing here."
         ) : login.no_history ? (
           "This was the first login ever, so it would be allowed at every cutoff."
         ) : (
           <>
-            At {now.cutoff}, this login with {login.score} points would be:{" "}
+            {login.decision === "block" ? "Without the lock, at" : "At"} {now.cutoff}, this login with {login.score} points would be:{" "}
             <DecisionLabel decision={asked ? "challenge" : "allow"} />
           </>
         )}

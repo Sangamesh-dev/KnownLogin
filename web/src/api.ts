@@ -21,6 +21,19 @@ export interface Visitor {
   threshold: number;
 }
 
+/** Who is reading the analyst pages. */
+export interface Reader {
+  user: string;
+  csrf_token: string;
+  demo?: Visitor; // only in demo mode
+}
+
+export interface Account {
+  name: string;
+  role: "user" | "analyst";
+  csrf_token: string;
+}
+
 export interface LoginRow {
   id: number;
   at: string;
@@ -49,6 +62,9 @@ export interface Reason {
 export type Field = "country" | "device" | "os" | "browser" | "asn" | "ip" | "part_of_day_utc";
 
 export interface Incident extends Omit<LoginRow, "reasons"> {
+  user_id: number | null;
+  role: "user" | "analyst" | null;
+  locked_until: string | null;
   reasons: Reason[];
   threshold: number;
   features: Record<string, number | null> | null;
@@ -129,7 +145,7 @@ async function call<T>(path: string, body?: unknown, csrf?: string): Promise<T> 
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (reply.ok) return (await reply.json()) as T;
+    if (reply.ok) return (reply.status === 204 ? undefined : await reply.json()) as T;
   } catch {
     throw new ApiError(0, 0);
   }
@@ -142,6 +158,12 @@ export const api = {
   newVisitor: () => call<Visitor>("/demo/visitor", {}),
   login: (me: Visitor, scenario: ScenarioName) =>
     call<LoginReply>("/auth/login", { name: me.user, password: me.password, scenario }),
+  passwordLogin: (name: string, password: string) =>
+    call<Omit<LoginReply, "login_id">>("/auth/login", { name, password }),
+  account: () => call<Account>("/auth/me"),
+  logOut: (csrf: string) => call<void>("/auth/logout", {}, csrf),
+  unlock: (user_id: number, note: string, csrf: string) =>
+    call<{ unlocked: string }>(`/analyst/users/${user_id}/unlock`, { note }, csrf),
   demoCode: () => call<{ code: string | null; next_code_in: number }>("/demo/codes"),
   enterCode: (challenge_id: string, code: string) =>
     call<{ status: "signed_in" }>("/auth/mfa", { challenge_id, code }),
@@ -157,6 +179,8 @@ export const api = {
 /** What to tell the person. Pages handle the answers that mean something special to them first. */
 export function explain(error: unknown): string {
   if (!(error instanceof ApiError)) throw error;
+  // For example, this page still holds the token of an earlier login in another tab.
+  if (error.status === 403) return "The server refused this. Reload the page, then try again.";
   if (error.status === 429) return `Too many tries. Wait ${error.waitSeconds || 60} seconds, then try again.`;
   if (error.status === 503) return "The server is full or not ready. Try again later.";
   if (error.status === 0 || error.status >= 502) return "The server is not answering. Check that it is running, then try again.";

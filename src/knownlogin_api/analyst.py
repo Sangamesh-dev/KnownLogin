@@ -120,7 +120,7 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
     with ctx.pool.connection() as con:
         cursor = con.cursor(row_factory=dict_row)
         login = cursor.execute(
-            f"""SELECT {COLUMNS}, a.features, a.rules_version, a.completed_at, a.trusted_at,
+            f"""SELECT {COLUMNS}, a.features, a.rules_version, a.completed_at, a.trusted_at, u.role,
                        CASE WHEN u.locked_until > now() THEN u.locked_until END AS locked_until,
                        {PART_OF_DAY.format("a.at")} AS part_of_day_utc
                 FROM {TABLE} WHERE a.id = %(id)s AND {visible(user)}""",
