@@ -27,3 +27,26 @@ Please cite:
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
+
+## Run week 1
+
+```powershell
+.\.venv\Scripts\python.exe -m knownlogin.audit            # check MD5, convert to Parquet, audit
+.\.venv\Scripts\python.exe -m knownlogin.audit --sample   # 1% of users, used by the tests
+.\.venv\Scripts\python.exe -m knownlogin.split            # recount and check the frozen cutoffs
+.\.venv\Scripts\python.exe -m knownlogin.features         # 12 features, train and validation only
+.\.venv\Scripts\python.exe -m knownlogin.rules            # threshold and challenge rates
+.\.venv\Scripts\python.exe -m pytest
+```
+
+The first step needs about 18 GB of free disk space for a short time. DuckDB is limited to 6 GB of memory.
+
+## Results so far
+
+Week 1 ended in **FIX**: the project continues, with limits on what it can claim. Detection has not been measured yet.
+
+- [Week 1 report](reports/week1.md)
+- [Threat model](docs/threat-model.md)
+- [Evaluation plan](docs/evaluation-plan.md)
+
+The approved cutoffs are frozen in `configs/split.json`, and a test fails if they change.
