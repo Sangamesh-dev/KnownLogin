@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "knownlogin"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["duckdb==2.0.1"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "colorama==0.4.6",
+    "iniconfig==2.3.1",
+    "packaging==26.4",
+    "pluggy==1.7.0",
+    "Pygments==2.21.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
