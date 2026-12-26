@@ -22,19 +22,22 @@ def event(row_id, ts=BASE, user=1, ok=True, ip="1.1.1.1", country="NO", asn=100,
     return dict(zip(COLUMNS, [row_id, user, ts, ok, ip, country, asn, device, os, browser]))
 
 
+def write_events(con, events, target):
+    con.execute("""CREATE OR REPLACE TABLE e (row_id BIGINT, user_id BIGINT, ts TIMESTAMP,
+                   success BOOLEAN, ip VARCHAR, country VARCHAR, asn BIGINT, device VARCHAR,
+                   os VARCHAR, browser VARCHAR)""")
+    con.executemany(f"INSERT INTO e VALUES ({', '.join('?' * len(COLUMNS))})",
+                    [list(e.values()) for e in events])
+    con.execute(f"COPY e TO '{target.as_posix()}' (FORMAT parquet)")
+
+
 def build(tmp_path, events, name="run"):
     """Run the fast version and return {row_id: {feature: value}}."""
     folder = tmp_path / name
     folder.mkdir()
-    source = folder / "events.parquet"
     with audit.connect(tmp_path / "spill") as con:
-        con.execute("""CREATE TABLE e (row_id BIGINT, user_id BIGINT, ts TIMESTAMP, success BOOLEAN,
-                       ip VARCHAR, country VARCHAR, asn BIGINT, device VARCHAR, os VARCHAR,
-                       browser VARCHAR)""")
-        con.executemany(f"INSERT INTO e VALUES ({', '.join('?' * len(COLUMNS))})",
-                        [list(e.values()) for e in events])
-        con.execute(f"COPY e TO '{source.as_posix()}' (FORMAT parquet)")
-        return fast_features(con, source, folder / "features")
+        write_events(con, events, folder / "events.parquet")
+        return fast_features(con, folder / "events.parquet", folder / "features")
 
 
 def fast_features(con, source, out):
