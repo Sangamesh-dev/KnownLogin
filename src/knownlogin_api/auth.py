@@ -1,6 +1,7 @@
 """Log in, log out, and the decision for each login."""
 
 import secrets
+from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -19,6 +20,8 @@ SESSION_SECONDS = 30 * 60
 CHALLENGE_SECONDS = 5 * 60
 
 router = APIRouter(prefix="/auth")
+# Only for normal mode. Demo mode has its own login route, which takes a scenario name.
+login_router = APIRouter(prefix="/auth")
 
 
 def clean_text(text: str) -> str:
@@ -61,19 +64,21 @@ def lock_user(con: psycopg.Connection, user_id: int) -> tuple[Any, datetime] | N
 
 
 def save_attempt(con: psycopg.Connection, ctx: Context, user_id: int | None, at: datetime,
-                 login: Login, decision: str, outcome: str, scored: Score | None = None) -> int:
+                 login: Login, decision: str, outcome: str, scored: Score | None = None,
+                 scenario: str | None = None) -> int:
     done = at if outcome == "succeeded" else None
     return con.execute(
         """INSERT INTO login_attempts (user_id, demo, at, ip, country, asn, device, os, browser,
                features, score, reasons, rules_version, no_history, decision, outcome,
-               completed_at, trusted_at, failed_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               completed_at, trusted_at, failed_at, scenario)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            RETURNING id""",
         [user_id, ctx.settings.demo_mode, at, login.ip, login.country, login.asn, login.device,
          login.os, login.browser, *((Jsonb(scored.features), scored.score, scored.reasons,
                                      ctx.rules.version, bool(scored.features["no_history"]))
                                     if scored else (None, None, [], None, None)),
-         decision, outcome, done, done, at if outcome == "wrong_password" else None]).fetchone()[0]
+         decision, outcome, done, done, at if outcome == "wrong_password" else None,
+         scenario]).fetchone()[0]
 
 
 def set_cookie(response: Response, name: str, value: str, seconds: int) -> None:
@@ -100,12 +105,20 @@ def start_challenge(ctx: Context, response: Response, user: Any, attempt_id: int
     return {"status": "code_needed", "challenge_id": challenge}
 
 
-@router.post("/login")
+@login_router.post("/login")
 def login(body: LoginRequest, request: Request, response: Response, ctx: Ctx) -> dict:
-    name, ip = body.name.strip().lower(), address(request, ctx)
+    ip = address(request, ctx)
+    seen = Login(ip, *ctx.lookup.find(ip), *client.device(request.headers.get("User-Agent")))
+    return sign_in(ctx, response, body, ip, seen)
+
+
+def sign_in(ctx: Context, response: Response, body: LoginRequest, ip: str | None, seen: Login,
+            scenario: str | None = None,
+            prepare: Callable[[psycopg.Connection, int, datetime], None] | None = None) -> dict:
+    """Check the password, score the login and decide. Demo mode adds a scenario to prepare."""
+    name = body.name.strip().lower()
     tokens.limit(ctx.redis, "login-address", str(ip), 20)
     tokens.limit(ctx.redis, "login-name", name, 10)
-    seen = Login(ip, *ctx.lookup.find(ip), *client.device(request.headers.get("User-Agent")))
 
     with ctx.pool.connection() as con:
         found = con.execute("""SELECT id, password_hash FROM users WHERE name = %s AND demo = %s
@@ -116,7 +129,7 @@ def login(body: LoginRequest, request: Request, response: Response, ctx: Ctx) ->
     if not passwords.matches(saved_hash, body.password):
         with ctx.pool.connection() as con:
             now = con.execute("SELECT clock_timestamp()").fetchone()[0]
-            save_attempt(con, ctx, user_id, now, seen, "reject", "wrong_password")
+            save_attempt(con, ctx, user_id, now, seen, "reject", "wrong_password", None, scenario)
         raise HTTPException(401, "Wrong name or password.")
 
     # Everything below is one transaction, and other logins of this user wait for it.
@@ -125,17 +138,19 @@ def login(body: LoginRequest, request: Request, response: Response, ctx: Ctx) ->
         if locked is None:   # deleted in the meantime
             raise HTTPException(401, "Wrong name or password.")
         user, now = locked
+        if prepare:
+            prepare(con, user_id, now)
         scored = score(con, ctx.rules, user_id, seen, now)
         blocked = user.locked_until is not None and user.locked_until > now
         risky = scored.score >= ctx.rules.threshold and not scored.features["no_history"]
         if blocked:
-            save_attempt(con, ctx, user_id, now, seen, "block", "blocked", scored)
+            save_attempt(con, ctx, user_id, now, seen, "block", "blocked", scored, scenario)
         elif risky or user.role == "analyst":
             attempt_id = save_attempt(con, ctx, user_id, now, seen, "challenge", "waiting_for_code",
-                                      scored)
+                                      scored, scenario)
             return start_challenge(ctx, response, user, attempt_id)
         else:
-            save_attempt(con, ctx, user_id, now, seen, "allow", "succeeded", scored)
+            save_attempt(con, ctx, user_id, now, seen, "allow", "succeeded", scored, scenario)
             return start_session(ctx, response, user)
     raise locked_error()
 

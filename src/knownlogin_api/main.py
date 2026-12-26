@@ -1,5 +1,6 @@
 """The API. Start it with docker compose up."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -12,7 +13,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from redis import Redis
 from redis.exceptions import RedisError
 
-from knownlogin_api import auth, client, mfa, rules
+from knownlogin_api import auth, client, demo, mfa, rules
 from knownlogin_api.context import Context, Ctx
 from knownlogin_api.settings import Settings
 
@@ -34,7 +35,9 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
               Redis.from_url(settings.redis_url, decode_responses=True, socket_timeout=2,
                              socket_connect_timeout=2) as redis):
             app.state.context = Context(settings, live, places, pool, redis, Fernet(settings.totp_key))
+            cleaner = asyncio.create_task(demo.keep_deleting_expired(app.state.context))
             yield
+            cleaner.cancel()
 
     show = settings.demo_mode
     app = FastAPI(title="KnownLogin", lifespan=lifespan, redoc_url=None,
@@ -76,6 +79,7 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
         ctx.redis.ping()
         return {"status": "ok"}
 
+    app.include_router(demo.router if settings.demo_mode else auth.login_router)
     app.include_router(auth.router)
     app.include_router(mfa.router)
     return app
