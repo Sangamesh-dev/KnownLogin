@@ -1,0 +1,13 @@
+*
+!requirements-*.txt
+!alembic.ini
+!pyproject.toml
+!configs
+!migrations
+!models/live
+!reports/week3_results.json
+!scripts
+!src
+!tests
+!tests_api
+**/__pycache__

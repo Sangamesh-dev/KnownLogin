@@ -1,0 +1,88 @@
+# Run scripts/setup.ps1 once first. It writes random secrets to .env.
+name: knownlogin
+
+x-api: &api
+  build: {context: ., target: api}
+  environment: &api-env
+    PGHOST: db
+    PGUSER: knownlogin
+    PGDATABASE: knownlogin
+    PGPASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.ps1 first}
+    REDIS_URL: redis://:${REDIS_PASSWORD:?run scripts/setup.ps1 first}@redis:6379/0
+    TOTP_KEY: ${TOTP_KEY:?run scripts/setup.ps1 first}
+    DEMO_MODE: ${DEMO_MODE:-false}
+    PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8000}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-db: &db
+  image: postgres:18.7-alpine
+  environment: &db-env
+    POSTGRES_USER: knownlogin
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.ps1 first}
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U knownlogin -d $$POSTGRES_DB"]
+    interval: 1s
+    retries: 60
+
+x-redis: &redis
+  image: redis:8.12.2-alpine
+  # Nothing is written to disk: a restart only ends sessions.
+  command: ["sh", "-c", "exec redis-server --save '' --requirepass \"$$REDIS_PASSWORD\""]
+  environment:
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?run scripts/setup.ps1 first}
+  healthcheck:
+    test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+    interval: 1s
+    retries: 60
+
+services:
+  db:
+    <<: *db
+    environment: {<<: *db-env, POSTGRES_DB: knownlogin}
+    volumes: ["db:/var/lib/postgresql"]
+
+  redis: *redis
+
+  migrate:
+    <<: *api
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *api
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./data/ip:/app/ip-data:ro"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+
+  # docker compose --profile test run --rm --build tests
+  db-test:
+    <<: *db
+    environment: {<<: *db-env, POSTGRES_DB: knownlogin_test}
+    profiles: [test]
+
+  redis-test:
+    <<: *redis
+    profiles: [test]
+
+  tests:
+    build: {context: ., target: test}
+    profiles: [test]
+    environment:
+      <<: *api-env
+      PGHOST: db-test
+      PGDATABASE: knownlogin_test
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis-test:6379/0
+      DEMO_MODE: "false"
+    depends_on:
+      db-test: {condition: service_healthy}
+      redis-test: {condition: service_healthy}
+
+volumes:
+  db:
