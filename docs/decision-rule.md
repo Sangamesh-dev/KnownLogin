@@ -1,5 +1,7 @@
 # Decision rule: may ML replace the rules?
 
+> **Note, added 27 December 2026.** "Real takeovers" below means takeovers that are **labelled** in a synthesized research dataset. "Week 1" to "week 5" are names of stages. Nothing else in this file was changed.
+
 Written in week 2, before any attack was simulated or scored. It will not be changed after results exist.
 
 In week 3, an ML model replaces the rules **only if all four conditions hold**. Otherwise the rules stay live, and we publish that result.

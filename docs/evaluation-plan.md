@@ -1,5 +1,7 @@
 # Evaluation plan
 
+> **Note, added 27 December 2026.** "Real takeover labels" below means takeovers that are **labelled** in a synthesized research dataset. "Week 1" to "week 5" are names of stages. Nothing else in this file was changed.
+
 Written in week 1, before any feature or rule result existed. **Neither evaluation has been run.** This file fixes how they will be run.
 
 ## Rules for both evaluations

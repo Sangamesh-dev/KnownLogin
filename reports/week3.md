@@ -1,5 +1,7 @@
 # Week 3: machine learning and the final test
 
+> **Note, added 27 December 2026.** "Real takeovers" below means takeovers that are **labelled** in a synthesized research dataset. "Week 1" to "week 5" are names of stages. Nothing else in this file was changed.
+
 **The rules stay live.** XGBoost caught far more *simulated* attacks, but only 4 of the 11 *real* test takeovers with history, against 9 for the rules. `docs/decision-rule.md` requires at least as many, so XGBoost fails, and so does Freeman. The data is artificial, and 11 cases are too few to prove which method is better in the real world.
 
 The test period (12 October to 30 November 2020) was opened once, with locked commit `4118a22`. The run did not crash or need a rerun, and nothing was changed afterwards.
