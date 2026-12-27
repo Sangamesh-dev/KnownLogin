@@ -52,7 +52,7 @@ This is our own review, with the [OWASP ASVS](https://owasp.org/www-project-appl
 - They could make real people wait, by using up the 10 deletions.
 - They could not delete analysts, newer logins, or a verdict before its time.
 - **They could read all data, write false logins, lock people out and unlock accounts.** The app needs these rights to work. It cannot add a real user or analyst, or change an existing password or role.
-- **They could write false entries in the analyst log, even in the name of a real analyst.** So they could also give false verdicts. The database refuses a verdict without its log entry, and nobody can change the entry later, but it cannot check who really clicked.
+- **They could write false entries in the analyst log, even in the name of a real analyst.** So they could also give false verdicts. The database refuses a verdict without its log entry, and the app cannot edit or delete the entry later, but it cannot check who really clicked.
 
 **Floods**
 

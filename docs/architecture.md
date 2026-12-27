@@ -62,7 +62,7 @@ From the lock of the user's row to the saved login, everything is one transactio
 |---|---|---|
 | `users` | an account | Password as an Argon2 hash. Authenticator secret encrypted with `TOTP_KEY`, which is not in the database. Raising `session_version` ends all sessions of a user. The database itself sets `has_logged_in` at the first completed login, and the app cannot change it |
 | `login_attempts` | one try to log in | Place, device, points, rules that fired, decision, outcome and verdict. `trusted_at` is set only while the login counts as history |
-| `analyst_log` | a verdict or an unlock | Who, when and why. Nobody can change it. Entries go after 365 days, and lose their link and note when the user is deleted |
+| `analyst_log` | a verdict or an unlock | Who, when and why. The app cannot edit or delete it. Entries go after 365 days, and lose their link and note when the user is deleted |
 | `limits` | the only row | How many days logins and log entries are kept, and how many accounts may be deleted in an hour. The app can only read it |
 | `account_deletions` | the only row | The times of the last deletions, without names. The app cannot read or change it |
 
@@ -71,7 +71,7 @@ The demo and normal mode use the same tables, with a `demo` column. Demo users a
 ## Security boundaries
 
 - **Browser and API.** Anything from a browser can be faked. In normal mode the country and network come from the connection. The device comes from the browser's own description, which a thief can copy. Changes need the right `Origin`, and most also a token against forged requests. Bodies above 10,000 bytes are refused.
-- **API and data.** The API uses the database user `knownlogin_app`. It has no right to delete rows, change tables, add real users or analysts, or change a finished login beyond the listed columns. It can only call three fixed functions, for expired demo data, old logins and a single account ([decision 6](decisions/006-delete-through-functions.md)). The database itself refuses to remove a verdict, to change one without a log entry, or to change the log.
+- **API and data.** The API uses the database user `knownlogin_app`. It has no right to delete rows, change tables, add real users or analysts, or change a finished login beyond the listed columns. It can only call three fixed functions, for expired demo data, old logins and a single account ([decision 6](decisions/006-delete-through-functions.md)). The database itself refuses to remove a verdict, to change one without a log entry, or to let the app edit or delete the log.
 - **Owner's password.** Only the migration step gets it.
 - **Users and analysts.** Only analysts see other people's logins. In the demo, visitors see their own and the sample data.
 - **Network.** Only the API has a port, and only on this computer (`127.0.0.1:8000`). The containers share one Docker network, so passwords keep them apart, not the network.

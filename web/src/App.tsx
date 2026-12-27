@@ -202,7 +202,7 @@ export function App() {
         <footer>
           <p>
             Built by Sangamesh Dandin. <a href="https://github.com/Sangamesh-dev">GitHub</a>{" "}
-            <a href="https://sangamesh-dev.github.io">Website</a> <Link href="/privacy">Privacy</Link>
+            <a href="https://sangamesh.is-a.dev/">Website</a> <Link href="/privacy">Privacy</Link>
           </p>
           <p>The research data is synthesized and the demo users are invented.</p>
         </footer>

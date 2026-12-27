@@ -64,7 +64,7 @@ XGBoost, a machine learning model, looked much better on simulated attacks. On t
 | Only those with login history | **9 of 11** | 4 of 11 |
 | Successful logins that were asked for a code | 4.21% | 4.98% |
 
-The [decision rule](docs/decision-rule.md) was written before any attack was simulated: a new method had to catch at least as many labelled takeovers as the rules. The final test was opened once, XGBoost did not pass, and the rules stayed.
+This condition of the [decision rule](docs/decision-rule.md) was written before any attack was simulated: an ML model had to catch at least as many labelled takeovers as the rules. Other conditions were added later, but before the final test. The final test was opened once, XGBoost did not pass, and the rules stayed.
 
 Please read these numbers with care:
 
@@ -117,7 +117,7 @@ Isolation Forest caught one labelled takeover more than the rules. But it asked 
 
 - Five example logins to try, as the real user or as a thief
 - An incident page with the rules that fired and what is usual for this person
-- Verdicts by an analyst, in a log that the app cannot change
+- Verdicts by an analyst, in a log that the app cannot edit or delete
 - An animated page that follows a login step by step
 - A "What if?" preview for another cutoff
 - Results with intervals, and labelled and simulated attacks kept apart
@@ -221,7 +221,7 @@ python -m venv .venv
 
 This is a demo by one person. Please do not use it to protect real accounts.
 
-- The app has no right to delete rows or to change the log of verdicts. It can only call fixed database functions, and their limits hold even if someone takes over the app.
+- The app cannot edit or delete the verdict log. It has no right to delete rows, only to call fixed database functions that remove old data or one account. Their limits hold even if someone takes over the app.
 - Passwords are stored as Argon2 hashes. Sessions are in cookies that scripts cannot read.
 - Logins are deleted after 90 days. People can download their data and delete their account.
 - The app was designed with GDPR principles in mind.

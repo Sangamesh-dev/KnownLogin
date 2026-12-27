@@ -29,7 +29,7 @@ const BOUNDARIES = [
   ],
   [
     "Between the API and the data",
-    "Someone who broke into the API could read the data and add logins. They could not empty the tables or remove a verdict. They could delete accounts one by one, but the database stops that after 10 in an hour, unless the owner chose another number.",
+    "Someone who broke into the API could read the data and add logins. They could not empty the tables, or edit or delete the verdict log. They could delete accounts one by one, but the database stops that after 10 in an hour, unless the owner chose another number.",
   ],
   [
     "Between users and analysts",

@@ -15,5 +15,3 @@ web/test-results/
 web/playwright-report/
 # Private notes and tools
 PROJECT_STATE.md
-CLAUDE.md
-.claude/

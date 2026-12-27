@@ -13,7 +13,7 @@ The first public version.
 - Demo mode with temporary visitors, five example logins and sample data.
 - Normal mode with real accounts and analysts.
 - A web app with Try a login, How it works, Live logins, incidents and Model results, in light and dark mode.
-- Analyst verdicts and unlocks, in a log that the app cannot change.
+- Analyst verdicts and unlocks, in a log that the app cannot edit or delete.
 - Privacy: old logins are deleted, and people can download their data, delete their account and sign out everywhere.
 
 ### The study

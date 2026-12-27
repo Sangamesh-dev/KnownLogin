@@ -25,7 +25,7 @@ A score of 45 or more asks for a code. Every scenario starts from the same inven
 - Each visitor gets a temporary user with 40 invented earlier logins. After an hour it is deleted, with its logins and verdicts.
 - Visitors see and judge only their own logins. The sample logins are the same for everyone and read-only.
 - Internet providers have invented names. One click is enough for a verdict, because the note is already filled in. In normal mode an analyst has to write one.
-- The database enforces the rest: nobody can change a verdict in the log of real accounts, and it stays for 365 days. A demo verdict goes after its hour.
+- The database enforces the rest: the app cannot edit or delete the verdict log of real accounts, and an entry stays for 365 days. A demo verdict goes after its hour.
 - The app has its own database user, `knownlogin_app`. It has no right to delete rows, change tables, add real users or analysts, or switch off that protection. It can only call three fixed database functions: one for expired demo data, one for old logins, and one that deletes a single account and stops after 10 in an hour. Only the migration step gets the owner's password.
 
 ## Normal mode

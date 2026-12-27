@@ -47,12 +47,12 @@ The app's database user has no right to delete. It can call three fixed function
 |---|---|
 | Delete all accounts | The database stops after 10 in an hour. They could still delete 10 every hour until someone notices |
 | Delete all logins | Only logins older than the limit go, and they cannot change the limit |
-| Change or delete a verdict in the log | Refused. Entries go only after 365 days. When an account is deleted, its entries lose the link to it and the note |
+| Edit or delete a verdict in the log | Refused. Entries go only after 365 days. When an account is deleted, its entries lose the link to it and the note |
 | Remove an analyst | Refused. Only the owner can, and the log keeps a random ID for them |
 | Read data | Not stopped. The app needs to read it |
 | Add an account for themselves | Refused for real users and analysts. The app can only add demo users. The owner creates the others with a command |
 | Change a verdict without a trace | Refused. The database wants the matching log entry in the same transaction |
-| Add logins or log entries that are false | Not stopped. The app needs to add rows, and the database cannot check which analyst really clicked. It cannot change an existing password, role or log entry |
+| Add logins or log entries that are false | Not stopped. The app needs to add rows, and the database cannot check which analyst really clicked. It cannot change an existing password or role, and cannot edit or delete a log entry |
 
 ## Out of scope
 - Session theft after login, such as stolen cookies
