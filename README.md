@@ -33,6 +33,10 @@ KnownLogin compares each login with how that person usually logs in, and asks fo
 </picture>
 </p>
 
+**Watch it in 28 seconds**
+
+https://github.com/user-attachments/assets/412fa352-205b-403d-95ec-452051b35e60
+
 ## How it scores a login
 
 The password is checked first. Then seven rules look for things that are new for this person, and each one that fires adds points.
