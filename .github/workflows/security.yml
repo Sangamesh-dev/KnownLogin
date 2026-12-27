@@ -1,15 +1,11 @@
+# tests.yml runs this on every push and pull request, so that the browser demo is published only after it.
+# No concurrency group here: it would have the same name as the one in tests.yml and stop that run.
 name: Security
 
 on:
-  push:
-  pull_request:
+  workflow_call:
 
 permissions: {}
-
-# A newer push stops the older run of the same branch.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
 
 env:
   # The same images as on a laptop. Dependabot does not update these two lines.

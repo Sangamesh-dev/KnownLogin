@@ -91,3 +91,46 @@ jobs:
           # COMMAND is a fixed text from the list above, and has to be split into words.
           # shellcheck disable=SC2086
           docker compose --profile "$PROFILE" run --rm --build $COMMAND
+
+  security:
+    name: Security
+    uses: ./.github/workflows/security.yml
+    permissions: # the most that its jobs may ask for
+      contents: read
+      security-events: write
+
+  # The browser demo at https://sangamesh.is-a.dev/KnownLogin/, only from main and only after everything above passed.
+  pages:
+    name: Build the browser demo
+    needs: [offline, lint, docker, security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The same stage of the Dockerfile that the browser tests checked.
+      - run: |
+          docker build --quiet --target pages --tag pages .
+          docker cp "$(docker create pages):/web/dist-pages" dist-pages
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist-pages
+
+  publish:
+    name: Publish the browser demo
+    needs: pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write # to publish
+      id-token: write # to prove to GitHub Pages that this run did it
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
