@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 584" role="img" aria-labelledby="t" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif">
+<title id="t">The browser talks only to the API. The API uses Redis and Postgres. Migrations prepare Postgres at each start. All but the browser run in Docker on one computer.</title>
+<style></style>
+<rect width="400" height="584" rx="10" fill="#f7f7f5"/>
+<g fill="#26272b">
+<rect x="8" y="130" width="384" height="434" rx="12" fill="none" stroke="#85878d" stroke-dasharray="6 5"/>
+<rect x="24" y="552" width="178" height="24" fill="#f7f7f5"/>
+<text x="34" y="569" font-size="13" >Docker, on one computer</text>
+<rect class="frame" x="24" y="20" width="352" height="84" rx="8" fill="#ffffff" stroke="#85878d"/><path d="M30 21h340" stroke="#1d6fd0" stroke-width="3"/><text x="38" y="49" font-size="15" font-weight="600">Browser</text><text x="38" y="70" font-size="13" fill="#5c5e66">React</text><text x="38" y="89" font-size="13" fill="#5c5e66">Shows the pages, decides nothing</text>
+<rect class="frame" x="24" y="154" width="352" height="84" rx="8" fill="#ffffff" stroke="#85878d"/><path d="M30 155h340" stroke="#64748b" stroke-width="3"/><text x="38" y="183" font-size="15" font-weight="600">API</text><text x="38" y="204" font-size="13" fill="#5c5e66">FastAPI</text><text x="38" y="223" font-size="13" fill="#5c5e66">Checks the password, adds up points, decides</text>
+<rect class="frame" x="24" y="284" width="168" height="122" rx="8" fill="#ffffff" stroke="#85878d"/><path d="M30 285h156" stroke="#0b8296" stroke-width="3"/><text x="38" y="313" font-size="15" font-weight="600">Redis</text><text x="38" y="334" font-size="13" fill="#5c5e66">Sessions, waiting</text><text x="38" y="353" font-size="13" fill="#5c5e66">codes and counts of</text><text x="38" y="372" font-size="13" fill="#5c5e66">tries, in memory</text>
+<rect class="frame" x="208" y="284" width="168" height="122" rx="8" fill="#ffffff" stroke="#85878d"/><path d="M214 285h156" stroke="#0b8296" stroke-width="3"/><text x="222" y="313" font-size="15" font-weight="600">Postgres</text><text x="222" y="334" font-size="13" fill="#5c5e66">Users, login attempts</text><text x="222" y="353" font-size="13" fill="#5c5e66">and the analyst log.</text><text x="222" y="372" font-size="13" fill="#5c5e66">Runs the seven rules</text>
+<rect class="frame" x="24" y="452" width="352" height="84" rx="8" fill="#ffffff" stroke="#85878d"/><path d="M30 453h340" stroke="#64748b" stroke-width="3"/><text x="38" y="481" font-size="15" font-weight="600">Migrations</text><text x="38" y="502" font-size="13" fill="#5c5e66">Create the tables and set the rights</text><text x="38" y="521" font-size="13" fill="#5c5e66">at each start, then stop</text>
+<path d="M200 104L200 154M195 148L200 154L205 148" fill="none" stroke="#26272b" stroke-width="1.6"/>
+<text x="210" y="122" font-size="12" fill="#5c5e66">HTTP</text>
+<path d="M108 238L108 284M103 278L108 284L113 278" fill="none" stroke="#26272b" stroke-width="1.6"/>
+<text x="118" y="264" font-size="12" fill="#5c5e66">password</text>
+<path d="M292 238L292 284M287 278L292 284L297 278" fill="none" stroke="#26272b" stroke-width="1.6"/>
+<text x="302" y="264" font-size="12" fill="#5c5e66">limited user</text>
+<path d="M292 452L292 406M287 412L292 406L297 412" fill="none" stroke="#26272b" stroke-width="1.6"/>
+<text x="302" y="433" font-size="12" fill="#5c5e66">table owner</text>
+</g>
+</svg>

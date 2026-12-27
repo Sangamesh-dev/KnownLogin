@@ -41,6 +41,6 @@ def test_pictures_and_logos_load_nothing_and_run_nothing():
 
 
 def test_the_animation_stands_still_for_reduced_motion():
-    for theme in ("light", "dark"):
-        text = (make_diagrams.FOLDER / f"new-country-{theme}.svg").read_text(encoding="utf-8")
+    for name in ("light", "dark", "phone-light", "phone-dark"):
+        text = (make_diagrams.FOLDER / f"new-country-{name}.svg").read_text(encoding="utf-8")
         assert "@media (prefers-reduced-motion:reduce){.a{animation:none}}" in text
