@@ -132,7 +132,8 @@ The live rules and scores equal the offline code exactly, and a test proves it o
 
 ## Data
 
-Login Data Set for Risk-Based Authentication, Zenodo record 6782156, CC BY 4.0.
+Login Data Set for Risk-Based Authentication, Zenodo record 6782156.
+**The dataset is not included in this repository.** It has its own licence, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Download `rba-dataset.zip` yourself and put it in `data/raw/`.
 Expected MD5: `cc1b1078b3929650e6c08678caffcc57`.
 
@@ -204,3 +205,7 @@ Week 3: **the rules stay live.** XGBoost caught more **simulated** attacks in th
 - [Decision rule for ML](docs/decision-rule.md)
 
 The approved cutoffs are frozen in `configs/split.json`, and a test fails if they change.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The research dataset is not part of it (see [Data](#data)), and neither is the Geist font.
