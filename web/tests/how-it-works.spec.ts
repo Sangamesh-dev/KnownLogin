@@ -17,6 +17,19 @@ const moving = (page: Page, part = "*") =>
     part,
   );
 
+/** From here only `pass` moves the time. Otherwise a slow computer adds its own time to every step. */
+async function freeze(page: Page) {
+  await page.locator(".say").waitFor(); // the jump would end requests that are still under way
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
+}
+
+/** The accessibility checker needs a running clock. */
+async function checked(page: Page) {
+  await page.clock.resume();
+  await accessible(page);
+  await freeze(page);
+}
+
 /** Each step starts its timer only after the page has drawn it, so the clock may not jump over that. */
 async function pass(page: Page, ms: number) {
   for (let gone = 0; gone < ms; gone += 100) {
@@ -74,6 +87,7 @@ for (const [example, scenario, steps] of [
 test("it starts paused on a clear first frame with a large Play button", async ({ page }) => {
   await page.clock.install();
   await page.goto("/how-it-works");
+  await freeze(page);
   await says(page, "Someone has the right password, but is it really them?");
   await pass(page, 10_000);
   await says(page, "Someone has the right password, but is it really them?");
@@ -82,12 +96,13 @@ test("it starts paused on a clear first frame with a large Play button", async (
   expect(play.height).toBeGreaterThanOrEqual(52);
   expect(play.width).toBeGreaterThanOrEqual(160);
   expect(play.y + play.height).toBeLessThan(page.viewportSize()!.height); // in view without scrolling
-  await accessible(page);
+  await checked(page);
 });
 
 test("New country plays the thief first, within 30 seconds, and then the real user", async ({ page }) => {
   await page.clock.install();
   await page.goto("/how-it-works");
+  await freeze(page);
   await expect(button(page, "It's a thief")).toBeHidden();
   await button(page, "Play").click();
   await says(page, "from Brazil");
@@ -103,7 +118,7 @@ test("New country plays the thief first, within 30 seconds, and then the real us
   await expect(box(page, "Let in")).toHaveAttribute("data-state", "future");
   await expect(box(page, "Ask for a code").locator(".number")).toHaveText("7, 8");
   await expect(button(page, "Replay")).toBeVisible();
-  await accessible(page);
+  await checked(page);
 
   await button(page, "It's really them").click();
   await says(page, "signed in");
@@ -114,12 +129,13 @@ test("New country plays the thief first, within 30 seconds, and then the real us
   await expect(box(page, "Let in")).toHaveAttribute("data-state", "done");
   await expect(box(page, "Analyst review")).toContainText("Real user");
   await expect(page.locator(".count")).toHaveText("65");
-  await accessible(page);
+  await checked(page);
 });
 
 test("Copied device gets in, and the diagram says that we missed it", async ({ page }) => {
   await page.clock.install();
   await open(page, "Copied device");
+  await freeze(page);
   await button(page, "Play").click();
   await pass(page, 30_000);
   await expect(box(page, "Let in")).toContainText("Missed takeover");
@@ -129,12 +145,13 @@ test("Copied device gets in, and the diagram says that we missed it", async ({ p
   await button(page, "Back").click();
   await button(page, "Back").click();
   await says(page, "we missed this one");
-  await accessible(page);
+  await checked(page);
 });
 
 test("five wrong codes lock the account, and the points do not", async ({ page }) => {
   await page.clock.install();
   await open(page, "Five wrong codes");
+  await freeze(page);
   await says(page, "A thief has the password and starts to guess the code.");
   await expect(page.locator(".count")).toHaveText("65"); // the login was already asked for a code
   await button(page, "Play").click();
@@ -145,7 +162,7 @@ test("five wrong codes lock the account, and the points do not", async ({ page }
   await expect(box(page, "Password check")).toContainText("Correct, but locked");
   await expect(box(page, "Browser")).toContainText("Thief");
   await expect(box(page, "Let in")).toHaveAttribute("data-state", "future");
-  await accessible(page);
+  await checked(page);
 });
 
 test("seven rule cards with their points, and what we miss", async ({ page }) => {
@@ -159,6 +176,7 @@ test("seven rule cards with their points, and what we miss", async ({ page }) =>
 test("the points add up rule by rule", async ({ page }) => {
   await page.clock.install();
   await open(page);
+  await freeze(page);
   for (let step = 0; step < 5; step++) await button(page, "Next step").click();
   const counts = [await page.locator(".count").textContent()];
   for (let rule = 0; rule < 3; rule++) {
@@ -171,6 +189,7 @@ test("the points add up rule by rule", async ({ page }) => {
 test("pause, back, replay, speed and another example", async ({ page }) => {
   await page.clock.install();
   await open(page);
+  await freeze(page);
   await button(page, "Play").click();
   await pass(page, 3_000);
   await says(page, "Step 2 of 9");
@@ -284,6 +303,7 @@ test("with reduced motion nothing moves and every step is there at once", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await open(page);
+  await freeze(page);
   for (let step = 1; step <= 9; step++) {
     await button(page, "Next step").click();
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -294,7 +314,7 @@ test("with reduced motion nothing moves and every step is there at once", async 
   await button(page, "Replay").click();
   await pass(page, 30_000);
   await says(page, "still didn't get in");
-  await accessible(page);
+  await checked(page);
 });
 
 for (const [example, steps] of [["New country", 9], ["Password guessing", 7], ["Five wrong codes", 5], ["How we chose the rules", 5]] as const) test(`boxes, text and lines fit at every width: ${example}`, async ({ page }) => {
@@ -448,10 +468,11 @@ for (const { address, start, arrows, boxes, says: sentences, result, ms } of PLA
   test(`${address}: Play goes through every step in order and ends on the result`, async ({ page }) => {
     await page.clock.install();
     await page.goto(address);
+    await freeze(page);
     await says(page, start);
     await pass(page, 2_000);
     expect(await moving(page)).toEqual([]); // it waits for Play
-    await accessible(page);
+    await checked(page);
     await button(page, "Play").click();
     for (const [at, sentence] of sentences.entries()) {
       await says(page, `Step ${at + 1} of ${sentences.length}`);
@@ -466,9 +487,10 @@ for (const { address, start, arrows, boxes, says: sentences, result, ms } of PLA
       await pass(page, ms);
     }
     await says(page, result);
+    await pass(page, 100); // the player stops itself right after the last step
     await expect(button(page, "Replay")).toBeVisible();
     await expect(active(page)).toHaveCount(0);
-    await accessible(page);
+    await checked(page);
     if (address.endsWith("rules")) await expect(heading(page, "What the test showed")).toBeInViewport();
     await button(page, "Replay").click();
     await says(page, "Step 1 of");
@@ -477,6 +499,7 @@ for (const { address, start, arrows, boxes, says: sentences, result, ms } of PLA
   test(`${address}: pause, steps, speed and the keyboard`, async ({ page }) => {
     await page.clock.install();
     await page.goto(address);
+    await freeze(page);
     await button(page, "Play").focus();
     await page.keyboard.press("Enter");
     await pass(page, ms + 300);
@@ -490,7 +513,7 @@ for (const { address, start, arrows, boxes, says: sentences, result, ms } of PLA
     await button(page, "Next step").click();
     await pass(page, 2 * ms); // one step only
     await says(page, "Step 3 of");
-    await accessible(page);
+    await checked(page);
     await button(page, "Back").click();
     await says(page, "Step 2 of");
     await button(page, "Slow").click();
