@@ -1,1 +1,1 @@
-"""KnownLogin: catch stolen logins without annoying real users."""
+"""KnownLogin: a stolen password shouldn't be enough. It asks for a code when a login looks unusual."""

@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-<p align="center">Catches stolen logins without annoying real users.</p>
+<p align="center"><b>A stolen password shouldn't be enough.</b><br>KnownLogin asks for a code when a login looks unusual.</p>
 
 When someone logs in with the right password, seven simple rules compare the login with how that user usually logs in. If too much is new, it asks for a code.
 
