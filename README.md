@@ -13,7 +13,7 @@ KnownLogin aims to catch stolen logins without annoying real users. When someone
 | ![Trying a cutoff of 70 on one login](docs/screenshots/what-if.png) | ![An account that an analyst can unlock](docs/screenshots/normal-unlock.png) |
 | **What if?** previews another cutoff and changes nothing. | **Normal mode** has a real login page, a code step and account locks. |
 
-The first page: [try a login](docs/screenshots/try-a-login.png). On a phone: [try a login](docs/screenshots/phone-try-a-login.png), [an incident](docs/screenshots/phone-investigation.png), [model results](docs/screenshots/phone-model-results.png). In normal mode: [login](docs/screenshots/normal-login.png), [code step](docs/screenshots/normal-code.png), [locked account](docs/screenshots/normal-locked.png).
+The first page: [try a login](docs/screenshots/try-a-login.png). On a phone: [try a login](docs/screenshots/phone-try-a-login.png), [an incident](docs/screenshots/phone-investigation.png), [model results](docs/screenshots/phone-model-results.png). In normal mode: [login](docs/screenshots/normal-login.png), [code step](docs/screenshots/normal-code.png), [locked account](docs/screenshots/normal-locked.png). In dark mode: [try a login](docs/screenshots/dark-try-a-login.png), [an incident](docs/screenshots/dark-live-logins.png), [model results](docs/screenshots/dark-model-results.png).
 
 The project was built in five weeks: is the dataset good enough (1), rules against a Freeman-style score (2), two ML models and one final test (3), a login API (4) and this web app (5).
 
@@ -82,7 +82,7 @@ In an incident and on Model results you can try another cutoff. It shows whether
 
 ### The web app
 
-React, TypeScript and Vite, served by the API from the same address. `web/package.json` lists every library. The browser may load files only from our own server and run no inline scripts. Passwords, codes and tokens are never stored or put in an address. The font is [Geist](https://github.com/vercel/geist-font), under the SIL Open Font License (`web/public/assets/geist-license.txt`).
+React, TypeScript and Vite, served by the API from the same address. `web/package.json` lists every library. The browser may load files only from our own server and run no inline scripts. Passwords, codes and tokens are never stored or put in an address. The browser stores only the choice of light or dark mode. The font is [Geist](https://github.com/vercel/geist-font), under the SIL Open Font License (`web/public/assets/geist-license.txt`).
 
 ### Normal mode
 

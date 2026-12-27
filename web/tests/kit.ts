@@ -29,7 +29,7 @@ export const test = base.extend<{ rules: void }>({
       page.on("framenavigated", (frame) => addresses.push(frame.url()));
       await use();
       const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]));
-      expect(kept).toBe('[{},{},""]');
+      expect(kept).toMatch(/^\[\{("theme":"(light|dark)")?\},\{\},""\]$/); // the colour theme and nothing else
       if (secret) expect(addresses.join() + page.url()).not.toContain(secret);
       expect(addresses.join()).not.toContain("?");
       expect(wrong).toEqual([]);
@@ -58,13 +58,17 @@ export async function openIncident(page: Page) {
   return Number(page.url().split("/").at(-1));
 }
 
-/** The automatic checks for WCAG 2.2 level A and AA, and no sideways scrolling. */
+/** The automatic checks for WCAG 2.2 level A and AA in both themes, and no sideways scrolling. */
 export async function accessible(page: Page) {
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
-  const found = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(found.violations.map((one) => [one.id, one.nodes.map((node) => node.target)])).toEqual([]);
+  const now = await page.evaluate(() => document.documentElement.dataset.theme!);
+  for (const theme of [now === "dark" ? "light" : "dark", now]) {
+    await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme);
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
+    const found = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(found.violations.map((one) => [theme, one.id, one.nodes.map((node) => node.target)])).toEqual([]);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
 

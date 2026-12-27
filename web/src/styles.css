@@ -1,3 +1,5 @@
+/* All colours are here, once for each theme. */
+
 :root {
   --page: #f7f7f5;
   --panel: #ffffff;
@@ -6,6 +8,8 @@
   --line: #e2e2dd;
   --edge: #85878d; /* around inputs and buttons, 3.6 to 1 on white */
   --violet: #5b3fd1; /* only selected items, links and focus */
+  --violet-fill: #5b3fd1; /* borders and fills, without text */
+  --slider: #5b3fd1;
   --violet-soft: #f0edfb;
   --good: #1c6237;
   --good-soft: #e6f2ea;
@@ -13,11 +17,64 @@
   --careful-soft: #fdf0d9;
   --bad: #9b2226;
   --bad-soft: #fbe9e8;
+  --main: #26272b; /* main buttons */
+  --main-hover: #43454c;
+  --main-active: #000000;
+  --on-main: #ffffff; /* text on main buttons and "New" labels */
   --sans: "Geist Variable", system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
   --side: 200px;
   --investigation: 560px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme="dark"] {
+  --page: #0b0f19;
+  --panel: #141b2d;
+  --ink: #f1f5f9;
+  --quiet: #a4b0c5;
+  --line: #2b3754;
+  --edge: #7584a3; /* 4.6 to 1 on a panel */
+  --violet: #9d8cff;
+  --violet-fill: #7862ff;
+  --slider: #9d8cff; /* with the darker violet, Chrome paints the rest of the slider white */
+  --violet-soft: #221f47;
+  --good: #7ddba3;
+  --good-soft: #12301f;
+  --careful: #f3bd6b;
+  --careful-soft: #38290f;
+  --bad: #ff9f9a;
+  --bad-soft: #3f1a20;
+  --main: #f1f5f9;
+  --main-hover: #d5dce7;
+  --main-active: #ffffff;
+  --on-main: #0b0f19;
+  color-scheme: dark; /* lists, checkboxes and scrollbars of the browser */
+  scrollbar-color: var(--edge) var(--panel);
+}
+
+/* The new theme spreads in a circle from its button. ThemeButton.tsx sets where that is. */
+
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: spread 400ms var(--ease);
+  mix-blend-mode: normal;
+}
+
+@keyframes spread {
+  from {
+    clip-path: circle(0 at var(--from-x) var(--from-y));
+  }
+  to {
+    clip-path: circle(142% at var(--from-x) var(--from-y)); /* reaches the furthest corner from anywhere */
+  }
+}
+
+.switching :is(a, button, label, tr) {
+  transition: none !important;
 }
 
 /* Page */
@@ -138,8 +195,57 @@ main:focus-visible {
   background: var(--panel);
 }
 
+.top {
+  display: contents;
+}
+
 .brand {
   font-weight: 600;
+}
+
+.theme {
+  order: 2;
+  flex: none;
+  width: 44px;
+  margin-right: -12px;
+  padding: 0;
+  border-color: transparent;
+}
+
+.theme:hover {
+  border-color: transparent;
+}
+
+.side:not(:has(.demo-data, .who)) .theme {
+  margin-left: auto;
+}
+
+.theme circle {
+  fill: currentColor;
+}
+
+.rays {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.theme svg * {
+  transform-origin: 12px 12px;
+  transition: transform 400ms var(--ease);
+}
+
+[data-theme="dark"] .rays {
+  transform: scale(0);
+}
+
+[data-theme="dark"] .disc {
+  transform: scale(2);
+}
+
+[data-theme="dark"] .bite {
+  transform: translate(-8px, 3px);
 }
 
 .demo-data {
@@ -268,21 +374,21 @@ button:active,
 }
 
 .main {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #ffffff;
+  border-color: var(--main);
+  background: var(--main);
+  color: var(--on-main);
 }
 
 .main:hover {
-  background: #43454c;
+  background: var(--main-hover);
 }
 
 .main:active {
-  background: #000000;
+  background: var(--main-active);
 }
 
 button[aria-pressed="true"] {
-  border-color: var(--violet);
+  border-color: var(--violet-fill);
   background: var(--violet-soft);
   color: var(--violet);
 }
@@ -319,7 +425,7 @@ input[type="checkbox"] {
   width: 18px;
   height: 18px;
   margin: 3px 0 0;
-  accent-color: var(--violet);
+  accent-color: var(--violet-fill);
 }
 
 .label,
@@ -351,7 +457,7 @@ input[type="checkbox"] {
 .mark {
   background: var(--quiet);
   box-shadow: none;
-  color: #ffffff;
+  color: var(--on-main);
 }
 
 .bad {
@@ -745,7 +851,7 @@ dt {
 
 .logins tr.open {
   background: var(--violet-soft);
-  outline: 1px solid var(--violet);
+  outline: 1px solid var(--violet-fill);
   outline-offset: -1px;
 }
 
@@ -991,7 +1097,7 @@ html:has(.investigation) {
   width: 2px;
   height: 14px;
   margin: -7px 0 0 -1px;
-  background: var(--violet);
+  background: var(--violet-fill);
 }
 
 .key {
@@ -1041,7 +1147,38 @@ html:has(.investigation) {
   width: 100%;
   height: 32px;
   margin: 0;
-  accent-color: var(--violet);
+  accent-color: var(--slider);
+}
+
+/* Firefox paints the rest of the slider white in the dark theme, whatever the violet. */
+@supports selector(::-moz-range-track) {
+  [data-theme="dark"] .what-if input {
+    padding: 0;
+    border: 0;
+    appearance: none;
+    background: none;
+  }
+
+  [data-theme="dark"] .what-if input::-moz-range-track {
+    height: 6px;
+    border: 1px solid var(--edge);
+    border-radius: 3px;
+    background: var(--page);
+  }
+
+  [data-theme="dark"] .what-if input::-moz-range-progress {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--slider);
+  }
+
+  [data-theme="dark"] .what-if input::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--slider);
+  }
 }
 
 .results ul {
@@ -1104,9 +1241,21 @@ html:has(.investigation) {
     border-bottom: 0;
   }
 
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: -6px 0 6px; /* the name stays where it was */
+    padding-left: 8px;
+  }
+
   .brand {
-    padding: 0 8px 12px;
     font-size: 1rem;
+  }
+
+  .theme {
+    width: 36px;
+    margin-right: 0;
   }
 
   .side nav {

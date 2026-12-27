@@ -89,7 +89,10 @@ test("another cutoff can be tried on a login, and it changes nothing", async ({ 
   const answer = page.locator(".what-if").getByRole("status");
   await shows(page, 45);
   const sent: string[] = [];
-  page.on("request", (request) => sent.push(`${request.method()} ${request.url()}`));
+  page.on("request", (request) => {
+    // The list beside the panel checks for new logins every 5 seconds.
+    if (!request.url().includes("/analyst/logins?")) sent.push(`${request.method()} ${request.url()}`);
+  });
   await expect(answer).toHaveText("At 45, this login with 65 points would be: Code needed");
   await slider.focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");

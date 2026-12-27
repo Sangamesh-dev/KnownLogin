@@ -6,6 +6,7 @@ import { Results } from "./pages/Results";
 import { TryLogin, type Attempt } from "./pages/TryLogin";
 import { Message } from "./parts";
 import { go, Link, useAddress } from "./router";
+import { ThemeButton } from "./ThemeButton";
 
 const ANALYST_PAGES: [path: string, title: string][] = [
   ["/logins", "Live logins"],
@@ -146,7 +147,10 @@ export function App() {
         Skip to the page
       </a>
       <header className="side">
-        <p className="brand">KnownLogin</p>
+        <div className="top">
+          <p className="brand">KnownLogin</p>
+          <ThemeButton />
+        </div>
         {pages.length > 1 && (
           <nav aria-label="Pages">
             {pages.map(([path, name]) => (

@@ -1,0 +1,188 @@
+import type { Page } from "@playwright/test";
+import { expect, heading, logIn, openIncident, test } from "./kit";
+
+const button = (page: Page) => page.getByRole("button", { name: /^Switch to (dark|light) mode$/ });
+const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
+const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const DARK = "rgb(11, 15, 25)";
+const LIGHT = "rgb(247, 247, 245)";
+
+test("a first visit follows the device, and a click is remembered", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/results");
+  expect(await background(page)).toBe(DARK);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  expect(await background(page)).toBe(LIGHT);
+
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeFocused();
+  expect(await background(page)).toBe(DARK);
+  await page.reload();
+  expect(await background(page)).toBe(DARK);
+  await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ theme: "dark" });
+});
+
+test("the saved theme is there before the app has loaded", async ({ page }) => {
+  await page.goto("/results");
+  await button(page).click();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/assets/index-*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: "commit" });
+  await page.locator("#root").waitFor({ state: "attached" });
+  expect(await background(page)).toBe(DARK);
+  await expect(page.locator("#root")).toBeEmpty();
+  release();
+  await expect(button(page)).toBeVisible();
+});
+
+test("a saved value we do not know is ignored", async ({ page }) => {
+  await page.goto("/results");
+  await page.evaluate(() => localStorage.setItem("theme", "<script>"));
+  await page.reload();
+  expect(await background(page)).toBe(LIGHT);
+  await button(page).click();
+});
+
+test("the button works by keyboard and is large enough to tap", async ({ page, isMobile }) => {
+  await page.goto("/results");
+  await button(page).focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => theme(page)).toBe("dark");
+  await page.keyboard.press("Space");
+  await expect.poll(() => theme(page)).toBe("light");
+  await expect(button(page)).toBeFocused();
+  const box = (await button(page).boundingBox())!;
+  const name = (await page.locator(".brand").boundingBox())!;
+  expect(Math.abs(box.y + box.height / 2 - name.y - name.height / 2)).toBeLessThan(2); // beside the name
+  if (!isMobile) return;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const { x, y } = (await button(page).boundingBox())!;
+    expect(x + 44).toBeGreaterThan(width - 16); // at the right
+    expect(y).toBeLessThan(20); // of the first line
+  }
+});
+
+/** The running animations of the change, as [part, name, milliseconds]. */
+const reveal = (page: Page) =>
+  page.evaluate(() =>
+    document.getAnimations().flatMap((one) => {
+      const { pseudoElement } = one.effect as KeyframeEffect;
+      const time = one.effect!.getTiming().duration;
+      return pseudoElement?.startsWith("::view-transition") ? [[pseudoElement, (one as CSSAnimation).animationName, time]] : [];
+    }),
+  );
+
+test("the new theme spreads from the button in 400 ms", async ({ page }) => {
+  await page.goto("/results");
+  await heading(page, "Model results").waitFor();
+  await button(page).click();
+  await expect.poll(() => reveal(page), { intervals: [20] }).toContainEqual(["::view-transition-new(root)", "spread", 400]);
+  const [x, y] = await page.evaluate(() =>
+    ["--from-x", "--from-y"].map((name) => parseFloat(document.documentElement.style.getPropertyValue(name))),
+  );
+  const box = (await button(page).boundingBox())!;
+  expect([x, y]).toEqual([box.x + box.width / 2, box.y + box.height / 2]);
+  await expect.poll(() => reveal(page)).toEqual([]);
+});
+
+test("fast clicks with the panel open keep the note, the scroll position and the focus", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await logIn(page, /^New country/);
+  await openIncident(page);
+  await page.getByLabel("Note").fill("half a no");
+  if (isMobile) await page.setViewportSize({ width: 1000, height: 700 }); // the panel covers a phone, and the button
+  const scrolled = page.locator(isMobile ? "html" : ".investigation");
+  await scrolled.evaluate((element) => element.scrollTo(0, 150));
+  const { x, y } = (await button(page).boundingBox())!;
+  for (let clicks = 1; clicks <= 7; clicks++) await page.mouse.click(x + 18, y + 18); // locator.click() scrolls first
+  await expect.poll(() => background(page)).toBe(DARK);
+  await page.evaluate(() => {
+    const one = document.querySelector<HTMLButtonElement>(".theme")!;
+    for (let clicks = 1; clicks <= 4; clicks++) one.click(); // faster than the page can draw
+  });
+  await page.waitForTimeout(600);
+  expect([await theme(page), await page.evaluate(() => localStorage.getItem("theme"))]).toEqual(["dark", "dark"]);
+  await expect(button(page)).toHaveAccessibleName("Switch to light mode");
+  await expect(button(page)).toBeFocused();
+  await expect(page.getByLabel("Note")).toHaveValue("half a no");
+  expect(await scrolled.evaluate((element) => element.scrollTop)).toBe(150);
+  expect(page.url()).toMatch(/\/logins\/\d+$/);
+});
+
+for (const [name, prepare] of [
+  ["reduced motion", (page: Page) => page.emulateMedia({ reducedMotion: "reduce" })],
+  [
+    "a browser without view transitions",
+    (page: Page) => page.addInitScript(() => delete (Document.prototype as Partial<Document>).startViewTransition),
+  ],
+] as const)
+  test(`${name}: the theme switches at once`, async ({ page }) => {
+    await prepare(page);
+    await page.goto("/results");
+    await heading(page, "Model results").waitFor();
+    const after = await button(page).evaluate((one: HTMLButtonElement) => {
+      one.click();
+      const running = document.getAnimations().map((one) => (one.effect as KeyframeEffect).target!);
+      return {
+        theme: document.documentElement.dataset.theme,
+        page: getComputedStyle(document.body).backgroundColor,
+        icon: running.filter((target) => target.closest(".theme")).length,
+        rest: running.filter((target) => !target.closest(".theme")).length,
+      };
+    });
+    expect(after).toMatchObject({ theme: "dark", page: DARK, rest: 0 });
+    if (name === "reduced motion") expect(after.icon).toBe(0);
+  });
+
+test("with blocked storage the app works and the button too", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(window, "localStorage")!;
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    Object.assign(window, { unblock: () => Object.defineProperty(window, "localStorage", real) });
+  });
+  await page.goto("/");
+  await button(page).click();
+  await expect.poll(() => background(page)).toBe(DARK);
+  await logIn(page, /^Usual/);
+  await heading(page, /./).first().waitFor();
+  await page.evaluate(() => (window as unknown as { unblock: () => void }).unblock());
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});
+
+test("borders, fills and focus rings stand out in both themes", async ({ page }) => {
+  await page.goto("/results");
+  for (const name of ["light", "dark"]) {
+    const ratios = await page.evaluate((name) => {
+      document.documentElement.dataset.theme = name;
+      const light = (variable: string) => {
+        const short = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+        const hex = short.length === 4 ? short.replace(/\w/g, "$&$&") : short;
+        const [r, g, b] = [1, 3, 5]
+          .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+          .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return ["--edge", "--violet", "--violet-fill", "--quiet", "--ink", "--main", "--bad"].flatMap((front) =>
+        ["--page", "--panel"].map((back) => {
+          const [low, high] = [light(front), light(back)].sort((a, b) => a - b) as [number, number];
+          return [front, back, (high + 0.05) / (low + 0.05)] as const;
+        }),
+      );
+    }, name);
+    expect(ratios.filter(([, , ratio]) => !(ratio >= 3))).toEqual([]);
+  }
+});
