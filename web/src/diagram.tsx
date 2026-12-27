@@ -4,7 +4,7 @@ import reactDark from "../../docs/brand/tools/react-dark.svg";
 import reactLight from "../../docs/brand/tools/react-light.svg";
 import redis from "../../docs/brand/tools/redis.svg";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import type { Person, Place, Step } from "./flow";
+import type { Person, Place, Tone } from "./flow";
 
 /** The colour of the top edge. Green, amber and red stay free for decisions. */
 export const GROUPS = { browser: "Browser", server: "Server", data: "Data stores", decision: "Decision", person: "Person" };
@@ -52,7 +52,7 @@ interface Rect {
   bottom: number;
 }
 
-type Leg = `${string} ${string}`; // from one box to another, by their data-place
+export type Leg = `${string} ${string}`; // from one box to another, by their data-place
 
 /** Where an arrow runs between two boxes, wherever the layout has put them. */
 function corners(leg: Leg, a: Rect, b: Rect): Point[] {
@@ -76,6 +76,10 @@ function corners(leg: Leg, a: Rect, b: Rect): Point[] {
     const x = (left + right) / 2;
     return a.bottom <= b.top ? [[x, a.bottom], [x, b.top]] : [[x, a.top], [x, b.bottom]];
   }
+  if (a.left >= b.right) {
+    const [between, from, to] = [(a.bottom + b.top) / 2, middle(a)[0], middle(b)[0]]; // on to the next row
+    return [[from, a.bottom], [from, between], [to, between], [to, b.top]];
+  }
   const [x, from, to] = [(a.right + b.left) / 2, a.top + (a.bottom - a.top) / 4, b.bottom - (b.bottom - b.top) / 4];
   return [[a.right, from], [x, from], [x, to], [b.left, to]];
 }
@@ -97,7 +101,7 @@ function draw(points: Point[]): [line: string, tip: string] {
 
 interface LinesProps {
   legs: Leg[];
-  now?: Step;
+  now?: { legs: Leg[]; tone?: Tone };
   done: Leg[];
   turn?: number;
   numbered?: boolean; // 1, 2, 3 in the middle of the arrows
@@ -135,7 +139,7 @@ export function Lines({ legs, now, done, turn = 0, numbered }: LinesProps) {
     if (!a || !b) return [];
     const points = corners(leg, a, b);
     const [[x, y], [u, v]] = [points[0]!, points.at(-1)!];
-    const order = (now?.legs as Leg[] | undefined)?.indexOf(leg) ?? -1;
+    const order = now?.legs.indexOf(leg) ?? -1;
     return [{ leg, order, paths: draw(points), middle: { left: (x + u) / 2, top: (y + v) / 2 } }];
   });
   return (
@@ -165,8 +169,8 @@ export function Lines({ legs, now, done, turn = 0, numbered }: LinesProps) {
           </span>
         ))}
       {numbered &&
-        drawn.map(({ leg, middle }, at) => (
-          <span key={leg} className="number on-line" style={middle} aria-hidden="true">
+        drawn.map(({ leg, order, middle }, at) => (
+          <span key={leg} className="number on-line" data-state={order < 0 ? undefined : "now"} style={middle} aria-hidden="true">
             {at + 1}
           </span>
         ))}

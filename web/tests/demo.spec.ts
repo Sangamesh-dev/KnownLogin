@@ -198,4 +198,5 @@ test("script tags in notes and device names are only text", async ({ page }) => 
   await expect(page.locator(".logins")).toContainText(EVIL);
   await accessible(page);
   expect(await page.evaluate(() => [(window as any).hacked, document.querySelectorAll("img:not(.brand img)").length])).toEqual([undefined, 0]);
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // the list may be asking again right now
 });

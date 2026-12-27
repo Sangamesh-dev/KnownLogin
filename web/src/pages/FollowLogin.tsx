@@ -20,17 +20,8 @@ import {
   total,
   WHEN,
 } from "../flow";
+import { Controls, motionOff, show, Speed, usePlayer } from "../player";
 import { RULES } from "../words";
-
-interface Playing {
-  example: Example;
-  ending: Ending;
-  step: number; // 0 is the first frame, and the one after the last step is the result
-  fired: number; // how many rules have fired so far in the step of the rules
-  on: boolean;
-  frozen: boolean; // stopped in the middle of a step
-  turn: number; // a new number starts the movement of a step again
-}
 
 const GROUP: Record<Place, Group> = {
   browser: "browser",
@@ -47,59 +38,36 @@ const GROUP: Record<Place, Group> = {
 const TOOL: Partial<Record<Place, string>> = { browser: "React", api: "FastAPI", redis: "Redis", history: "Postgres" };
 
 const PLACES = Object.keys(BOXES) as Place[];
-const first = (example: Example): Playing => ({ example, ending: "thief", step: 0, fired: 0, on: false, frozen: false, turn: 0 });
-const motionOff = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function FollowLogin() {
-  const [now, setNow] = useState(() => first(EXAMPLES[0]!));
-  const [pace, setPace] = useState(1);
+  const [example, setExample] = useState(EXAMPLES[0]!);
+  const [ending, setEnding] = useState<Ending>("thief");
+  const [counted, setCounted] = useState({ turn: 0, rules: 0 }); // how many rules have fired in this turn of their step
   const [reading, setReading] = useState<Place>();
-  const flow = useRef<HTMLDivElement>(null);
   const details = useRef<HTMLElement>(null);
-  const { example, ending, step, on, frozen, turn } = now;
   const path = pathOf(example, ending);
+  const player = usePlayer(path.map((one) => one.ms));
+  const { step, frozen, turn, ended, pace, flow, goTo, stop } = player;
   const current = path[step - 1];
   const rulesStep = path.findIndex((one) => one.at === "rules") + 1; // 0 if they are already done
+  const rules = counted.turn === turn ? counted.rules : 0;
   const fired =
     step > rulesStep || !rulesStep || (step === rulesStep && motionOff())
       ? example.fired
-      : example.fired.slice(0, step === rulesStep ? now.fired : 0);
-  const ended = step > path.length;
+      : example.fired.slice(0, step === rulesStep ? rules : 0);
 
-  const goTo = (step: number, change: Partial<Playing> = {}) =>
-    setNow((was) => ({ ...was, step, fired: 0, frozen: false, turn: was.turn + 1, ...change }));
-  const stop = () => setNow((was) => (was.on ? { ...was, on: false, frozen: true } : was));
-
-  // The clock of a step starts again after a pause.
-  useEffect(() => {
-    if (!on) return;
-    const timer = setTimeout(
-      () => setNow((was) => (ended ? { ...was, on: false } : { ...was, step: step + 1, fired: 0, turn: was.turn + 1 })),
-      (current?.ms ?? 0) * pace,
-    );
-    return () => clearTimeout(timer);
-  }, [on, turn, pace, step, ended, current?.ms]);
-
-  useEffect(() => {
-    if (step !== rulesStep || !step || frozen || now.fired === example.fired.length) return;
-    const timer = setTimeout(() => setNow((was) => ({ ...was, fired: was.fired + 1 })), RULE_MS * pace);
-    return () => clearTimeout(timer);
-  }, [step, rulesStep, frozen, turn, pace, now.fired, example]);
-
-  // Nothing plays where nobody sees it.
-  useEffect(() => {
-    const hide = () => document.hidden && stop();
-    document.addEventListener("visibilitychange", hide);
-    return () => document.removeEventListener("visibilitychange", hide);
-  }, []);
-
-  // In braces, because newer browsers return a promise, and an effect must not.
-  const show = (target?: Element | null) => {
-    target?.scrollIntoView({ block: "nearest", behavior: motionOff() ? "auto" : "smooth" });
+  const choose = (example: Example) => {
+    setExample(example);
+    setEnding("thief");
+    goTo(0);
   };
+
   useEffect(() => {
-    if (step) show(flow.current?.querySelector(".box.now"));
-  }, [step, turn]);
+    if (step !== rulesStep || !step || frozen || rules === example.fired.length) return;
+    const timer = setTimeout(() => setCounted({ turn, rules: rules + 1 }), RULE_MS * pace);
+    return () => clearTimeout(timer);
+  }, [step, rulesStep, frozen, turn, pace, rules, example]);
+
   useEffect(() => show(details.current), [reading]);
 
   const read = (place: Place) => {
@@ -124,7 +92,7 @@ export function FollowLogin() {
           className="pick"
           aria-label="Example"
           value={example.title}
-          onChange={(event) => setNow(first(EXAMPLES.find((one) => one.title === event.target.value)!))}
+          onChange={(event) => choose(EXAMPLES.find((one) => one.title === event.target.value)!)}
         >
           {EXAMPLES.map((one) => (
             <option key={one.title}>{one.title}</option>
@@ -132,53 +100,15 @@ export function FollowLogin() {
         </select>
         <div className="buttons examples" role="group" aria-label="Example">
           {EXAMPLES.map((one) => (
-            <button key={one.title} type="button" aria-pressed={one === example} onClick={() => setNow(first(one))}>
+            <button key={one.title} type="button" aria-pressed={one === example} onClick={() => choose(one)}>
               {one.title}
             </button>
           ))}
         </div>
-        <div className="buttons speed" role="group" aria-label="Speed">
-          <button type="button" aria-pressed={pace === 2} onClick={() => setPace(2)}>
-            Slow
-          </button>
-          <button type="button" aria-pressed={pace === 1} onClick={() => setPace(1)}>
-            Normal
-          </button>
-        </div>
+        <Speed player={player} />
       </div>
 
-      <div className="player" data-start={step === 0 || undefined} data-ended={ended || undefined}>
-        <p className="say" aria-live="polite" aria-atomic="true">
-          {step > 0 && <span>{current ? `Step ${step} of ${path.length}` : "Result"} </span>}
-          {current?.say ?? (ended ? resultOf(example, ending) : example.start)}
-        </p>
-        <div className="buttons">
-          <button
-            type="button"
-            className="back"
-            aria-disabled={step < 2}
-            onClick={() => step > 1 && goTo(step - 1, { on: false })}
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            className="main play"
-            onClick={() => {
-              if (on) stop();
-              else if (step === 0 || ended) goTo(1, { on: true });
-              else setNow({ ...now, on: true, frozen: false });
-            }}
-          >
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path d={on ? "M3 2h3.5v12H3zM9.5 2H13v12H9.5z" : "M4 1.5v13L14.5 8z"} />
-            </svg>
-            {on ? "Pause" : ended ? "Replay" : "Play"}
-          </button>
-          <button type="button" aria-disabled={ended} onClick={() => !ended && goTo(step + 1, { on: false })}>
-            Next step
-          </button>
-        </div>
+      <Controls player={player} say={current?.say ?? (ended ? resultOf(example, ending) : example.start)}>
         {step > example.steps.length && example.endings && (
           <div className="buttons ends" role="group" aria-label="Who is it?">
             {(Object.keys(ENDINGS) as Ending[]).map((one) => (
@@ -186,14 +116,17 @@ export function FollowLogin() {
                 key={one}
                 type="button"
                 aria-pressed={one === ending}
-                onClick={() => goTo(example.steps.length + 1, { ending: one, on: true })}
+                onClick={() => {
+                  setEnding(one);
+                  goTo(example.steps.length + 1, true);
+                }}
               >
                 {ENDINGS[one]}
               </button>
             ))}
           </div>
         )}
-      </div>
+      </Controls>
 
       <div
         className="flow"

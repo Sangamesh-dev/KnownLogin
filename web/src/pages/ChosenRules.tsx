@@ -1,15 +1,21 @@
 // "How we chose the rules": the study of weeks 1 to 3. tests/test_flow.py compares the numbers with its results.
+import { useEffect, useRef } from "react";
+import { type Leg, Lines } from "../diagram";
+import { Controls, show, Speed, usePlayer } from "../player";
 import { Link } from "../router";
 
 const STEPS = [
-  ["Data", "Logins up to November 2020 from a research dataset. They were synthesized from real login behaviour."],
-  ["Time split", "The oldest 60% to learn from, the next 20% to compare, and the newest 20% only for the final test."],
-  ["Features", "12 facts about each login, such as “new country”. They use only what happened before it."],
-  ["Simulated attacks", "Thieves we made up ourselves, because the data has few labelled takeovers."],
-  ["Four methods", "Our rules, a score from a research paper, and two kinds of machine learning."],
-  ["Locked test", "We froze the code and the decision rule first. Then we opened the test period once."],
-  ["Rules go live", "XGBoost missed one condition of the decision rule, so the seven rules stayed."],
+  ["Data", "Logins up to November 2020 from a research dataset. They were synthesized from real login behaviour.", "We start with a research dataset, because we have no real users."],
+  ["Time split", "The oldest 60% to learn from, the next 20% to compare, and the newest 20% only for the final test.", "We split it by time, so the test has only later logins than the ones we learned from."],
+  ["Features", "12 facts about each login, such as “new country”. They use only what happened before it.", "We turn each login into 12 facts, such as “new country”."],
+  ["Simulated attacks", "Thieves we made up ourselves, because the data has few labelled takeovers.", "Few takeovers are labelled, so we make up thieves of our own."],
+  ["Four methods", "Our rules, a score from a research paper, and two kinds of machine learning.", "Four methods then look for the thieves in the same logins."],
+  ["Locked test", "We froze the code and the decision rule first. Then we opened the test period once.", "We freeze everything, and only then open the test period, once."],
+  ["Rules go live", "XGBoost missed one condition of the decision rule, so the seven rules stayed.", "XGBoost misses one condition of our decision rule, so the seven rules go live."],
 ] as const;
+const STEP_MS = 3500;
+const place = (at: number) => `step${at + 1}`;
+const LEGS = STEPS.slice(1).map((_, at): Leg => `${place(at)} ${place(at + 1)}`); // from each step to the next
 
 /** Rules against XGBoost, in the test period. */
 export const SIMULATED = { rules: 32.8, xgboost: 58.1 };
@@ -17,21 +23,59 @@ export const TAKEOVERS = { all: 16, withHistory: 11, rules: 9, xgboost: 4 };
 const NAMES = [["rules", "Rules"], ["xgboost", "XGBoost"]] as const;
 
 export function ChosenRules() {
+  const player = usePlayer(STEPS.map(() => STEP_MS));
+  const { step, ended, turn, pace, frozen, flow } = player;
+  const outcome = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (ended) show(outcome.current);
+  }, [ended]);
+  const leg = LEGS[step - 2]; // the arrow that leads to this step
+
   return (
     <>
-      <p className="offline">
-        <b>This ran offline, not in the live app.</b> The live app only uses its result, the seven rules.
-      </p>
-      <ol className="study">
-        {STEPS.map(([title, text]) => (
-          <li key={title}>
-            <h2>{title}</h2>
-            <p>{text}</p>
-          </li>
-        ))}
-      </ol>
+      <div className="bar-row">
+        <p className="offline">
+          <b>This ran offline, not in the live app.</b> The live app only uses its result, the seven rules.
+        </p>
+        <Speed player={player} />
+      </div>
+      <Controls
+        player={player}
+        say={
+          STEPS[step - 1]?.[2] ??
+          (ended
+            ? `XGBoost won on simulated attacks. The rules caught ${TAKEOVERS.rules} of ${TAKEOVERS.all} labelled takeovers against ${TAKEOVERS.xgboost}, so they stayed.`
+            : "Why rules, and not machine learning? Follow the study in seven steps.")
+        }
+      />
+      <div
+        className="flow study"
+        ref={flow}
+        data-start={step === 0 || undefined}
+        data-frozen={frozen || undefined}
+        style={{ "--pace": pace } as React.CSSProperties}
+      >
+        <ol>
+          {STEPS.map(([title, text], at) => (
+            <li
+              key={title}
+              className={at + 1 === step ? "box now" : "box"}
+              data-place={place(at)}
+              data-state={at + 1 === step ? "now" : at + 1 < step ? "done" : "future"}
+              aria-current={at + 1 === step ? "step" : undefined}
+            >
+              <h2>{title}</h2>
+              <span className="number" aria-hidden="true">
+                {at + 1}
+              </span>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+        <Lines legs={LEGS} now={leg && { legs: [leg] }} done={LEGS.slice(0, Math.max(0, step - 2))} turn={turn} />
+      </div>
 
-      <section>
+      <section ref={outcome}>
         <h2>What the test showed</h2>
         <div className="outcome">
           <figure className="panel">
@@ -54,7 +98,7 @@ export function ChosenRules() {
             <figcaption>
               <span className="label">Labelled</span>
               <b>Takeovers marked in the data: the rules won</b>
-              <small>One square for each of the {TAKEOVERS.all}, dark if it was caught</small>
+              <small>One square for each of the {TAKEOVERS.all}, filled if it was caught</small>
             </figcaption>
             {NAMES.map(([method, name]) => (
               <div key={method} className="measured">

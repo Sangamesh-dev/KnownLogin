@@ -3,12 +3,14 @@ import { flushSync } from "react-dom";
 
 type Theme = "light" | "dark";
 const root = document.documentElement;
+const CONTROLS = "a, button, input, label, select, summary, textarea";
 const opposite = (theme: Theme): Theme => (theme === "dark" ? "light" : "dark");
 
 /** The file public/assets/theme-1.js has set the theme before the first paint. */
 export function ThemeButton() {
   const [theme, setTheme] = useState<Theme>(root.dataset.theme === "dark" ? "dark" : "light");
   const button = useRef<HTMLButtonElement>(null);
+  const spread = useRef<ViewTransition>(undefined);
   const wanted = useRef(theme); // the page changes a moment after the click, and the next click may come first
 
   function show() {
@@ -19,20 +21,30 @@ export function ThemeButton() {
     root.classList.remove("switching");
   }
 
-  // While the circle spreads, browsers send every click to the root element. Take the ones on this button.
+  // While the circle spreads, Chrome sends every click to the root element. End the movement, and pass the click on to
+  // what is under it. For Firefox, one line in styles.css is enough.
   useEffect(() => {
-    function take(event: MouseEvent) {
-      const { left, right, top, bottom } = button.current!.getBoundingClientRect();
-      const { clientX: x, clientY: y } = event;
-      if (event.target !== root || x < left || x > right || y < top || y > bottom) return;
-      if (event.type === "click") button.current!.click();
-      else event.preventDefault(); // keeps the focus where it is
+    let start: MouseEvent | undefined;
+    const under = ({ clientX, clientY }: MouseEvent) =>
+      document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>(CONTROLS);
+    function press(event: MouseEvent) {
+      start = event.target === root && !event.button ? event : undefined;
+      if (start) event.preventDefault(); // keeps the focus until the click
     }
-    root.addEventListener("mousedown", take);
-    root.addEventListener("click", take);
+    function click(event: MouseEvent) {
+      if (event.target !== root || !start) return;
+      spread.current?.skipTransition();
+      const control = under(event);
+      if (!control || control !== under(start)) return; // pressed and released in different places
+      control.focus();
+      control.dispatchEvent(new MouseEvent("click", event)); // with Ctrl or Shift, if they were held
+      if (control instanceof HTMLSelectElement) control.showPicker?.();
+    }
+    root.addEventListener("mousedown", press);
+    root.addEventListener("click", click);
     return () => {
-      root.removeEventListener("mousedown", take);
-      root.removeEventListener("click", take);
+      root.removeEventListener("mousedown", press);
+      root.removeEventListener("click", click);
     };
   }, []);
 
@@ -48,7 +60,8 @@ export function ThemeButton() {
     root.style.setProperty("--from-x", `${left + width / 2}px`);
     root.style.setProperty("--from-y", `${top + height / 2}px`);
     // It is refused when a newer click replaces it. The theme still changes.
-    document.startViewTransition(show).ready.catch(() => undefined);
+    spread.current = document.startViewTransition(show);
+    spread.current.ready.catch(() => undefined);
   }
 
   return (

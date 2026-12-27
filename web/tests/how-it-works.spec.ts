@@ -4,9 +4,17 @@ import { accessible, enterCode, expect, heading, logIn, openIncident, test } fro
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const says = (page: Page, text: string | RegExp) => expect(page.locator(".say")).toContainText(text);
 const box = (page: Page, name: string) => page.locator(".box", { has: page.getByRole("button", { name }) });
-const moving = (page: Page) =>
-  page.evaluate(() =>
-    document.getAnimations().filter((one) => one.playState === "running").map((one) => ((one.effect as KeyframeEffect).target as Element).closest(".now")?.tagName ?? "outside the active step"),
+/** What moves right now, on the whole page or in one part of it. */
+const moving = (page: Page, part = "*") =>
+  page.evaluate(
+    (part) =>
+      document
+        .getAnimations()
+        .filter((one) => one.playState === "running")
+        .map((one) => (one.effect as KeyframeEffect).target as Element)
+        .filter((one) => one.matches(part))
+        .map((one) => one.closest(".now")?.tagName ?? "outside the active step"),
+    part,
   );
 
 /** Each step starts its timer only after the page has drawn it, so the clock may not jump over that. */
@@ -167,7 +175,7 @@ test("pause, back, replay, speed and another example", async ({ page }) => {
   await pass(page, 3_000);
   await says(page, "Step 2 of 9");
   await button(page, "Pause").click();
-  await expect.poll(() => moving(page), { timeout: 400 }).toEqual([]); // the buttons may still be changing colour
+  await expect.poll(() => moving(page, ".flow *"), { timeout: 400 }).toEqual([]); // the button may still be changing colour
   expect(await page.evaluate(() => document.getAnimations().some((one) => one.playState === "paused"))).toBe(true);
   await pass(page, 20_000);
   await says(page, "Step 2 of 9");
@@ -289,9 +297,10 @@ test("with reduced motion nothing moves and every step is there at once", async 
   await accessible(page);
 });
 
-for (const example of ["New country", "Password guessing", "Five wrong codes"]) test(`boxes, text and lines fit at every width: ${example}`, async ({ page }) => {
-  await open(page, example);
-  await shown(page, { "New country": 9, "Password guessing": 7, "Five wrong codes": 5 }[example]!);
+for (const [example, steps] of [["New country", 9], ["Password guessing", 7], ["Five wrong codes", 5], ["How we chose the rules", 5]] as const) test(`boxes, text and lines fit at every width: ${example}`, async ({ page }) => {
+  if (example === "How we chose the rules") await page.goto("/how-it-works/rules");
+  else await open(page, example);
+  for (let step = 0; step < steps; step++) await button(page, "Next step").click();
   for (const width of [320, 360, 390, 600, 768, 900, 1024, 1180, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(100);
@@ -402,9 +411,126 @@ test("how we chose the rules: simulated and labelled results apart, and never 9 
   await expect(simulated).not.toContainText("of 16");
   await expect(labelled.locator(".measured > b")).toHaveText(["9 of 16 (9 of 11 with login history)", "4 of 16 (4 of 11 with login history)"]);
   await expect(labelled.locator("[data-caught]")).toHaveCount(13);
+  await expect(labelled).toContainText("filled if it was caught"); // true in the light and in the dark theme
   await accessible(page);
   await page.setViewportSize({ width: 320, height: 700 });
   await accessible(page);
   await page.getByRole("link", { name: "See all model results" }).click();
   await expect(heading(page, "XGBoost won on simulated attacks, but the rules caught 9 of 16 labelled takeovers against 4")).toBeVisible();
 });
+
+/** The other two tabs play like "Follow a login". */
+const PLAYERS = [
+  {
+    address: "/how-it-works/system",
+    start: "Five parts and four connections.",
+    arrows: ["browser api", "api redis", "api db", "migrate db"],
+    boxes: ["api", "redis", "db", "db"],
+    says: ["talks to nothing else", "sessions and counts of tries", "cannot delete them", "and then stop"],
+    result: "Only the API can be reached from outside Docker.",
+    ms: 4000,
+  },
+  {
+    address: "/how-it-works/rules",
+    start: "Why rules, and not machine learning?",
+    arrows: [undefined, "step1 step2", "step2 step3", "step3 step4", "step4 step5", "step5 step6", "step6 step7"],
+    boxes: ["step1", "step2", "step3", "step4", "step5", "step6", "step7"],
+    says: ["research dataset", "by time", "12 facts", "thieves of our own", "Four methods", "freeze everything", "seven rules go live"],
+    result: "The rules caught 9 of 16 labelled takeovers against 4, so they stayed.",
+    ms: 3500,
+  },
+];
+
+for (const { address, start, arrows, boxes, says: sentences, result, ms } of PLAYERS) {
+  const active = (page: Page) => page.locator(".flow [aria-current=step]");
+  const arrow = (page: Page) => page.locator(".lines .now .line");
+
+  test(`${address}: Play goes through every step in order and ends on the result`, async ({ page }) => {
+    await page.clock.install();
+    await page.goto(address);
+    await says(page, start);
+    await pass(page, 2_000);
+    expect(await moving(page)).toEqual([]); // it waits for Play
+    await accessible(page);
+    await button(page, "Play").click();
+    for (const [at, sentence] of sentences.entries()) {
+      await says(page, `Step ${at + 1} of ${sentences.length}`);
+      await says(page, sentence);
+      await expect(active(page)).toHaveAttribute("data-place", boxes[at]!);
+      await expect(arrow(page)).toHaveCount(arrows[at] ? 1 : 0);
+      if (arrows[at]) {
+        await expect(arrow(page)).toHaveAttribute("data-leg", arrows[at]);
+        await expect(page.locator(".dot")).toHaveCount(1);
+        expect(await page.evaluate(() => document.getAnimations().map((one) => (one as CSSAnimation).animationName))).toEqual(expect.arrayContaining(["flow", "travel"]));
+      }
+      await pass(page, ms);
+    }
+    await says(page, result);
+    await expect(button(page, "Replay")).toBeVisible();
+    await expect(active(page)).toHaveCount(0);
+    await accessible(page);
+    if (address.endsWith("rules")) await expect(heading(page, "What the test showed")).toBeInViewport();
+    await button(page, "Replay").click();
+    await says(page, "Step 1 of");
+  });
+
+  test(`${address}: pause, steps, speed and the keyboard`, async ({ page }) => {
+    await page.clock.install();
+    await page.goto(address);
+    await button(page, "Play").focus();
+    await page.keyboard.press("Enter");
+    await pass(page, ms + 300);
+    await says(page, "Step 2 of");
+    await page.keyboard.press("Space");
+    await expect(button(page, "Play")).toBeFocused();
+    await expect.poll(() => moving(page, ".flow *"), { timeout: 400 }).toEqual([]);
+    expect(await page.evaluate(() => document.getAnimations().some((one) => one.playState === "paused"))).toBe(true);
+    await pass(page, 2 * ms);
+    await says(page, "Step 2 of");
+    await button(page, "Next step").click();
+    await pass(page, 2 * ms); // one step only
+    await says(page, "Step 3 of");
+    await accessible(page);
+    await button(page, "Back").click();
+    await says(page, "Step 2 of");
+    await button(page, "Slow").click();
+    await button(page, "Play").click();
+    await pass(page, ms + 300);
+    await says(page, "Step 2 of");
+    await pass(page, ms);
+    await says(page, "Step 3 of");
+  });
+
+  test(`${address}: only the active step moves, and nothing with reduced motion`, async ({ page }) => {
+    await page.goto(address);
+    for (let step = 1; step <= sentences.length; step++) {
+      await button(page, "Next step").click();
+      const outside = await page.evaluate(() =>
+        document.getAnimations().map((one) => (one.effect as KeyframeEffect).target as Element).filter((one) => one.closest(".flow") && !one.closest(".now")).length,
+      );
+      expect(outside, `step ${step}`).toBe(0);
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    for (let step = 1; step <= sentences.length; step++) {
+      await button(page, "Next step").click();
+      await says(page, sentences[step - 1]!);
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    }
+    await expect(page.locator(".dot")).toBeHidden();
+    await button(page, "Next step").click();
+    await says(page, result);
+    await accessible(page);
+  });
+
+  test(`${address}: the active box and its sentence stay in view on a small screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 660 });
+    await page.goto(address);
+    for (let step = 1; step <= sentences.length; step++) {
+      await button(page, "Next step").click();
+      await page.waitForTimeout(700); // the page scrolls there
+      await expect(page.locator(".say")).toBeInViewport({ ratio: 1 });
+      await expect(active(page)).toBeInViewport({ ratio: 1 });
+    }
+  });
+}

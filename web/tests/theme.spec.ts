@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { accessible, expect, heading, logIn, openIncident, test } from "./kit";
 
 const button = (page: Page) => page.getByRole("button", { name: /^Switch to (dark|light) mode$/ });
@@ -56,7 +56,7 @@ test("the logo and the tab icon follow the theme", async ({ page }) => {
   for (const name of ["light", "dark"]) {
     await expect(logo).toHaveCount(1); // the other one is hidden from screen readers too
     await expect(logo).toHaveAttribute("src", new RegExp(`^/assets/knownlogin-logo-${name}-[\\w-]+\\.svg$`));
-    expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     expect((await logo.boundingBox())!.height).toBe(28);
     await button(page).click();
     await expect.poll(() => theme(page)).toBe(name === "light" ? "dark" : "light");
@@ -142,6 +142,61 @@ test("fast clicks with the panel open keep the note, the scroll position and the
   await expect(page.getByLabel("Note")).toHaveValue("half a no");
   expect(await scrolled.evaluate((element) => element.scrollTop)).toBe(150);
   expect(page.url()).toMatch(/\/logins\/\d+$/);
+});
+
+/** Presses the theme button and holds its animation, so that the next click surely comes during it. */
+async function spreading(page: Page) {
+  await button(page).click();
+  const hold = () =>
+    document.getAnimations().filter((one) => {
+      const spreads = one.playState === "running" && (one.effect as KeyframeEffect).pseudoElement === "::view-transition-new(root)";
+      if (spreads) one.pause();
+      return spreads;
+    }).length;
+  await expect.poll(() => page.evaluate(hold), { intervals: [20] }).toBe(1);
+}
+
+test("a click works while the new theme spreads", async ({ page, isMobile }) => {
+  await page.goto("/how-it-works");
+  const middle = async (one: Locator) => {
+    const { x, y, width, height } = (await one.boundingBox())!;
+    return [x + width / 2, y + height / 2] as const;
+  };
+  const play = await middle(page.getByRole("button", { name: "Play" }));
+  await spreading(page);
+  await (isMobile ? page.touchscreen.tap(...play) : page.mouse.click(...play));
+  await expect(page.getByRole("button", { name: "Pause" })).toBeFocused();
+  expect(await theme(page)).toBe("dark");
+
+  await page.goto("/how-it-works"); // Play may have scrolled the page
+  const system = await middle(page.getByRole("link", { name: "The system" }));
+  await spreading(page);
+  await page.mouse.click(...system);
+  await expect(page).toHaveURL(/system$/);
+  expect(await theme(page)).toBe("light");
+
+  await page.goto("/logins");
+  const filter = await middle(page.getByRole("combobox").first());
+  await spreading(page);
+  await page.mouse.click(...filter);
+  await expect(page.getByRole("combobox").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  // A press that ends somewhere else is not a click there.
+  await page.goto("/how-it-works");
+  await spreading(page);
+  await page.mouse.move(...(await middle(button(page))));
+  await page.mouse.down();
+  await page.mouse.move(...play);
+  await page.mouse.up();
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  if (isMobile) return;
+  const link = await middle(page.getByRole("link", { name: "The system" }));
+  await spreading(page);
+  await page.mouse.move(...link);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.up({ button: "right" });
+  await expect(page).toHaveURL(/how-it-works$/);
 });
 
 for (const [name, prepare] of [

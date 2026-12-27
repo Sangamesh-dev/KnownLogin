@@ -65,6 +65,10 @@
 
 /* The new theme spreads in a circle from its button. ThemeButton.tsx sets where that is. */
 
+::view-transition {
+  pointer-events: none; /* clicks go to the page. Chrome needs ThemeButton.tsx for that too */
+}
+
 ::view-transition-old(root) {
   animation: none;
 }
@@ -1664,6 +1668,11 @@ html:has(.how) {
   translate: -50% -50%;
 }
 
+.on-line[data-state="now"] {
+  background: var(--tone);
+  color: var(--on-main);
+}
+
 .connections th,
 .connections td {
   padding: 10px 24px 10px 0;
@@ -1673,33 +1682,36 @@ html:has(.how) {
 
 /* How we chose the rules */
 
-.study {
+.flow.study {
+  display: block;
+  padding: 12px 0 0;
+}
+
+.study ol {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: 24px 28px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 36px 40px;
   margin: 0;
   padding: 0;
-  counter-reset: study;
   list-style: none;
 }
 
-.study li {
-  position: relative;
-  padding-top: 32px;
-  border-top: 2px solid var(--edge);
-  counter-increment: study;
+.study .box {
+  --group: var(--edge);
+
+  gap: 4px;
+  padding: 14px 16px 16px;
 }
 
-.study li::before {
-  position: absolute;
-  top: 8px;
-  color: var(--quiet);
-  font: 500 0.8125rem/1.5 var(--mono);
-  content: counter(study);
+.study .box:hover {
+  outline: none; /* nothing to click */
+}
+
+.study .box > * {
+  grid-column: 1 / -1;
 }
 
 .study h2 {
-  margin-bottom: 4px;
   font-size: 1em;
 }
 
@@ -1763,6 +1775,13 @@ html:has(.how) {
 .squares i[data-caught] {
   border-color: var(--ink);
   background: var(--ink);
+}
+
+@media (forced-colors: active) {
+  .squares i[data-caught] {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 .plain {

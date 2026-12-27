@@ -1,5 +1,6 @@
 // "The system": compose.yaml as a picture. The boxes, connections and rights are those of that file and the migrations.
 import { type Group, Icon, Legend, Lines, Mark } from "../diagram";
+import { Controls, Speed, usePlayer } from "../player";
 
 type Part = "browser" | "api" | "redis" | "db" | "migrate";
 
@@ -12,12 +13,13 @@ const PARTS: [part: Part, name: string, tool: string | undefined, group: Group, 
 ];
 const ICON = { browser: "browser", api: "api", redis: "redis", db: "history", migrate: "migrate" } as const;
 
-const CONNECTIONS: [from: string, to: string, leg: `${Part} ${Part}`, how: string][] = [
-  ["Browser", "API", "browser api", "Port 8000, and only from this computer. The API accepts changes only from our own page."],
-  ["API", "Redis", "api redis", "With a password. Redis has no port outside Docker."],
-  ["API", "Postgres", "api db", "As the user knownlogin_app, which cannot delete rows or change tables. Postgres has no port outside Docker."],
-  ["Migrations", "Postgres", "migrate db", "As the owner of the tables. Nothing else in the live system gets this password."],
+const CONNECTIONS: [from: string, to: string, leg: `${Part} ${Part}`, how: string, say: string][] = [
+  ["Browser", "API", "browser api", "Port 8000, and only from this computer. The API accepts changes only from our own page.", "The browser sends every login to the API and talks to nothing else."],
+  ["API", "Redis", "api redis", "With a password. Redis has no port outside Docker.", "The API keeps sessions and counts of tries in Redis, which forgets them after a while."],
+  ["API", "Postgres", "api db", "As the user knownlogin_app, which cannot delete rows or change tables. Postgres has no port outside Docker.", "The API reads and adds logins in Postgres, but it cannot delete them."],
+  ["Migrations", "Postgres", "migrate db", "As the owner of the tables. Nothing else in the live system gets this password.", "At each start, the migrations prepare the tables in Postgres and then stop."],
 ];
+const STEP_MS = 4000;
 const LEGS = CONNECTIONS.map(([, , leg]) => leg);
 
 const BOUNDARIES = [
@@ -36,17 +38,49 @@ const BOUNDARIES = [
 ] as const;
 
 export function System() {
+  const player = usePlayer(CONNECTIONS.map(() => STEP_MS));
+  const { step, ended, turn, pace, frozen, flow } = player;
+  const current = CONNECTIONS[step - 1];
+  const quiet = step === 0 || ended; // the whole picture, before and after
+  const done = quiet ? LEGS : LEGS.slice(0, step - 1);
+  const active = current?.[2].split(" ")[1]; // the box that the arrow reaches
+
   return (
     <>
-      <h2>What runs where</h2>
-      <div className="flow system" role="group" aria-label="The parts of the system">
+      <div className="bar-row">
+        <h2>What runs where</h2>
+        <Speed player={player} />
+      </div>
+      <Controls
+        player={player}
+        say={
+          current?.[4] ??
+          (ended ? "Only the API can be reached from outside Docker." : "Five parts and four connections. Follow them one by one.")
+        }
+      />
+      <div
+        className="flow system"
+        ref={flow}
+        role="group"
+        aria-label="The parts of the system"
+        data-frozen={frozen || undefined}
+        style={{ "--pace": pace } as React.CSSProperties}
+      >
         <div className="boundary">
           <p className="tool">
             <Icon name="docker" /> Docker, on one computer
           </p>
         </div>
         {PARTS.map(([part, name, tool, group, role, stores]) => (
-          <section key={part} className="box" data-place={part} data-group={group} style={{ gridArea: part }}>
+          <section
+            key={part}
+            className={part === active ? "box now" : "box"}
+            data-place={part}
+            data-group={group}
+            data-state={part === active ? "now" : [...done, current?.[2]].join(" ").includes(part) ? "done" : "future"}
+            aria-current={part === active ? "step" : undefined}
+            style={{ gridArea: part }}
+          >
             <Mark icon={ICON[part]} tool={tool === name ? undefined : tool} logo={tool} />
             <h3>{name}</h3>
             <small>{role}</small>
@@ -55,7 +89,7 @@ export function System() {
             </p>
           </section>
         ))}
-        <Lines legs={LEGS} done={LEGS} numbered />
+        <Lines legs={LEGS} now={current && { legs: [current[2]] }} done={done} turn={turn} numbered />
       </div>
       <Legend groups={["browser", "server", "data"]} />
 
