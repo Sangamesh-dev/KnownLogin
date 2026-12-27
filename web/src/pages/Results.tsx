@@ -103,6 +103,10 @@ export function Results({ expired }: { expired: () => void }) {
           {xgboost.caught}
         </h2>
         <p>
+          Real means labelled as a takeover in the research data, which is synthesized from real logins. KnownLogin has not been
+          tested on a live service.
+        </p>
+        <p>
           So the simple rules stayed live. We fixed the rule for this choice before we saw these results, and opened the
           test period only once. {rules.of} cases are few, so this does not prove that the rules are better.
         </p>

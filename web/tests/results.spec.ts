@@ -22,6 +22,10 @@ test("the model results lead with the real takeovers and match the week 3 report
   await page.goto("/results");
   const first = page.getByRole("heading", { level: 2 }).first();
   await expect(first).toHaveText("XGBoost won on simulated attacks, but the rules caught 9 of 11 real takeovers against 4");
+  await expect(first.locator("+ p")).toHaveText(
+    "Real means labelled as a takeover in the research data, which is synthesized from real logins. KnownLogin has not been tested on a live service.",
+  );
+  await expect(page.getByText("The data is synthesized.")).toBeVisible(); // the longer explanation stays at the bottom
   const table = (name: string | RegExp) => page.getByRole("table", { name });
   const text = (cells: string[]) => cells.map((cell) => cell.replace(/\s+/g, " ").trim());
 
