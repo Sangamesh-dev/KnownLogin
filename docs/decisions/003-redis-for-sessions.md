@@ -1,6 +1,6 @@
 # 3. Redis for sessions and requests for a code
 
-**Status:** accepted in week 4, December 2026
+**Status:** accepted in stage 4, December 2026
 
 **Choice:** Sessions, requests for a code and counts of tries are kept in Redis, in memory only.
 

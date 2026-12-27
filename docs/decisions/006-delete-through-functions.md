@@ -1,6 +1,6 @@
 # 6. Deleting only through fixed database functions
 
-**Status:** accepted after week 5, December 2026
+**Status:** accepted after stage 5, December 2026
 
 **Choice:** The app still has no right to delete rows. It may call `delete_account()` for one account, `delete_old_logins()` for logins and log entries past their time, and `delete_expired_demo()`. The functions belong to the database owner. Their limits are in a table that only the migration step writes: 90 days for logins, 365 days for the analyst log, 10 deleted accounts in an hour. Analysts cannot delete themselves. The owner removes them with a command, and the log keeps one random ID for each.
 

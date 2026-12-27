@@ -1,6 +1,6 @@
 # 4. Cookies instead of tokens in the browser
 
-**Status:** accepted in week 4, December 2026
+**Status:** accepted in stage 4, December 2026
 
 **Choice:** A session is a random token in a cookie. Scripts cannot read it (`HttpOnly`), it is sent only over a secure connection (`Secure`; browsers make an exception for localhost), and only from our own site (`SameSite=Strict`). Nothing secret is in localStorage.
 

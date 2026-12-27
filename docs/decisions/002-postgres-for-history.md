@@ -1,6 +1,6 @@
 # 2. Postgres for the login history
 
-**Status:** accepted in week 4, December 2026
+**Status:** accepted in stage 4, December 2026
 
 **Choice:** All logins are kept in Postgres, and the seven rules run there as one query.
 

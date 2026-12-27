@@ -1,6 +1,6 @@
 # 1. Rules instead of machine learning
 
-**Status:** accepted in week 3, December 2026
+**Status:** accepted in stage 3, December 2026
 
 **Choice:** Seven simple rules decide which logins need a code. XGBoost, Isolation Forest and a Freeman-style score do not go live.
 

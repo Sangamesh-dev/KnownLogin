@@ -30,7 +30,7 @@ When someone logs in with the right password, seven simple rules compare the log
 
 The first page: [try a login](docs/screenshots/try-a-login.png). On a phone: [try a login](docs/screenshots/phone-try-a-login.png), [an incident](docs/screenshots/phone-investigation.png), [model results](docs/screenshots/phone-model-results.png). In normal mode: [login](docs/screenshots/normal-login.png), [code step](docs/screenshots/normal-code.png), [locked account](docs/screenshots/normal-locked.png). In dark mode: [try a login](docs/screenshots/dark-try-a-login.png), [an incident](docs/screenshots/dark-live-logins.png), [model results](docs/screenshots/dark-model-results.png).
 
-The project was built in five weeks: is the dataset good enough (1), rules against a Freeman-style score (2), two ML models and one final test (3), a login API (4) and this web app (5).
+The project was built in five stages: is the dataset good enough (1), rules against a Freeman-style score (2), two ML models and one final test (3), a login API (4) and this web app (5). In file names, reports and older documents, "week 1" to "week 5" are the names of these stages, not lengths of time.
 
 ## How it is built
 
@@ -43,7 +43,7 @@ The project was built in five weeks: is the dataset good enough (1), rules again
 
 ## Run it
 
-You need Docker Desktop. You do not need the dataset, Python or any account.
+You need Docker Desktop. You do not need the dataset, Python or any account. The setup was tested on Windows only.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Demo   # once: random secrets in .env
@@ -76,7 +76,7 @@ Tests, in their own empty database:
 docker compose --profile test run --rm --build tests
 ```
 
-Five of those compare with the dataset and are skipped without it. If you have run weeks 1 to 3, add `-v ./data/processed:/app/data/processed:ro` before the final `tests`. To measure the speed, add `python scripts/measure_speed.py` after it.
+Five of those compare with the dataset and are skipped without it. If you have run stages 1 to 3, add `-v ./data/processed:/app/data/processed:ro` before the final `tests`. To measure the speed, add `python scripts/measure_speed.py` after it.
 
 Tests of the web app in demo and normal mode, in Chromium (laptop and phone size) and Firefox, with keyboard, accessibility and script-tag checks:
 
@@ -186,14 +186,14 @@ Please cite:
 > on a Real-World Large-Scale Online Service. ACM Transactions on Privacy and
 > Security (2022). https://doi.org/10.1145/3546069
 
-## Setup for weeks 1 to 3 (Windows, PowerShell, Python 3.12)
+## Setup for stages 1 to 3 (Windows, PowerShell, Python 3.12)
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
-## Run week 1
+## Run stage 1
 
 ```powershell
 .\.venv\Scripts\python.exe -m knownlogin.audit            # check MD5, convert to Parquet, audit
@@ -206,18 +206,18 @@ python -m venv .venv
 
 The first step needs about 18 GB of free disk space for a short time. DuckDB is limited to 6 GB of memory.
 
-## Run week 2
+## Run stage 2
 
-Needs the week 1 results above.
+Needs the stage 1 results above.
 
 ```powershell
 .\.venv\Scripts\python.exe -m knownlogin.simulate   # build simulated attacks and check them for fingerprints
 .\.venv\Scripts\python.exe -m knownlogin.compare    # rules against the Freeman-style score
 ```
 
-## Run week 3
+## Run stage 3
 
-Needs the week 1 and 2 results above. The test period has already been opened once, with commit `4118a22`. To repeat it, check out `1b36c78` first. On later commits the final test would rewrite `models/live/`, and the API would refuse to start.
+Needs the stage 1 and 2 results above. The test period has already been opened once, with commit `4118a22`. To repeat it, check out `1b36c78` first. On later commits the final test would rewrite `models/live/`, and the API would refuse to start.
 
 ```powershell
 .\.venv\Scripts\python.exe -m knownlogin.tune               # 24 settings, validation only
@@ -228,15 +228,15 @@ Needs the week 1 and 2 results above. The test period has already been opened on
 
 ## Results so far
 
-Week 1 ended in **FIX**: the project continues, with limits on what it can claim.
+Stage 1 ended in **FIX**: the project continues, with limits on what it can claim.
 
-Week 2, on **simulated attacks in the validation period**: the Freeman-style score caught 40.0% on average over attack types A to C and the rules 33.6%, at a slightly lower challenge rate. Neither catches an attacker who copies the victim's country and device. This does not show how many real attackers would be caught.
+Stage 2, on **simulated attacks in the validation period**: the Freeman-style score caught 40.0% on average over attack types A to C and the rules 33.6%, at a slightly lower challenge rate. Neither catches an attacker who copies the victim's country and device. This does not show how many real attackers would be caught.
 
-Week 3: **the rules stay live.** XGBoost caught more **simulated** attacks in the test period (58.1% on average over types A to C, against 32.8%), but only 4 of the 16 **labelled** takeovers, against 9 for the rules. Of the 11 with login history, that is 4 and 9 of 11. The other five were first logins, which no method can compare with anything. This is too few to prove which is better in the real world. The live rules, with version, threshold and hash, are in `models/live/`.
+Stage 3: **the rules stay live.** XGBoost caught more **simulated** attacks in the test period (58.1% on average over types A to C, against 32.8%, or 56.1% when it may ask for as many codes as the rules), but only 4 of the 16 **labelled** takeovers, against 9 for the rules. Of the 11 with login history, that is 4 and 9 of 11. The other five were first logins, which no method can compare with anything. This is too few to prove which is better in the real world. The live rules, with version, threshold and hash, are in `models/live/`.
 
-- [Week 1 report](reports/week1.md)
-- [Week 2 report](reports/week2.md)
-- [Week 3 report](reports/week3.md)
+- [Stage 1 report](reports/week1.md)
+- [Stage 2 report](reports/week2.md)
+- [Stage 3 report](reports/week3.md)
 - [Threat model](docs/threat-model.md)
 - [Architecture and decisions](docs/architecture.md)
 - [Model card](MODEL_CARD.md) and [data card](DATA_CARD.md)

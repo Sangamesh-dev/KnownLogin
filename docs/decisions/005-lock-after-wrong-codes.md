@@ -1,6 +1,6 @@
 # 5. An account locks only after wrong codes
 
-**Status:** accepted in week 4, December 2026
+**Status:** accepted in stage 4, December 2026
 
 **Choice:** Five wrong codes within 15 minutes lock the account for 15 minutes, or until an analyst unlocks it. Points never lock an account.
 
