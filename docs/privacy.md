@@ -8,7 +8,7 @@ The app shows the short version at `/privacy`.
 
 | Data | Purpose | How long | Likely legal basis |
 |---|---|---|---|
-| **Account:** name, role, date, password as an Argon2 hash, encrypted authenticator secret | Logging in | Until the account is deleted | Contract, Art. 6(1)(b) |
+| **Account:** name, role, date, whether anyone ever logged in, password as an Argon2 hash, encrypted authenticator secret | Logging in | Until the account is deleted | Contract, Art. 6(1)(b) |
 | **Logins:** time, IP address, country, internet provider, type of device, system, browser, the measured features, points, reasons, decision and result | Comparing the next login with them | 90 days | Legitimate interest in secure accounts, Art. 6(1)(f) |
 | **Tries with an unknown name:** the same, without the name | Noticing password guessing | 90 days | Legitimate interest |
 | **Analyst log:** who, when, which verdict or unlock, and a note | Checking the analysts' work | 365 days | Legitimate interest |
@@ -39,7 +39,7 @@ All three are needed for something the person asked for, and none is used to fol
 
 This changes the scoring. A country, device or network that someone last used more than 90 days ago counts as new again, so real users get more questions, for example after a yearly holiday. We have no numbers for this, because our tests used the full history.
 
-If nobody used an account for 90 days, no logins are left to compare with. Our normal rule lets a login without history in. A thief could have used that, so an account older than the limit always needs a code in this case. A new account still does not.
+If nobody used an account for 90 days, no logins are left to compare with. The first login of a new account gets in without a code, and a thief could have used that. So the database remembers for each account one more fact: whether anyone ever completed a login (yes or no). An account that did, or that is older than 30 days, always needs a code when it has no history. The fact stays until the account is deleted.
 
 ### Deleting an account removes the person, not the verdict
 

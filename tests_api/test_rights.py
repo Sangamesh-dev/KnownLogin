@@ -60,7 +60,9 @@ def test_the_app_is_not_the_owner(app):
     "CREATE TABLE x ()", "CREATE TEMP TABLE users ()", "CREATE SCHEMA x", "DROP INDEX login_attempts_newest",
     "CREATE TRIGGER x BEFORE INSERT ON users EXECUTE FUNCTION analyst_log_fill()",
     # Get more rights.
-    "UPDATE users SET role = 'analyst'", "UPDATE users SET password_hash = 'x'", "SET ROLE knownlogin",
+    "UPDATE users SET role = 'analyst'", "UPDATE users SET has_logged_in = false",
+    "INSERT INTO users (name, password_hash, totp_secret, has_logged_in) VALUES ('x', 'x', 'x', false)",
+    "UPDATE users SET password_hash = 'x'", "SET ROLE knownlogin",
     "CREATE ROLE x", "ALTER ROLE knownlogin_app SUPERUSER", "ALTER ROLE knownlogin PASSWORD 'x'", "CREATE DATABASE x",
     "ALTER SYSTEM SET log_statement = 'all'", "SELECT * FROM pg_authid", "SELECT * FROM alembic_version",
     "COPY users TO PROGRAM 'cat'", "SELECT pg_read_file('/etc/passwd')",

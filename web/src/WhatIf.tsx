@@ -55,7 +55,7 @@ export function WhatIf({ login, expired }: { login?: Incident; expired: () => vo
           login.decision === "allow" ? (
             "This was the first login ever, so it would be allowed at every cutoff."
           ) : (
-            "There were no earlier logins to compare it with, and the account is old. It needs a code at every cutoff."
+            "There were no earlier logins to compare it with, and it was not the first login of a new account. It needs a code at every cutoff."
           )
         ) : (
           <>

@@ -292,7 +292,7 @@ function Misses() {
           <h3>A thief who makes the very first login</h3>
           <p>
             There are no earlier logins to compare with. We let the first login of a new account in without a code and mark
-            it “no history”. An older account whose logins were all deleted always needs a code.
+            it “no history”. If an account has logged in before, or is older than 30 days, we ask for a code.
           </p>
         </li>
       </ul>

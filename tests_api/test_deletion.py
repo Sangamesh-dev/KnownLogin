@@ -275,14 +275,64 @@ def test_an_old_account_without_history_needs_a_code(ann, browser, db):
     assert browser().login().json()["status"] == "signed_in"   # the history has begun again
 
 
-def test_a_young_account_may_still_make_its_first_login(add_user, browser, db):
+@pytest.mark.parametrize("days, status", [(0, "signed_in"), (5, "signed_in"), (29, "signed_in"), (31, "code_needed")])
+def test_only_a_new_account_makes_its_first_login_without_a_code(add_user, browser, db, days, status):
     add_user()
-    age_account(db, 89)
-    assert browser().login().json()["status"] == "signed_in"
+    age_account(db, days)
+    assert browser().login().json()["status"] == status
 
 
-def test_the_code_for_an_empty_history_follows_the_setting(add_user, browser, db):
-    add_user()
-    age_account(db, 40)
-    db.execute("UPDATE limits SET login_days = 30")
-    assert browser().login().json()["status"] == "code_needed"
+@pytest.mark.parametrize("at_first, later", [(90, 90), (30, 365), (30, 90)])
+def test_a_deleted_history_needs_a_code_whatever_the_limit_is_now(ann, browser, db, at_first, later):
+    """The limit is no proof: it may have been shorter when the logins were deleted."""
+    db.execute("UPDATE login_attempts SET at = at - make_interval(days => %s)", [at_first + 1])
+    db.execute("UPDATE limits SET login_days = %s", [at_first])
+    db.execute("SELECT delete_old_logins()")
+    assert not ids(db, "login_attempts")
+    db.execute("UPDATE limits SET login_days = %s", [later])
+    assert browser(ABROAD).login().json()["status"] == "code_needed"   # also while the account counts as new
+    age_account(db, at_first + 10)
+    assert browser(ABROAD).login().json()["status"] == "code_needed"
+
+
+def test_a_thief_judged_on_the_only_login_cannot_just_come_back(add_user, browser, eva, db):  # noqa: F811
+    codes = add_user("bob")
+    thief = browser(ABROAD)
+    assert thief.login("bob").json()["status"] == "signed_in"   # the known gap: the first login of a new account
+    login = db.execute("SELECT max(id) FROM login_attempts").fetchone()[0]
+    assert eva.change(f"/analyst/logins/{login}/verdict", {"verdict": "takeover", "note": "not bob"}).status_code == 200
+    assert thief.get("/auth/me").status_code == 401
+    for _ in range(2):
+        assert thief.login("bob").json()["status"] == "code_needed"
+    person = browser()
+    challenge = person.login("bob").json()["challenge_id"]
+    assert person.post("/auth/mfa", json={"challenge_id": challenge, "code": codes.now()}).status_code == 200
+
+
+def test_only_a_completed_login_counts_as_one(add_user, browser, db):
+    def remembered():
+        return db.execute("SELECT has_logged_in FROM users").fetchone()[0]
+
+    codes = add_user(role="analyst")
+    assert browser().login(password="wrong").status_code == 401
+    person = browser()
+    challenge = person.login().json()["challenge_id"]
+    assert not remembered()
+    assert person.post("/auth/mfa", json={"challenge_id": challenge, "code": codes.now()}).status_code == 200
+    assert remembered()
+
+
+def test_the_migration_fills_it_in_for_existing_users(db):
+    alembic("downgrade", "0004")
+    try:
+        used, judged, tried, never = (add_user(db, name) for name in ("used", "judged", "tried", "never"))
+        db.execute("""INSERT INTO login_attempts (user_id, demo, at, decision, outcome, completed_at, trusted_at, verdict)
+                      VALUES (%s, false, now(), 'allow', 'succeeded', now(), now(), NULL),
+                             (%s, false, now(), 'allow', 'succeeded', now(), NULL, 'takeover'),
+                             (%s, false, now(), 'reject', 'wrong_password', NULL, NULL, NULL),
+                             (%s, false, now(), 'challenge', 'waiting_for_code', NULL, NULL, NULL)""",
+                   [used, judged, tried, tried])
+    finally:
+        alembic("upgrade", "head")
+    assert db.execute("SELECT name, has_logged_in FROM users ORDER BY id").fetchall() == [
+        ("used", True), ("judged", True), ("tried", False), ("never", False)]

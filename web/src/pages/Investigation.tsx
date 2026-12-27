@@ -142,7 +142,7 @@ function Decided({ login }: { login: Incident }) {
                 : "There were no earlier logins to compare it with. We cannot judge it."}
               {login.decision !== "allow" &&
                 login.role === "user" &&
-                " The account is older than the time we keep logins, so we asked for a code anyway."}
+                " Only the first login of a new account gets in without a code."}
             </p>
           )}
           <h3>Rules that fired</h3>

@@ -505,7 +505,7 @@ export const BOXES: Record<Place, Box> = {
     role: "Earlier logins",
     does: "It finds the user's earlier logins: which countries, providers, addresses and devices, and at what times.",
     why: "What is new for one person is normal for another.",
-    fails: "Without Postgres nobody is signed in. On a very first login there is nothing to compare, so a user is let in without a code. That is a blind spot. If the logins of an old account were all deleted, we always ask for a code.",
+    fails: "Without Postgres nobody is signed in. On a very first login there is nothing to compare, so a user is let in without a code. That is a blind spot. Any later login without a history always needs a code.",
   },
   rules: {
     name: "Seven rules",

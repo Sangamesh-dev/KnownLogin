@@ -42,7 +42,8 @@ def test_the_download_holds_the_own_data_in_plain_words(ann, bob, eva, risky, br
     assert reply.status_code == 200 and reply.headers["Cache-Control"] == "no-store"
     assert reply.headers["Content-Disposition"] == 'attachment; filename="knownlogin-data.json"'
     data = reply.json()
-    assert data["account"]["name"] == "ann" and len(data["logins"]) == len(rows(db, "ann")[1]) == 4
+    assert data["account"]["name"] == "ann" and data["account"]["has_logged_in"] is True
+    assert len(data["logins"]) == len(rows(db, "ann")[1]) == 4
     first, strange, mistyped, _ = data["logins"]
     assert (first["ip"], first["country"], first["decision"]) == (HOME, "NO", "Allowed without a code")
     assert first["reasons"] == ["There were no earlier logins to compare with"]

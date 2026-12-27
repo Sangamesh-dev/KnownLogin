@@ -35,7 +35,7 @@ Weights add up. A login at or above the threshold is challenged. The threshold i
 ## Known gaps
 - **No history:** a first-ever login has nothing to compare with, so only `FAILED_BURST` can fire. Takeovers of these accounts will mostly be missed.
   - *Correction, 27 December 2026:* they are **all** missed, not mostly. `FAILED_BURST` gives only 25 points, below the limit of 45, and the live API never asks for a code on a user's first login. In the final test this was 5 of the 16 labelled takeovers. The sentence above is kept as it was written before the results.
-  - *Change, 27 December 2026:* logins are now deleted after 90 days. An account that nobody used for that long would look like a first login, and a thief would get in. So an account older than the limit always needs a code when it has no logins left. A new account still does not.
+  - *Change, 27 December 2026:* logins are now deleted after 90 days. An account that nobody used for that long would look like a first login, and a thief would get in. So an account that has logged in before, or is older than 30 days, always needs a code when it has no history. That also holds when its only login was judged a takeover. Only the first login of a new account still gets in without one.
 - **Forgotten habits:** after 90 days an old country, device or network counts as new again. Real users get more questions, for example after a yearly holiday. We have not measured how many.
 - **Poisoned history:** an undetected takeover enters the user's history and makes the attacker look familiar later.
 - **Lockout pressure:** an attacker can trigger `FAILED_BURST` on purpose to annoy a real user.

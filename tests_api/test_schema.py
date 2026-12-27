@@ -92,7 +92,7 @@ def test_migration_2_keeps_all_week_4_data(db):
                       WHERE user_id = %s""", [eva, ann])
 
         def everything():
-            return [db.execute(f"SELECT to_jsonb(t) - 'sample' - 'deletable_at' - 'former_analyst' FROM {table} t ORDER BY id").fetchall()
+            return [db.execute(f"SELECT to_jsonb(t) - 'sample' - 'deletable_at' - 'former_analyst' - 'has_logged_in' FROM {table} t ORDER BY id").fetchall()
                     for table in ("users", "login_attempts", "analyst_log")]
         before = everything()
     finally:

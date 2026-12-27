@@ -19,6 +19,7 @@ from knownlogin_api.scoring import Login, Score, score
 CHALLENGE_COOKIE = "__Host-challenge"
 SESSION_SECONDS = 30 * 60
 CHALLENGE_SECONDS = 5 * 60
+NEW_ACCOUNT = timedelta(days=30)
 
 router = APIRouter(prefix="/auth")
 # Only for normal mode. Demo mode has its own login route, which takes a scenario name.
@@ -169,9 +170,8 @@ def sign_in(ctx: Context, response: Response, body: LoginRequest, ip: str | None
         scored = score(con, ctx.rules, user_id, seen, now)
         blocked = user.locked_until is not None and user.locked_until > now
         if scored.features["no_history"]:
-            # The clean-up may have emptied the history of an old account. Only a young one can be new here.
-            risky = con.execute("SELECT %s < %s - make_interval(days => login_days) FROM limits",
-                                [user.created_at, now]).fetchone()[0]
+            # Nothing to compare with. Only the very first login of a new account passes without a code.
+            risky = user.has_logged_in or user.created_at < now - NEW_ACCOUNT
         else:
             risky = scored.score >= ctx.rules.threshold
         if blocked:

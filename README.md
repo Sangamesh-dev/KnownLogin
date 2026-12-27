@@ -136,7 +136,7 @@ Behind your own proxy, use HTTPS, set `PUBLIC_ORIGIN` to the address people type
 - **Below 45: allow. 45 or more: ask for a code.** Analysts always need a code.
 - **Block:** only after 5 wrong codes in 15 minutes. New logins to that account are locked for 15 minutes, for the real user too, or until an analyst unlocks it. No score blocks anyone, because we never measured one.
 - **The first login of a new account is allowed and marked "no history".** The rules have nothing to compare it with. A thief who logs in first is not caught.
-- **An old account with no logins left always needs a code.** Logins are deleted after 90 days. Without this, a thief could use any account that nobody used for 90 days.
+- **Any other login without a history needs a code.** That is so when the old logins were deleted, when the only login was judged a takeover, and when nobody used the account in its first 30 days. The database remembers who has logged in before, so changing a setting does not reopen this.
 - A login joins the user's trusted history only after it fully succeeds, including the code.
 - When an analyst marks a login as "takeover", it leaves that history, and the user's sessions and waiting codes end. Correcting the verdict brings the login back, but not the sessions. Each change is logged with who, when and why.
 - Limits per minute: 20 logins and 20 codes per address, 10 logins per name. So someone can briefly keep a user out by trying their name again and again.

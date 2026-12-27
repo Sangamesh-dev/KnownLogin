@@ -35,7 +35,7 @@ sequenceDiagram
     alt The account is locked
         A->>P: Save the login as blocked
         A-->>B: Locked, try again later
-    else 45 points or more, an analyst, or an old account with no logins left
+    else 45 points or more, an analyst, or no history and not the first login of a new account
         A->>P: Save the login as waiting for a code
         A->>R: Keep the request for 5 minutes
         A-->>B: Ask for a 6-digit code
@@ -50,7 +50,7 @@ sequenceDiagram
     end
 ```
 
-Three exceptions to the limit of 45. The first login of a new account needs no code, because there is nothing to compare it with. An account that is older than the 90 days we keep logins, and has none left, always needs one. So does an analyst.
+Three exceptions to the limit of 45. The first login of a new account needs no code, because there is nothing to compare it with. Any other login without a history needs one: the account has logged in before (`has_logged_in`), or it is older than 30 days. So does an analyst.
 
 From the lock of the user's row to the saved login, everything is one transaction. Two logins of the same user at the same moment are handled one after the other.
 
@@ -58,7 +58,7 @@ From the lock of the user's row to the saved login, everything is one transactio
 
 | Table | One row is | Worth knowing |
 |---|---|---|
-| `users` | an account | Password as an Argon2 hash. Authenticator secret encrypted with `TOTP_KEY`, which is not in the database. Raising `session_version` ends all sessions of a user |
+| `users` | an account | Password as an Argon2 hash. Authenticator secret encrypted with `TOTP_KEY`, which is not in the database. Raising `session_version` ends all sessions of a user. The database itself sets `has_logged_in` at the first completed login, and the app cannot change it |
 | `login_attempts` | one try to log in | Place, device, points, rules that fired, decision, outcome and verdict. `trusted_at` is set only while the login counts as history |
 | `analyst_log` | a verdict or an unlock | Who, when and why. Nobody can change it. Entries go after 365 days, and lose their link and note when the user is deleted |
 | `limits` | the only row | How many days logins and log entries are kept, and how many accounts may be deleted in an hour. The app can only read it |

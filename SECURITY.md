@@ -35,8 +35,7 @@ I read every report, but I cannot promise a date. There is no reward. Only the n
 **What the rules miss**
 
 - **A thief in the usual country with a copied device gets in.** The rules caught 0.4% of the ones we simulated.
-- **The first login of a new account needs no code.** There is nothing to compare it with. An account older than 90 days with no logins left always needs one.
-- **If the only login of a new account is judged a takeover, its next login counts as a first login again.** It needs no code until the account is older than 90 days.
+- **The first login of a new account needs no code.** There is nothing to compare it with. If the account has logged in before, or is older than 30 days, a login without a history always needs one.
 
 **If someone takes over the app**
 

@@ -49,8 +49,9 @@ export function Privacy() {
       <section>
         <h2>Why old logins are deleted</h2>
         <p>
-          After {limits.login_days} days a login no longer helps much, so we delete it. This has a price: a country or device
-          you last used before that counts as new again, and we may ask you for a code. If no login is left, we always ask.
+          We delete each login after {limits.login_days} days, so that we hold less about you. This has a price: a country or
+          device you last used before that counts as new again, and we may ask you for a code. If you have logged in before
+          and no login is left, we always ask.
         </p>
       </section>
 
@@ -118,7 +119,7 @@ export function Privacy() {
 
 const stored = ({ login_days, log_days }: Limits) => [
   [
-    "Your account: name, role, date, a hash of the password and the encrypted authenticator secret",
+    "Your account: name, role, date, whether you ever logged in, a hash of the password and the encrypted authenticator secret",
     "To log you in",
     "Until the account is deleted",
   ],

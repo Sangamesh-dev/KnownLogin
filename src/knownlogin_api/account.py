@@ -63,7 +63,7 @@ def check_password(ctx: Context, me: SignedIn, password: str) -> str:
 
 def everything(con: psycopg.Connection, ctx: Context, user_id: int) -> dict[str, Any]:
     cursor = con.cursor(row_factory=dict_row)
-    account = cursor.execute("""SELECT name, role, created_at, locked_until, wrong_code_times
+    account = cursor.execute("""SELECT name, role, created_at, has_logged_in, locked_until, wrong_code_times
                                 FROM users WHERE id = %s""", [user_id]).fetchone()
     logins = cursor.execute(
         """SELECT at, ip, country, asn AS network_number, device, os AS operating_system, browser, decision, reasons,
