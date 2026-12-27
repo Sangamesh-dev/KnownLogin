@@ -38,7 +38,7 @@ KnownLogin compares each login with how that person usually logs in, and asks fo
 
 **Watch it in 28 seconds**
 
-https://github.com/user-attachments/assets/412fa352-205b-403d-95ec-452051b35e60
+https://github.com/user-attachments/assets/3fd91a93-b30c-4123-9267-8b6f6f9c6ac2
 
 ## How it scores a login
 
