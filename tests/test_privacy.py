@@ -28,6 +28,12 @@ def test_the_times_on_the_page_are_the_times_in_the_code():
     assert not re.search(r"\b(90|365)\b", PAGE)
 
 
+def test_the_page_and_the_document_name_all_that_a_login_holds():
+    assert "how much of it was new, points, what we decided and why, and an analyst's verdict" in PAGE
+    assert "the measured features, points, reasons, decision, result and verdict" in Path("docs/privacy.md").read_text(encoding="utf-8")
+    assert "what we measured to get them" in CODE["account.py"]
+
+
 def test_the_defaults_are_the_same_everywhere():
     for name, usual in (("LOGIN_RETENTION_DAYS", 90), ("LOG_RETENTION_DAYS", 365), ("ACCOUNT_DELETIONS_PER_HOUR", 10)):
         assert f"{name}={usual}\n" in Path(".env.example").read_text(encoding="utf-8")

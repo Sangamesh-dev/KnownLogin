@@ -23,7 +23,7 @@ VERDICTS = {"real_user": "Real user", "takeover": "Takeover"}
 ACTIONS = {"verdict": "An analyst judged a login", "unlock": "An analyst unlocked the account"}
 LEFT_OUT = [
     "Your password and your authenticator secret. We only keep the password as a hash and the secret encrypted.",
-    "The points of each login and the limit for a code. A thief could use them to avoid the check.",
+    "The points of each login, what we measured to get them, and the limit for a code. A thief could use them to avoid the check.",
     "What analysts wrote in their notes, and their names. Notes can contain points or name other people. Ask us, and "
     "a person will check what we can give you.",
 ]

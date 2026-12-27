@@ -124,7 +124,7 @@ const stored = ({ login_days, log_days }: Limits) => [
     "Until the account is deleted",
   ],
   [
-    "Each login: time, IP address, country, internet provider, device, system, browser, what we decided and why",
+    "Each login: time, IP address, country, internet provider, device, system, browser, how much of it was new, points, what we decided and why, and an analyst's verdict",
     "To compare your next login with it",
     `${login_days} days`,
   ],

@@ -9,7 +9,7 @@ The app shows the short version at `/privacy`.
 | Data | Purpose | How long | Likely legal basis |
 |---|---|---|---|
 | **Account:** name, role, date, whether anyone ever logged in, password as an Argon2 hash, encrypted authenticator secret | Logging in | Until the account is deleted | Contract, Art. 6(1)(b) |
-| **Logins:** time, IP address, country, internet provider, type of device, system, browser, the measured features, points, reasons, decision and result | Comparing the next login with them | 90 days | Legitimate interest in secure accounts, Art. 6(1)(f) |
+| **Logins:** time, IP address, country, internet provider, type of device, system, browser, the measured features, points, reasons, decision, result and verdict | Comparing the next login with them | 90 days | Legitimate interest in secure accounts, Art. 6(1)(f) |
 | **Tries with an unknown name:** the same, without the name | Noticing password guessing | 90 days | Legitimate interest |
 | **Analyst log:** who, when, which verdict or unlock, and a note | Checking the analysts' work | 365 days | Legitimate interest |
 | **Times of wrong codes, and the lock** | Stopping people who guess codes | Until the next right code, or until the account is deleted | Legitimate interest |
