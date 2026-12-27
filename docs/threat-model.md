@@ -50,6 +50,7 @@ The app's database user has no right to delete. It can call three fixed function
 | Change or delete a verdict in the log | Refused. Entries go only after 365 days. When an account is deleted, its entries lose the link to it and the note |
 | Remove an analyst | Refused. Only the owner can, and the log keeps a random ID for them |
 | Read data | Not stopped. The app needs to read it |
+| Add accounts, logins or log entries that are false | Not stopped. The app needs to add rows. It cannot change an existing password, role or log entry |
 
 ## Out of scope
 - Session theft after login, such as stolen cookies

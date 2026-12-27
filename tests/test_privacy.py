@@ -36,6 +36,15 @@ def test_the_defaults_are_the_same_everywhere():
         assert f"| `{name}` | {usual} |" in Path("README.md").read_text(encoding="utf-8")
 
 
+def test_the_documents_name_the_same_limits_and_no_address():
+    privacy, security = (Path(name).read_text(encoding="utf-8") for name in ("docs/privacy.md", "SECURITY.md"))
+    assert {"90 days", "365 days", "30 minutes", "5 minutes", "1 minute", "1 hour"} <= set(
+        re.findall(r"\d+ (?:days|minutes|minute|hour)", privacy))
+    assert "At most 10 accounts can be deleted in an hour" in privacy and "up to 10 accounts an hour" in security
+    assert set(re.findall(r"`(__Host-\w+)`", privacy)) == set(re.findall(r'\["(__Host-\w+)"', PAGE))
+    assert not re.search(r"[\w.]+@[\w.]+", privacy + security)
+
+
 def test_nobody_claims_compliance():
     texts = [PAGE, *(path.read_text(encoding="utf-8") for path in (*Path().glob("*.md"), *Path("docs").rglob("*.md")))]
     assert not re.search(r"GDPR[- ]compliant|complies with the GDPR|fully compliant", "".join(texts), re.I)

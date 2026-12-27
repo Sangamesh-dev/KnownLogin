@@ -239,6 +239,8 @@ Week 3: **the rules stay live.** XGBoost caught more **simulated** attacks in th
 - [Week 3 report](reports/week3.md)
 - [Threat model](docs/threat-model.md)
 - [Architecture and decisions](docs/architecture.md)
+- [Model card](MODEL_CARD.md) and [data card](DATA_CARD.md)
+- [Privacy](docs/privacy.md) and [security](SECURITY.md)
 - [Evaluation plan](docs/evaluation-plan.md)
 - [Decision rule for ML](docs/decision-rule.md)
 
