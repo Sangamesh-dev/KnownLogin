@@ -200,3 +200,20 @@ test("script tags in notes and device names are only text", async ({ page }) => 
   expect(await page.evaluate(() => [(window as any).hacked, document.querySelectorAll("img:not(.brand img)").length])).toEqual([undefined, 0]);
   await page.unrouteAll({ behavior: "ignoreErrors" }); // the list may be asking again right now
 });
+
+test("the privacy page is one click away and says what is stored", async ({ page, context }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  await expect(page).toHaveTitle("Privacy - KnownLogin");
+  await expect(page.getByRole("row", { name: /^Each login/ })).toContainText("90 days");
+  await expect(page.getByRole("row", { name: /^What analysts decided/ })).toContainText("365 days");
+  // Every cookie of this browser is explained.
+  const cookies = await context.cookies();
+  expect(cookies.length).toBeGreaterThan(0);
+  for (const { name } of cookies) await expect(page.getByRole("rowheader", { name, exact: true })).toBeVisible();
+  await accessible(page);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try a login");
+});

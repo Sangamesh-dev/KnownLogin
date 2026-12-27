@@ -135,7 +135,16 @@ function Decided({ login }: { login: Incident }) {
         <>
           <PointsBar reasons={login.reasons} score={login.score} limit={login.threshold} />
           {login.role === "analyst" && <p>This is an analyst, and analysts always need a code.</p>}
-          {login.no_history && <p>This was the first login ever, so there was nothing to compare it with. We cannot judge it.</p>}
+          {login.no_history && (
+            <p>
+              {login.decision === "allow"
+                ? "This was the first login ever, so there was nothing to compare it with. We cannot judge it."
+                : "There were no earlier logins to compare it with. We cannot judge it."}
+              {login.decision !== "allow" &&
+                login.role === "user" &&
+                " The account is older than the time we keep logins, so we asked for a code anyway."}
+            </p>
+          )}
           <h3>Rules that fired</h3>
           <Reasons reasons={login.reasons} score={login.score} codes />
         </>

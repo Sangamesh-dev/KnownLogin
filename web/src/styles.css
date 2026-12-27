@@ -1685,6 +1685,37 @@ html:has(.how) {
   vertical-align: top;
 }
 
+/* Privacy */
+
+.privacy {
+  display: grid;
+  gap: 32px;
+  max-width: 900px;
+}
+
+.privacy > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.privacy p,
+.privacy ul {
+  max-width: 68ch;
+}
+
+.stored {
+  width: 100%;
+}
+
+.stored th:first-child {
+  width: 46%;
+}
+
+.stored :is(th, td):last-child {
+  padding-right: 0;
+}
+
 /* How we chose the rules */
 
 .flow.study {

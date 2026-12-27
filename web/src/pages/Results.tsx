@@ -227,7 +227,7 @@ export function Results({ expired }: { expired: () => void }) {
             country may be easier to notice, and the rules give those the most points.
           </li>
           <li>
-            <b>First logins are a blind spot.</b> There is nothing to compare them with, so we never ask for a code there.
+            <b>First logins are a blind spot.</b> There is nothing to compare them with, so a new account gets in without a code.
           </li>
           <li>
             <b>A good copy gets through.</b> A thief in the usual country who copies the device looks like the user. That is

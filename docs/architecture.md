@@ -10,10 +10,10 @@ Everything here was read from the code on 27 December 2026. The same picture, wi
 | Part | What it does | What it stores |
 |---|---|---|
 | **Browser** (React) | Shows the pages. It decides nothing. | The theme ("light" or "dark"), and cookies that scripts cannot read |
-| **API** (FastAPI) | Checks the password, adds up the points, decides, serves the web app | Nothing. Its files are read-only |
+| **API** (FastAPI) | Checks the password, adds up the points, decides, serves the web app | Only a small log of requests that names nobody. Its files are read-only |
 | **Postgres** | Finds the earlier logins and runs the seven rules in one query | Users, login attempts, analyst log |
 | **Redis** | Lets things expire on their own | Sessions, requests for a code, demo visitors, counts of tries. In memory only |
-| **Migrations** (Alembic) | Creates the tables and sets the rights at each start, then stops | Nothing |
+| **Migrations** (Alembic) | Creates the tables and sets the rights and limits at each start, then stops | Nothing |
 
 ## One login
 
@@ -35,7 +35,7 @@ sequenceDiagram
     alt The account is locked
         A->>P: Save the login as blocked
         A-->>B: Locked, try again later
-    else 45 points or more, or an analyst
+    else 45 points or more, an analyst, or an old account with no logins left
         A->>P: Save the login as waiting for a code
         A->>R: Keep the request for 5 minutes
         A-->>B: Ask for a 6-digit code
@@ -50,7 +50,7 @@ sequenceDiagram
     end
 ```
 
-Two exceptions to the limit of 45: a user's first login is never asked for a code, because there is nothing to compare it with, and an analyst always needs one.
+Three exceptions to the limit of 45. The first login of a new account needs no code, because there is nothing to compare it with. An account that is older than the 90 days we keep logins, and has none left, always needs one. So does an analyst.
 
 From the lock of the user's row to the saved login, everything is one transaction. Two logins of the same user at the same moment are handled one after the other.
 
@@ -60,20 +60,30 @@ From the lock of the user's row to the saved login, everything is one transactio
 |---|---|---|
 | `users` | an account | Password as an Argon2 hash. Authenticator secret encrypted with `TOTP_KEY`, which is not in the database. Raising `session_version` ends all sessions of a user |
 | `login_attempts` | one try to log in | Place, device, points, rules that fired, decision, outcome and verdict. `trusted_at` is set only while the login counts as history |
-| `analyst_log` | a verdict or an unlock | Who, when and why. It can only grow |
+| `analyst_log` | a verdict or an unlock | Who, when and why. Nobody can change it. Entries go after 365 days, and lose their link and note when the user is deleted |
+| `limits` | the only row | How many days logins and log entries are kept, and how many accounts may be deleted in an hour. The app can only read it |
+| `account_deletions` | the only row | The times of the last deletions, without names. The app cannot read or change it |
 
 The demo and normal mode use the same tables, with a `demo` column. Demo users are deleted after an hour, with their logins and verdicts.
 
 ## Security boundaries
 
 - **Browser and API.** Anything from a browser can be faked. In normal mode the country and network come from the connection. The device comes from the browser's own description, which a thief can copy. Changes need the right `Origin`, and most also a token against forged requests. Bodies above 10,000 bytes are refused.
-- **API and data.** The API uses the database user `knownlogin_app`. It cannot delete rows, change tables or change a finished login beyond the listed columns. Expired demo data is deleted by one fixed database function. The database itself refuses to remove a verdict or change the log.
+- **API and data.** The API uses the database user `knownlogin_app`. It has no right to delete rows, change tables or change a finished login beyond the listed columns. It can only call three fixed functions, for expired demo data, old logins and a single account ([decision 6](decisions/006-delete-through-functions.md)). The database itself refuses to remove a verdict or change the log.
 - **Owner's password.** Only the migration step gets it.
 - **Users and analysts.** Only analysts see other people's logins. In the demo, visitors see their own and the sample data.
 - **Network.** Only the API has a port, and only on this computer (`127.0.0.1:8000`). The containers share one Docker network, so passwords keep them apart, not the network.
 - **Container.** The API runs as a normal user, with a read-only disk, no Linux capabilities and no way to gain rights.
 
 A thief who steals the code or takes over the user's device gets in. See the [threat model](threat-model.md).
+
+## Logs
+
+The API writes its own small log to the Docker volume `logs`: time, method, route name, status and duration. It has no IP address, no text from the address and no names. Once a minute it adds how many logins were refused and how many requests hit a limit. It keeps at most 10 files of 2 MB, and deletes a file two weeks after its last line. Errors show where they happened but not their message, and Postgres does not repeat rows or statements in its log.
+
+```powershell
+docker compose exec api tail -n 50 logs/requests.log
+```
 
 ## When something fails
 
@@ -133,7 +143,6 @@ The first measurement showed two problems, both fixed: the script was sent witho
 
 - Several copies of the API behind a load balancer. They keep nothing in memory between requests, but the cleaning job for demo data should then run only once.
 - Postgres and Redis on their own machines, in networks of their own, with encrypted connections, backups and a second copy.
-- Old logins moved out of the main table by age, because it only grows today.
 - A shorter history for very active users, because the query reads all their trusted logins.
 - Alerts when Redis or Postgres fails, or when the share of logins that need a code changes suddenly.
 - New points and a new limit from real data. The current ones come from synthesized data.
@@ -145,3 +154,4 @@ The first measurement showed two problems, both fixed: the script was sent witho
 3. [Redis for sessions and requests for a code](decisions/003-redis-for-sessions.md)
 4. [Cookies instead of tokens in the browser](decisions/004-cookies-over-tokens.md)
 5. [An account locks only after wrong codes](decisions/005-lock-after-wrong-codes.md)
+6. [Deleting only through fixed database functions](decisions/006-delete-through-functions.md)

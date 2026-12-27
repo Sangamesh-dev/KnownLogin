@@ -7,6 +7,7 @@ import { HowItWorks, TABS } from "./pages/HowItWorks";
 import { LogIn } from "./pages/LogIn";
 import { Logins } from "./pages/Logins";
 import { NotFound } from "./pages/NotFound";
+import { Privacy } from "./pages/Privacy";
 import { Results } from "./pages/Results";
 import { TryLogin, type Attempt } from "./pages/TryLogin";
 import { Message } from "./parts";
@@ -39,8 +40,9 @@ export function App() {
     return account ? [["/", "Your account"], ...(account.role === "analyst" ? ANALYST_PAGES : [])] : [];
   }, [demo, account]);
   const logInFirst = demo === false && !account;
-  const unknown = page !== "/" && !ANALYST_PAGES.some(([path]) => path === page);
-  const title = unknown ? "Page not found" : logInFirst ? "Log in" : (pages.find(([path]) => path === page)?.[1] ?? "Page not found");
+  const privacy = page === "/privacy"; // for everyone, also when nobody is signed in
+  const unknown = page !== "/" && !privacy && !ANALYST_PAGES.some(([path]) => path === page);
+  const title = unknown ? "Page not found" : privacy ? "Privacy" : logInFirst ? "Log in" : (pages.find(([path]) => path === page)?.[1] ?? "Page not found");
 
   // On a small screen the panel takes the whole page. Without this, the menu would show first and then disappear.
   const opensPanel = Boolean(incident) && !problem && !ended && (!ready || pages.some(([path]) => path === "/logins"));
@@ -117,6 +119,8 @@ export function App() {
   let content: ReactNode;
   if (unknown) {
     content = <NotFound demo={demo !== false} />;
+  } else if (privacy) {
+    content = <Privacy />;
   } else if (problem) {
     content = (
       <Message action={<button type="button" onClick={() => startAgain(false)}>Try again</button>}>{problem}</Message>
@@ -128,7 +132,7 @@ export function App() {
       <Message action={<button type="button" onClick={() => startAgain(Boolean(demo))}>{demo ? "Start again" : "Log in again"}</button>}>
         {demo
           ? "Your temporary user and its logins were deleted after an hour. Start again with a new one."
-          : "You are signed out. A login lasts 30 minutes, and marking a login as a takeover ends it early."}
+          : "You are signed out. A login lasts 30 minutes. A takeover verdict or signing out everywhere ends it early."}
       </Message>
     );
   } else if (logInFirst) {
@@ -198,7 +202,7 @@ export function App() {
         <footer>
           <p>
             Built by Sangamesh Dandin. <a href="https://github.com/Sangamesh-dev">GitHub</a>{" "}
-            <a href="https://sangamesh-dev.github.io">Website</a>
+            <a href="https://sangamesh-dev.github.io">Website</a> <Link href="/privacy">Privacy</Link>
           </p>
           <p>The research data is synthesized and the demo users are invented.</p>
         </footer>

@@ -100,6 +100,13 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
     def mode() -> dict:
         return {"demo": settings.demo_mode}
 
+    @app.get("/limits")
+    def limits(ctx: Ctx) -> dict:
+        """For the privacy page. The migration step writes them from the settings."""
+        with ctx.pool.connection() as con:
+            login_days, log_days = con.execute("SELECT login_days, log_days FROM limits").fetchone()
+        return {"login_days": login_days, "log_days": log_days}
+
     if settings.demo_mode:
         app.include_router(demo.router)
     else:

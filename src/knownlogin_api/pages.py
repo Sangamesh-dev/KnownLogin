@@ -30,6 +30,7 @@ router = APIRouter(include_in_schema=False)
 @router.get("/how-it-works")
 @router.get("/how-it-works/system")
 @router.get("/how-it-works/rules")
+@router.get("/privacy")
 def page() -> FileResponse:
     return FileResponse(FOLDER / "index.html")
 

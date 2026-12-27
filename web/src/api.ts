@@ -21,6 +21,12 @@ export interface Visitor {
   threshold: number;
 }
 
+/** How many days logins and the entries of the analyst log are kept. */
+export interface Limits {
+  login_days: number;
+  log_days: number;
+}
+
 /** Who is reading the analyst pages. */
 export interface Reader {
   user: string;
@@ -157,6 +163,7 @@ async function call<T>(path: string, body?: unknown, csrf?: string): Promise<T> 
 
 export const api = {
   mode: () => call<{ demo: boolean }>("/mode"),
+  limits: () => call<Limits>("/limits"),
   sameVisitor: () => call<Visitor | null>("/demo/visitor"),
   newVisitor: () => call<Visitor>("/demo/visitor", {}),
   login: (me: Visitor, scenario: ScenarioName) =>

@@ -6,18 +6,18 @@ type Part = "browser" | "api" | "redis" | "db" | "migrate";
 
 const PARTS: [part: Part, name: string, tool: string | undefined, group: Group, role: string, stores: string][] = [
   ["browser", "Browser", "React", "browser", "On the visitor's own device", "Light or dark mode, and cookies that scripts cannot read."],
-  ["api", "API", "FastAPI", "server", "Checks, scores and decides", "Nothing. Its own files are read-only."],
+  ["api", "API", "FastAPI", "server", "Checks, scores and decides", "Only a small log of requests that names nobody. Its own files are read-only."],
   ["redis", "Redis", "Redis", "data", "Things that expire", "Sessions, requests for a code and counts of tries. In memory only."],
-  ["db", "Postgres", undefined, "data", "Things that stay", "Users, login attempts and the analyst log. Passwords as Argon2 hashes, authenticator secrets encrypted."],
-  ["migrate", "Migrations", undefined, "server", "Run at each start, then stop", "Nothing. They create the tables and set the rights."],
+  ["db", "Postgres", undefined, "data", "Things that stay longer", "Users, login attempts and the analyst log. Passwords as Argon2 hashes, authenticator secrets encrypted."],
+  ["migrate", "Migrations", undefined, "server", "Run at each start, then stop", "Nothing. They create the tables and set the rights and limits."],
 ];
 const ICON = { browser: "browser", api: "api", redis: "redis", db: "history", migrate: "migrate" } as const;
 
 const CONNECTIONS: [from: string, to: string, leg: `${Part} ${Part}`, how: string, say: string][] = [
   ["Browser", "API", "browser api", "Port 8000, and only from this computer. The API accepts changes only from our own page.", "The browser sends every login to the API and talks to nothing else."],
   ["API", "Redis", "api redis", "With a password. Redis has no port outside Docker.", "The API keeps sessions and counts of tries in Redis, which forgets them after a while."],
-  ["API", "Postgres", "api db", "As the user knownlogin_app, which cannot delete rows or change tables. Postgres has no port outside Docker.", "The API reads and adds logins in Postgres, but it cannot delete them."],
-  ["Migrations", "Postgres", "migrate db", "As the owner of the tables. Nothing else in the live system gets this password.", "At each start, the migrations prepare the tables in Postgres and then stop."],
+  ["API", "Postgres", "api db", "As the user knownlogin_app, which has no right to delete rows or change tables. It can only call fixed functions that delete one account or old data. Postgres has no port outside Docker.", "The API reads and adds logins in Postgres. It can delete only through fixed functions with limits."],
+  ["Migrations", "Postgres", "migrate db", "As the owner of the tables. Nothing else in the live system gets this password.", "At each start, the migrations prepare the tables and the limits in Postgres and then stop."],
 ];
 const STEP_MS = 4000;
 const LEGS = CONNECTIONS.map(([, , leg]) => leg);
@@ -29,7 +29,7 @@ const BOUNDARIES = [
   ],
   [
     "Between the API and the data",
-    "Someone who broke into the API could read the data and add logins. They could not delete logins or remove a verdict.",
+    "Someone who broke into the API could read the data and add logins. They could not empty the tables or remove a verdict. They could delete accounts one by one, but the database stops that after 10 in an hour, unless the owner chose another number.",
   ],
   [
     "Between users and analysts",

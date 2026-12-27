@@ -52,7 +52,11 @@ export function WhatIf({ login, expired }: { login?: Incident; expired: () => vo
         ) : login.role === "analyst" ? (
           "This is an analyst, who always needs a code. The cutoff changes nothing here."
         ) : login.no_history ? (
-          "This was the first login ever, so it would be allowed at every cutoff."
+          login.decision === "allow" ? (
+            "This was the first login ever, so it would be allowed at every cutoff."
+          ) : (
+            "There were no earlier logins to compare it with, and the account is old. It needs a code at every cutoff."
+          )
         ) : (
           <>
             {login.decision === "block" ? "Without the lock, at" : "At"} {now.cutoff}, this login with {login.score} points would be:{" "}

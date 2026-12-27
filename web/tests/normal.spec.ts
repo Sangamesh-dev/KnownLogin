@@ -53,6 +53,10 @@ test("a normal user logs in and out, and sees nothing of the demo or of the anal
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await accessible(page);
 
+  await page.getByRole("link", { name: "Privacy" }).click(); // for everyone, before any login
+  await expect(page.getByText("What is stored, why and for how long")).toBeVisible();
+  await page.goBack();
+
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("alert")).toHaveText("Enter your name and your password.");
   await expect(page.getByLabel("Name", { exact: true })).toBeFocused();

@@ -291,8 +291,8 @@ function Misses() {
         <li className="panel">
           <h3>A thief who makes the very first login</h3>
           <p>
-            There are no earlier logins to compare with. We let a user's first login in without a code and mark it “no
-            history”.
+            There are no earlier logins to compare with. We let the first login of a new account in without a code and mark
+            it “no history”. An older account whose logins were all deleted always needs a code.
           </p>
         </li>
       </ul>

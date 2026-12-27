@@ -426,7 +426,7 @@ const PLAYERS = [
     start: "Five parts and four connections.",
     arrows: ["browser api", "api redis", "api db", "migrate db"],
     boxes: ["api", "redis", "db", "db"],
-    says: ["talks to nothing else", "sessions and counts of tries", "cannot delete them", "and then stop"],
+    says: ["talks to nothing else", "sessions and counts of tries", "only through fixed functions with limits", "and then stop"],
     result: "Only the API can be reached from outside Docker.",
     ms: 4000,
   },

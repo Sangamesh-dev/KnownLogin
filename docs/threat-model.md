@@ -35,12 +35,25 @@ Weights add up. A login at or above the threshold is challenged. The threshold i
 ## Known gaps
 - **No history:** a first-ever login has nothing to compare with, so only `FAILED_BURST` can fire. Takeovers of these accounts will mostly be missed.
   - *Correction, 27 December 2026:* they are **all** missed, not mostly. `FAILED_BURST` gives only 25 points, below the limit of 45, and the live API never asks for a code on a user's first login. In the final test this was 5 of the 16 labelled takeovers. The sentence above is kept as it was written before the results.
+  - *Change, 27 December 2026:* logins are now deleted after 90 days. An account that nobody used for that long would look like a first login, and a thief would get in. So an account older than the limit always needs a code when it has no logins left. A new account still does not.
+- **Forgotten habits:** after 90 days an old country, device or network counts as new again. Real users get more questions, for example after a yearly holiday. We have not measured how many.
 - **Poisoned history:** an undetected takeover enters the user's history and makes the attacker look familiar later.
 - **Lockout pressure:** an attacker can trigger `FAILED_BURST` on purpose to annoy a real user.
+
+## Someone who takes over the app
+The app's database user has no right to delete. It can call three fixed functions, and their limits are in a table that only the owner can write.
+
+| They try to | What happens |
+|---|---|
+| Delete all accounts | The database stops after 10 in an hour. They could still delete 10 every hour until someone notices |
+| Delete all logins | Only logins older than the limit go, and they cannot change the limit |
+| Change or delete a verdict in the log | Refused. Entries go only after 365 days. When an account is deleted, its entries lose the link to it and the note |
+| Remove an analyst | Refused. Only the owner can, and the log keeps a random ID for them |
+| Read data | Not stopped. The app needs to read it |
 
 ## Out of scope
 - Session theft after login, such as stolen cookies
 - Malware or remote control on the user's own device
 - Attackers who also defeat MFA, SIM swaps and account recovery abuse
-- Insiders and attacks on the service itself
+- Insiders, except for the limits above, and other attacks on the service itself
 - People who share an account with permission

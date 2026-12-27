@@ -39,7 +39,7 @@ The project was built in five weeks: is the dataset good enough (1), rules again
   <img src="docs/diagrams/architecture-light.svg" alt="The browser talks only to the API. The API uses Redis and Postgres. Migrations prepare Postgres at each start. All but the browser run in Docker on one computer." width="800">
 </picture>
 
-**How it works** in the app follows a login step by step, shows the system and explains how we chose the rules. [Architecture](docs/architecture.md) has the details: the login sequence, tables, security boundaries, failures, speed and the reasons behind five decisions.
+**How it works** in the app follows a login step by step, shows the system and explains how we chose the rules. [Architecture](docs/architecture.md) has the details: the login sequence, tables, security boundaries, failures, speed and the reasons behind six decisions.
 
 ## Run it
 
@@ -93,8 +93,8 @@ docker compose --profile web-test run --rm --build web-tests
 - Each visitor gets a temporary user with 40 invented earlier logins. After an hour it is deleted, with its logins and verdicts.
 - Visitors see and judge only their own logins. The sample logins are the same for everyone and read-only.
 - Internet providers have invented names. One click is enough for a verdict, because the note is already filled in. In normal mode an analyst has to write one.
-- The database enforces the rest: verdicts on real accounts can never be changed or deleted, and a demo verdict only after its hour.
-- The app has its own database user, `knownlogin_app`. It cannot delete rows, change tables or switch off that protection. Expired demo data goes through one fixed database function. Only the migration step gets the owner's password.
+- The database enforces the rest: nobody can change a verdict in the log of real accounts, and it stays for 365 days. A demo verdict goes after its hour.
+- The app has its own database user, `knownlogin_app`. It has no right to delete rows, change tables or switch off that protection. It can only call three fixed database functions: one for expired demo data, one for old logins, and one that deletes a single account and stops after 10 in an hour. Only the migration step gets the owner's password.
 
 ### "What if?"
 
@@ -122,6 +122,12 @@ docker compose run --rm api python -m knownlogin_api.users NAME --analyst
 
 They log in at http://localhost:8000. Analysts see all logins, and can unlock an account that five wrong codes have locked. A login lasts 30 minutes.
 
+Users can download their data, delete their account and sign out everywhere. Analysts cannot delete themselves, because someone could give a false verdict and then erase who gave it. Only the owner can remove an analyst. The log then shows a random ID in place of the name:
+
+```powershell
+docker compose run --rm migrate python -m knownlogin_api.remove_analyst NAME
+```
+
 Behind your own proxy, use HTTPS, set `PUBLIC_ORIGIN` to the address people type, and `TRUSTED_PROXIES` to the proxy's network. On a laptop, Docker hides the real address, so country and network are unknown and never count as new.
 
 ### How it decides
@@ -129,17 +135,31 @@ Behind your own proxy, use HTTPS, set `PUBLIC_ORIGIN` to the address people type
 - **Wrong password:** the same reply whether or not the account exists. It counts as a failure.
 - **Below 45: allow. 45 or more: ask for a code.** Analysts always need a code.
 - **Block:** only after 5 wrong codes in 15 minutes. New logins to that account are locked for 15 minutes, for the real user too, or until an analyst unlocks it. No score blocks anyone, because we never measured one.
-- **First-ever logins are allowed and marked "no history".** The rules have nothing to compare them with. A thief who logs in first is not caught.
+- **The first login of a new account is allowed and marked "no history".** The rules have nothing to compare it with. A thief who logs in first is not caught.
+- **An old account with no logins left always needs a code.** Logins are deleted after 90 days. Without this, a thief could use any account that nobody used for 90 days.
 - A login joins the user's trusted history only after it fully succeeds, including the code.
 - When an analyst marks a login as "takeover", it leaves that history, and the user's sessions and waiting codes end. Correcting the verdict brings the login back, but not the sessions. Each change is logged with who, when and why.
 - Limits per minute: 20 logins and 20 codes per address, 10 logins per name. So someone can briefly keep a user out by trying their name again and again.
 - The device comes from the browser's own User-Agent text, which a thief can fake.
+
+### Privacy
+
+The app has a page **Privacy** that says what is stored, why and for how long. It was designed with GDPR principles in mind. Details and open points are in [docs/privacy.md](docs/privacy.md).
+
+| Setting in `.env` | Default | What it does |
+|---|---|---|
+| `LOGIN_RETENTION_DAYS` | 90 | Older logins are deleted. At least 30 |
+| `LOG_RETENTION_DAYS` | 365 | Older entries of the analyst log are deleted. Never shorter than the logins |
+| `ACCOUNT_DELETIONS_PER_HOUR` | 10 | The database refuses more |
+
+They work after the next `docker compose up -d --wait`. Only the migration step can write them, so someone who takes over the app cannot change them.
 
 ### Where live differs from what we tested
 
 The live rules and scores equal the offline code exactly, and a test proves it on random histories. But what goes in is different:
 
 - **Only fully completed logins enter the history.** In the dataset, every successful login did.
+- **Old logins are deleted after 90 days.** In our tests every earlier login counted, so we have no numbers for this.
 - **Takeovers can be removed from the history.** In the dataset they stayed.
 - **The live device parser is different.** On 100,000 train logins it agreed with the dataset on 91.6% of device types, 96.6% of systems and 62.7% of browsers (`scripts/check_device_parser.py`).
 - Country and network come from DB-IP, not from the dataset's source.

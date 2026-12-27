@@ -364,7 +364,7 @@ function FilterForm({ filters, change, startingLogins }: {
               checked={Boolean(filters.no_history)}
               onChange={(event) => change("no_history", event.target.checked ? "true" : "")}
             />
-            Only first-ever logins
+            Only logins with no history
           </label>
           {startingLogins && (
             <label className="check">
