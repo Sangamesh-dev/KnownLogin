@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { accessible, enterCode, expect, heading, logIn, openIncident, test } from "./kit";
 
 test("everything works with only the keyboard", async ({ page }) => {
@@ -84,6 +85,68 @@ test("the panel has its own address: row, reload, Back, Esc and a kept draft", a
   await expect(page).toHaveURL("/logins");
   await expect(row).toBeFocused();
   await accessible(page);
+});
+
+const WAITING = ["Waiting for the sign-in code. Nobody is signed in yet.", "Waiting for the code"] as const;
+const NEVER = ["Nobody got in. The code was never entered.", "Code never entered"] as const;
+
+/** One tab waits for a code, the other has that login open. Both belong to the same visitor. */
+async function watchWaitingLogin(page: Page) {
+  const other = await page.context().newPage();
+  await other.goto("/");
+  await logIn(other, /^New country/);
+  await other.getByRole("button", { name: "Fill it in" }).waitFor();
+  await page.goto("/logins");
+  await page.locator("table.logins tbody a").first().click();
+  const says = async ([panel, table]: readonly [string, string]) => {
+    await expect(page.locator(".investigation")).toContainText(panel, { timeout: 8000 });
+    await expect(page.locator("tr.open td").last()).toContainText(table, { timeout: 200 }); // at the same moment
+  };
+  await says(WAITING);
+  return { other, says };
+}
+
+test("while the panel is open, the right code changes it and the table together", async ({ page }) => {
+  const { other, says } = await watchWaitingLogin(page);
+  await page.getByLabel("Note").fill("Half a note");
+  await enterCode(other);
+  await says(["Let in after the right sign-in code.", "Signed in"]);
+  await expect(page.locator(".investigation")).toContainText("Right code. Let in");
+  await expect(page.getByLabel("Note")).toHaveValue("Half a note");
+});
+
+test("while the panel is open, a lock changes it and the table together", async ({ page }) => {
+  const { other, says } = await watchWaitingLogin(page);
+  const right = await other.locator(".big").textContent();
+  await other.getByLabel("Sign-in code").fill(right === "000000" ? "000001" : "000000");
+  for (let tries = 1; tries <= 5; tries++) {
+    const answered = other.waitForResponse("**/auth/mfa");
+    await other.getByRole("button", { name: "Finish login" }).click();
+    await answered;
+  }
+  await says(["Too many wrong codes. This account was locked for a short time.", "Locked out"]);
+  await expect(page.locator(".investigation .label").first()).toHaveText("Blocked");
+});
+
+test("a code that ran out changes the panel and the table together, also when the list is paused", async ({ page }) => {
+  // tests_api checks when the server says so. Here nobody waits five minutes for it.
+  let ranOut = false;
+  await page.route("**/analyst/logins**", async (route) => {
+    const reply = await route.fetch();
+    const text = await reply.text();
+    await route.fulfill({ response: reply, body: ranOut ? text.replaceAll('"waiting_for_code"', '"code_expired"') : text });
+  });
+  const { says } = await watchWaitingLogin(page);
+  await page.getByRole("button", { name: "Pause", includeHidden: true }).dispatchEvent("click");
+  ranOut = true;
+  await says(NEVER);
+  await accessible(page);
+});
+
+test("a takeover verdict ends the wait in the panel and the table", async ({ page }) => {
+  const { says } = await watchWaitingLogin(page);
+  await page.getByRole("button", { name: "Takeover" }).click();
+  await says(NEVER);
 });
 
 test("new logins are counted, not pushed in, and Pause stops asking", async ({ page }) => {

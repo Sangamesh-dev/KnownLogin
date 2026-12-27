@@ -1,19 +1,23 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, explain, type Field, type Incident, type Reader, type Verdict } from "../api";
+import { api, ApiError, explain, type Field, type Incident, type LoginRow, type Reader, type Verdict } from "../api";
 import { DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
 import { WhatIf } from "../WhatIf";
 import { country, deviceType, ending, localHours, time, VERDICTS } from "../words";
 
+const WAITING_SECONDS = 5;
+
 interface Props {
   id: number;
+  row?: LoginRow; // the same login in the table, if it is on this page
   me: Reader;
   close: () => void;
+  loaded: (login: Incident) => void;
   changed: () => void;
   expired: () => void;
 }
 
-export function Investigation({ id, me, close, changed, expired }: Props) {
-  const [login, setLogin] = useState<Incident>();
+export function Investigation({ id, row, me, close, loaded, changed, expired }: Props) {
+  const [answer, setAnswer] = useState<Incident>();
   const [problem, setProblem] = useState<string>();
   const title = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -26,7 +30,9 @@ export function Investigation({ id, me, close, changed, expired }: Props) {
   const load = useCallback(async () => {
     setProblem(undefined);
     try {
-      setLogin(await api.incident(id));
+      const found = await api.incident(id);
+      setAnswer(found);
+      loaded(found);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (error.status === 401) expired();
@@ -38,12 +44,26 @@ export function Investigation({ id, me, close, changed, expired }: Props) {
         );
       else setProblem(explain(error));
     }
-  }, [id, me.demo, expired]);
+  }, [id, me.demo, loaded, expired]);
   useEffect(() => {
-    setLogin(undefined);
+    setAnswer(undefined);
     void load();
     document.title = `Incident ${id} - KnownLogin`;
   }, [id, load]);
+
+  // How the login ended comes from the row, so that the panel and the table can never differ. If the
+  // table was newer, ask again for the rest.
+  const login = answer && row?.id === answer.id ? { ...answer, decision: row.decision, outcome: row.outcome, verdict: row.verdict } : answer;
+  const behind = login?.outcome !== answer?.outcome || login?.verdict !== answer?.verdict;
+  useEffect(() => {
+    if (behind) void load();
+  }, [behind, load]);
+  const waiting = login?.outcome === "waiting_for_code";
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => document.hidden || void load(), WAITING_SECONDS * 1000);
+    return () => window.clearInterval(timer);
+  }, [waiting, load]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

@@ -6,7 +6,7 @@ import pytest
 from conftest import ABROAD, CAFE, HOME, Browser
 from test_demo import EXPECTED, Visitor, demo_app  # noqa: F401
 from test_login import attempts
-from test_mfa import enter, wrong
+from test_mfa import enter, risky, wrong  # noqa: F401
 
 from knownlogin_api import demo
 
@@ -120,6 +120,52 @@ def test_an_incident_explains_itself(eva, browser):
     block = datetime.fromisoformat(incident["at"]).astimezone(UTC).hour // 6
     assert incident["compared"]["part_of_day_utc"]["this_login"] == \
         ["00:00-06:00", "06:00-12:00", "12:00-18:00", "18:00-24:00"][block]
+
+
+def outcome(analyst, login_id):
+    """How a login ended. The panel, the table and the table's filter must always say the same."""
+    panel = analyst.get(f"/analyst/logins/{login_id}").json()["outcome"]
+    table = {row["id"]: row["outcome"] for row in analyst.get("/analyst/logins").json()["logins"]}
+    assert panel == table[login_id]
+    for one in ("waiting_for_code", "code_expired", "succeeded", "blocked"):
+        assert (login_id in ids(analyst.get(f"/analyst/logins?outcome={one}"))) == (one == panel), one
+    return panel
+
+
+def test_a_login_waits_only_while_its_code_can_be_entered(eva, risky, db):
+    risky()   # 3
+    assert outcome(eva, 3) == "waiting_for_code"
+    db.execute("UPDATE login_attempts SET at = now() - interval '4 minutes 50 seconds' WHERE id = 3")
+    assert outcome(eva, 3) == "waiting_for_code"
+    db.execute("UPDATE login_attempts SET at = now() - interval '5 minutes' WHERE id = 3")
+    assert outcome(eva, 3) == "code_expired"
+
+
+def test_after_the_right_code_a_login_never_reads_as_expired(eva, ann, risky, db):
+    assert enter(risky(), ann.now()).status_code == 200
+    assert outcome(eva, 3) == "succeeded"
+    db.execute("UPDATE login_attempts SET at = at - interval '1 hour' WHERE id = 3")
+    assert outcome(eva, 3) == "succeeded"
+
+
+def test_a_locked_account_waits_for_no_code(eva, ann, risky, db):
+    risky()   # 3, left open in another browser
+    guessing = risky()   # 4
+    for _ in range(5):
+        enter(guessing, wrong(ann))
+    assert (outcome(eva, 3), outcome(eva, 4)) == ("code_expired", "blocked")
+    db.execute("UPDATE login_attempts SET at = at - interval '1 hour' WHERE id = 4")
+    assert outcome(eva, 4) == "blocked"
+
+
+def test_a_takeover_verdict_ends_the_wait_but_not_for_later_logins(eva, ann, risky):
+    risky()   # 3
+    other = risky()   # 4
+    judge(eva, 3, "takeover")
+    assert enter(other, ann.now()).status_code == 401
+    assert (outcome(eva, 3), outcome(eva, 4)) == ("code_expired", "code_expired")
+    risky()   # 5
+    assert outcome(eva, 5) == "waiting_for_code"
 
 
 def test_a_first_login_and_an_unknown_user_say_so(eva, browser):

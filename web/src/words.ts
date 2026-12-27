@@ -22,6 +22,7 @@ export function why(reasons: Reason[]): string {
 export const STATUS: Record<Outcome, string> = {
   succeeded: "Signed in",
   waiting_for_code: "Waiting for the code",
+  code_expired: "Code never entered",
   wrong_password: "Wrong password",
   blocked: "Locked out",
 };
@@ -55,7 +56,8 @@ export function points(score: number): string {
 export function ending(login: Incident | LoginRow): string {
   if (login.outcome === "wrong_password") return "The password was wrong, so nobody got in.";
   if (login.outcome === "blocked") return "Too many wrong codes. This account was locked for a short time.";
-  if (login.outcome === "waiting_for_code") return "Nobody got in. The sign-in code was never entered.";
+  if (login.outcome === "waiting_for_code") return "Waiting for the sign-in code. Nobody is signed in yet.";
+  if (login.outcome === "code_expired") return "Nobody got in. The code was never entered.";
   return login.decision === "challenge" ? "Let in after the right sign-in code." : "Let in without a code.";
 }
 

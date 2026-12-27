@@ -90,8 +90,8 @@ test("another cutoff can be tried on a login, and it changes nothing", async ({ 
   await shows(page, 45);
   const sent: string[] = [];
   page.on("request", (request) => {
-    // The list beside the panel checks for new logins every 5 seconds.
-    if (!request.url().includes("/analyst/logins?")) sent.push(`${request.method()} ${request.url()}`);
+    // The list, and the panel while it waits for a code, look for news every 5 seconds.
+    if (request.method() !== "GET" || !/\/analyst\/logins(\?|\/\d+$)/.test(request.url())) sent.push(`${request.method()} ${request.url()}`);
   });
   await expect(answer).toHaveText("At 45, this login with 65 points would be: Code needed");
   await slider.focus();

@@ -1,5 +1,5 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, explain, type LoginRow, type Reader } from "../api";
+import { api, ApiError, explain, type Incident, type LoginRow, type Reader } from "../api";
 import { DecisionLabel, Message, VerdictLabel } from "../parts";
 import { go, Link } from "../router";
 import { country, device, RULES, STATUS, time } from "../words";
@@ -65,6 +65,11 @@ export function Logins({ me, open, heading, expired }: Props) {
     }
   }, [ask, before, fail]);
   useEffect(() => void load(), [load]);
+
+  /** The panel just asked for this login, so its row must say the same, also while the list is paused. */
+  const update = useCallback(({ id, decision, outcome, verdict }: Incident) => {
+    setRows((shown) => shown?.map((row) => (row.id === id ? { ...row, decision, outcome, verdict } : row)));
+  }, []);
 
   // Look for news without moving anything: known rows are updated in place, new ones are only counted.
   useEffect(() => {
@@ -218,7 +223,17 @@ export function Logins({ me, open, heading, expired }: Props) {
           </nav>
         )}
       </div>
-      {open !== undefined && <Investigation id={open} me={me} close={() => go("/logins")} changed={load} expired={expired} />}
+      {open !== undefined && (
+        <Investigation
+          id={open}
+          row={rows?.find((row) => row.id === open)}
+          me={me}
+          close={() => go("/logins")}
+          loaded={update}
+          changed={load}
+          expired={expired}
+        />
+      )}
     </>
   );
 }

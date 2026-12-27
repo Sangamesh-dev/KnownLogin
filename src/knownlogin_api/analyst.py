@@ -10,12 +10,19 @@ from psycopg.rows import dict_row
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from knownlogin_api import samples
-from knownlogin_api.auth import Text, clean_text, lock_user
+from knownlogin_api.auth import CHALLENGE_SECONDS, Text, clean_text, lock_user
 from knownlogin_api.context import Context, Ctx, SignedIn, analyst, check_csrf
 
 RESULTS = {"week3": Path("reports/week3_results.json"), "cutoffs": Path("reports/cutoffs.json")}
-COLUMNS = """a.id, a.at, a.user_id, u.name AS "user", a.ip, a.country, a.asn, a.device, a.os, a.browser,
-             a.score, a.reasons, a.decision, a.outcome, a.no_history, a.verdict, a.scenario,
+# The table keeps "waiting_for_code" for good. The code itself ends: after some minutes, when the
+# account is locked, or when a takeover verdict signs the user out.
+OUTCOME = f"""CASE WHEN a.outcome = 'waiting_for_code' AND (
+                      a.at <= now() - interval '{CHALLENGE_SECONDS} seconds' OR u.locked_until > now()
+                      OR EXISTS (SELECT FROM analyst_log l WHERE l.user_id = a.user_id
+                                 AND l.new_verdict = 'takeover' AND l.at > a.at))
+                  THEN 'code_expired' ELSE a.outcome END"""
+COLUMNS = f"""a.id, a.at, a.user_id, u.name AS "user", a.ip, a.country, a.asn, a.device, a.os, a.browser,
+             a.score, a.reasons, a.decision, {OUTCOME} AS outcome, a.no_history, a.verdict, a.scenario,
              coalesce(u.sample, false) AS sample"""
 TABLE = "login_attempts a LEFT JOIN users u ON u.id = a.user_id"
 PART_OF_DAY = """(ARRAY['00:00-06:00', '06:00-12:00', '12:00-18:00', '18:00-24:00'])
@@ -46,7 +53,8 @@ class Filters(BaseModel):
     model_config = ConfigDict(extra="forbid")
     user: Text | None = None
     decision: Literal["reject", "allow", "challenge", "block"] | None = None
-    outcome: Literal["wrong_password", "waiting_for_code", "succeeded", "blocked"] | None = None
+    outcome: Literal["wrong_password", "waiting_for_code", "code_expired", "succeeded",
+                     "blocked"] | None = None
     verdict: Literal["real_user", "takeover", "none"] | None = None
     reason: Annotated[str, Field(pattern="^[A-Z_]{1,50}$")] | None = None
     min_score: Annotated[int, Field(ge=0, le=1000)] | None = None
@@ -61,7 +69,7 @@ class Filters(BaseModel):
 FILTERS = {
     "user": "u.name = lower(%(user)s)",
     "decision": "a.decision = %(decision)s",
-    "outcome": "a.outcome = %(outcome)s",
+    "outcome": f"{OUTCOME} = %(outcome)s",
     "verdict": "coalesce(a.verdict, 'none') = %(verdict)s",
     "reason": "%(reason)s = ANY(a.reasons)",
     "min_score": "a.score >= %(min_score)s",

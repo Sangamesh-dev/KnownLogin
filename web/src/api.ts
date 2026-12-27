@@ -1,7 +1,7 @@
 // Every request goes through here. Passwords, codes and tokens stay in memory only.
 
 export type Decision = "reject" | "allow" | "challenge" | "block";
-export type Outcome = "wrong_password" | "waiting_for_code" | "succeeded" | "blocked";
+export type Outcome = "wrong_password" | "waiting_for_code" | "code_expired" | "succeeded" | "blocked";
 export type Verdict = "real_user" | "takeover";
 export type ScenarioName =
   | "new_country_known_device"

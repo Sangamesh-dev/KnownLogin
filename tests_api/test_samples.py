@@ -21,9 +21,9 @@ def test_samples_show_every_kind_of_decision_with_real_scores(with_samples):
     assert all(row["sample"] and row["user"].startswith("sample-") for row in rows)
     assert {(row["user"], row["score"], row["outcome"]) for row in rows if row["score"] or row["score"] is None} == {
         ("sample-ada", 65, "succeeded"), ("sample-bo", 25, "succeeded"), ("sample-bo", None, "wrong_password"),
-        ("sample-chen", 100, "waiting_for_code"), ("sample-dina", 35, "succeeded"),
+        ("sample-chen", 100, "code_expired"), ("sample-dina", 35, "succeeded"),
         ("sample-dina", 15, "succeeded"), ("sample-emil", None, "wrong_password"),
-        ("sample-emil", 50, "waiting_for_code"), ("sample-fay", 5, "succeeded")}
+        ("sample-emil", 50, "code_expired"), ("sample-fay", 5, "succeeded")}
     assert len(rows) == 32
 
 
