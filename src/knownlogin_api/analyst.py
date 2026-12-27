@@ -158,12 +158,19 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
     login["reasons"] = [{"code": code, "points": rules[code].weight, "text": rules[code].text}
                         for code in login["reasons"]]
     return login | earlier | {"threshold": ctx.rules.threshold, "compared": compared, "providers": names, "log": log,
-                              "wrong_passwords_before": tries, "read_only": read_only(user, login)}
+                              "wrong_passwords_before": tries, "read_only": read_only(user, login),
+                              "own": login["user_id"] == user.user_id}
 
 
 def read_only(user: SignedIn, login: dict) -> bool:
     """Samples and the starting history have no scenario. A visitor may judge everything else they see."""
     return user.demo and login["scenario"] is None
+
+
+def not_their_own(user: SignedIn, account: int | None) -> None:
+    """Nobody checks themselves. It also stops a thief with an analyst's session from unlocking that account."""
+    if account == user.user_id:
+        raise HTTPException(403, "Another analyst has to do this for your own account.")
 
 
 class Verdict(BaseModel):
@@ -184,6 +191,7 @@ def decide(login_id: Id, body: Verdict, user: DecidingAnalyst, ctx: Ctx) -> dict
         if read_only(user, login):
             raise HTTPException(403, "Sample data and the starting logins are read-only.")
         account = login["user_id"]
+        not_their_own(user, account)
         # The same lock as a login takes, so no login is scored or finished half way through this.
         if account is None or lock_user(con, account) is None:
             raise HTTPException(409, "This login belongs to no account.")
@@ -206,6 +214,7 @@ class Unlock(BaseModel):
 
 @router.post("/users/{user_id}/unlock")
 def unlock(user_id: Id, body: Unlock, user: DecidingAnalyst, ctx: Ctx) -> dict:
+    not_their_own(user, user_id)
     with ctx.pool.connection() as con:
         locked = lock_user(con, user_id)
         if locked is None or locked[0].demo or user.demo:

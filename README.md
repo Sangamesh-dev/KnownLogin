@@ -138,7 +138,7 @@ Behind your own proxy, use HTTPS, set `PUBLIC_ORIGIN` to the address people type
 - **The first login of a new account is allowed and marked "no history".** The rules have nothing to compare it with. A thief who logs in first is not caught.
 - **Any other login without a history needs a code.** That is so when the old logins were deleted, when the only login was judged a takeover, and when nobody used the account in its first 30 days. The database remembers who has logged in before, so changing a setting does not reopen this.
 - A login joins the user's trusted history only after it fully succeeds, including the code.
-- When an analyst marks a login as "takeover", it leaves that history, and the user's sessions and waiting codes end. Correcting the verdict brings the login back, but not the sessions. Each change is logged with who, when and why.
+- When an analyst marks a login as "takeover", it leaves that history, and the user's sessions and waiting codes end. Correcting the verdict brings the login back, but not the sessions. Each change is logged with who, when and why. Analysts cannot judge or unlock their own account, so a service with one analyst cannot judge that analyst's logins.
 - Limits per minute: 20 logins and 20 codes per address, 10 logins per name. So someone can briefly keep a user out by trying their name again and again.
 - The device comes from the browser's own User-Agent text, which a thief can fake.
 

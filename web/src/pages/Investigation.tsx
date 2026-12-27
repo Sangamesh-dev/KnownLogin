@@ -126,7 +126,7 @@ function Decided({ login }: { login: Incident }) {
       </p>
       {login.locked_until && (
         <p>
-          <b>Locked until {time(login.locked_until)}.</b> You can unlock the account below.
+          <b>Locked until {time(login.locked_until)}.</b> {login.own ? "Another analyst can unlock it." : "You can unlock the account below."}
         </p>
       )}
       {login.score === null ? (
@@ -356,6 +356,8 @@ function Judge({ login, me, judged, expired }: {
             {login.sample ? "Sample data is read-only." : "This earlier login is read-only."} You can judge the logins you make
             under Try a login.
           </p>
+        ) : login.own ? (
+          <p>This is your own login. Another analyst has to judge it.</p>
         ) : (
           <form id="judge" className="judge" onSubmit={send}>
             <p id="judge-help">
@@ -392,7 +394,7 @@ function Judge({ login, me, judged, expired }: {
           </ol>
         )}
       </section>
-      {!login.read_only && login.user !== null && (
+      {!login.read_only && !login.own && login.user !== null && (
         <div className="decide">
           {problem && (
             <p id="judge-problem" className="problem" role="alert">

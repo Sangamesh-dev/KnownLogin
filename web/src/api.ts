@@ -81,6 +81,7 @@ export interface Incident extends Omit<LoginRow, "reasons"> {
   compared: Record<Field, { this_login: string | number | null; usual: { value: string | number; share: number }[] }>;
   providers: Record<string, string>; // network number to name, where the name is known
   read_only: boolean;
+  own: boolean; // the analyst's own login
   log: {
     at: string;
     analyst: string;

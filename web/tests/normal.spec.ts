@@ -188,6 +188,8 @@ test("an analyst writes a note, and a takeover signs the user out", async ({ pag
   await desk.getByRole("row", { name: new RegExp(eva.name) }).getByRole("link").click();
   await expect(desk.getByText("This is an analyst, and analysts always need a code.")).toBeVisible();
   await expect(desk.getByText("This is an analyst, who always needs a code. The cutoff changes nothing here.")).toBeVisible();
+  await expect(desk.getByText("This is your own login. Another analyst has to judge it.")).toBeVisible();
+  await expect(desk.getByRole("button", { name: "Takeover" })).toHaveCount(0);
   await desk.keyboard.press("Escape");
   await desk.getByRole("row", { name: new RegExp(ann.name) }).getByRole("link").click();
   await expect(desk.getByText("This was the first login ever", { exact: false }).first()).toBeVisible();

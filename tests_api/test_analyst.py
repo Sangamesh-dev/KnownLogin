@@ -270,6 +270,26 @@ def test_unlock(eva, ann, browser, db):
     assert eva.change("/analyst/users/1/unlock", {"note": "again"}).status_code == 409
 
 
+def test_an_analyst_cannot_judge_or_unlock_themselves(eva, ann, add_user, browser, db):  # noqa: F811
+    own, others = (db.execute("SELECT max(id) FROM login_attempts WHERE user_id = (SELECT id FROM users WHERE name = %s)",
+                              [name]).fetchone()[0] for name in ("eva", "ann"))
+    eva_id = db.execute("UPDATE users SET locked_until = now() + interval '5 minutes' WHERE name = 'eva' RETURNING id").fetchone()[0]
+    assert (eva.get(f"/analyst/logins/{own}").json()["own"], eva.get(f"/analyst/logins/{others}").json()["own"]) == (True, False)
+    for verdict in ("real_user", "takeover"):
+        reply = judge(eva, own, verdict)
+        assert (reply.status_code, reply.json()["detail"]) == (403, "Another analyst has to do this for your own account.")
+    assert eva.change(f"/analyst/users/{eva_id}/unlock", {"note": "me"}).status_code == 403
+    assert db.execute("SELECT count(*) FROM analyst_log").fetchone() == (0,)
+    assert eva.get("/auth/me").status_code == 200
+
+    codes = add_user("max", role="analyst")
+    other = browser(CAFE)
+    challenge = other.login("max").json()["challenge_id"]
+    csrf = other.post("/auth/mfa", json={"challenge_id": challenge, "code": codes.now()}).json()["csrf_token"]
+    for path, body in ((f"logins/{own}/verdict", {"verdict": "real_user", "note": "x"}), (f"users/{eva_id}/unlock", {"note": "x"})):
+        assert other.post(f"/analyst/{path}", json=body, headers={"X-CSRF-Token": csrf}).status_code == 200
+
+
 # --- demo visitors as analysts ---
 
 def decide(visitor, login_id, verdict="takeover", note="not them", **headers):
