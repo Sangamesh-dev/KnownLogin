@@ -7,7 +7,7 @@ from pathlib import Path
 
 LIVE_FOLDER = Path("models/live")
 # live.json holds the threshold and the hash of rules.json, so pinning it here protects both.
-LIVE_SHA256 = "024e2d02b3e51e78ef43783b8948d5ab3738c84b8cacf984ef06f1d5fe72333e"
+LIVE_SHA256 = "b7d42ebad2d6ddcc2ca6b2031bcd847ee39bd9c6950038ad80fd0d004fb0d0fe"
 
 
 class RulesError(RuntimeError):

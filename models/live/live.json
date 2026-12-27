@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "method": "rules",
   "threshold": 45,
-  "challenge_when": "score >= threshold, and the user has an earlier successful login",
+  "challenge_when": "score >= threshold, or no history unless it is the first login of an account of at most 30 days. Analysts: always",
   "threshold_from": "successful logins before 2020-08-11 04:50:09.757",
   "locked_commit": "4118a2278e47654bc7804c592973ede7c3eff291",
   "split_sha256": "f2eb2b14b931c956eb2a349d0c62b44debbf72d0bd512c685a6b15276fb83a10",

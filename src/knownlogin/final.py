@@ -186,7 +186,8 @@ def save_live(con: duckdb.DuckDBPyConnection, method: str, locked: dict, model_f
         saved = {"kind": method, "file": path.name, "sha256": models.file_hash(path),
                  "inputs": list(freeman.COLUMNS if method == "freeman" else models.INPUTS)}
     live = {"version": VERSION, "method": method, "threshold": locked["train_cutoffs"][method],
-            "challenge_when": "score >= threshold, and the user has an earlier successful login",
+            "challenge_when": "score >= threshold, or no history unless it is the first login of an account of "
+                              "at most 30 days. Analysts: always",
             "threshold_from": f"successful logins before {split['validation_start']}",
             "locked_commit": commit, "split_sha256": split.get("sha256"), **saved}
     (target / "live.json").write_text(json.dumps(live, indent=2) + "\n", encoding="utf-8")
