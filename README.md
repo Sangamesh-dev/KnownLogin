@@ -8,11 +8,14 @@
 <p align="center"><b>A stolen password shouldn't be enough.</b></p>
 
 <p align="center">
+  <a href="https://sangamesh.is-a.dev/KnownLogin/"><b>Live demo</b></a> &nbsp;|&nbsp;
   <a href="#how-it-scores-a-login">How it works</a> &nbsp;|&nbsp;
   <a href="#why-the-simple-rules-stayed">Results</a> &nbsp;|&nbsp;
   <a href="#run-it">Run it</a> &nbsp;|&nbsp;
   <a href="#security-and-privacy">Security</a>
 </p>
+
+<p align="center">The live demo runs only in your browser, with invented people and the real rules. The full app adds the server, accounts and real codes.</p>
 
 KnownLogin compares each login with how that person usually logs in, and asks for a 6-digit code when too much is new. It is a demo for people who build or protect login systems and want to see how such a check works, and what it misses.
 
@@ -197,8 +200,8 @@ The third line writes random secrets to `.env`, once. To stop the app, run `dock
 
 | Tests | Number | What they check |
 |---|---:|---|
-| API | 394 | Logins, codes, locks, rights, privacy, scoring |
-| Browser | 318 | The web app in Chromium and Firefox, and at phone size |
+| API | 395 | Logins, codes, locks, rights, privacy, scoring |
+| Browser | 585 | The web app and the live demo in Chromium and Firefox, and at phone size |
 | Offline | 187 | The study, saved results, diagrams, and the numbers on this page |
 
 ```powershell

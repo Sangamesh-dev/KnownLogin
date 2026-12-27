@@ -2,6 +2,10 @@
 
 All notable changes are listed here. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- A live demo that runs only in the browser, published on GitHub Pages after the tests and security scans have passed.
+
 ## 1.0.0 - 2026-12-27
 
 The first public version.
