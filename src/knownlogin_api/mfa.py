@@ -41,7 +41,8 @@ def check_code(con: psycopg.Connection, ctx: Context, user: Any, now: datetime, 
     """'right', 'wrong', or 'locked' if it was one wrong code too many. Each is saved with the transaction."""
     step = matching_step(ctx.fernet.decrypt(user.totp_secret).decode(), code, now, user.totp_last_step)
     if step is not None:
-        con.execute("UPDATE users SET totp_last_step = %s, wrong_code_times = '{}' WHERE id = %s", [step, user.id])
+        con.execute("""UPDATE users SET totp_last_step = %s, wrong_code_times = '{}', locked_until = NULL
+                       WHERE id = %s""", [step, user.id])
         return "right"
     wrong = [t for t in user.wrong_code_times if t > now - WINDOW] + [now]
     block = len(wrong) >= MAX_WRONG_CODES

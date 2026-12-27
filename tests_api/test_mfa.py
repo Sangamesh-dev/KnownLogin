@@ -166,6 +166,12 @@ def test_a_right_code_clears_the_wrong_ones(ann, risky, db):
     assert db.execute("SELECT wrong_code_times FROM users").fetchone() == ([],)
 
 
+def test_a_right_code_ends_an_old_lock(ann, risky, db):
+    db.execute("UPDATE users SET locked_until = now()")   # over, but still saved
+    assert enter(risky(), ann.now()).status_code == 200
+    assert db.execute("SELECT locked_until FROM users").fetchone() == (None,)
+
+
 def test_too_many_codes_from_one_address(app, store):
     one = Browser(app, CAFE)
     replies = [enter(one, "123456", "x" * 43).status_code for _ in range(21)]
