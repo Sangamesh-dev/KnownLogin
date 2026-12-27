@@ -16,7 +16,7 @@ import pyotp
 from fastapi import APIRouter, HTTPException, Request, Response
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from knownlogin_api import auth, passwords, samples, tokens, users
+from knownlogin_api import auth, client, passwords, samples, tokens, users
 from knownlogin_api.context import VISITOR_COOKIE, Context, Ctx, visitor
 from knownlogin_api.mfa import STEP_SECONDS
 from knownlogin_api.scoring import Login
@@ -108,7 +108,7 @@ def same_visitor(request: Request, ctx: Ctx) -> dict | None:
 
 @router.post("/demo/visitor")
 def new_visitor(request: Request, response: Response, ctx: Ctx) -> dict:
-    tokens.limit(ctx.redis, "visitor-address", str(auth.address(request, ctx)), 10)
+    tokens.limit(ctx.redis, "visitor-address", client.limit_key(auth.address(request, ctx)), 10)
     name, password = f"demo-{secrets.token_hex(4)}", secrets.token_urlsafe(12)
     password_hash = passwords.HASHER.hash(password)
     with ctx.pool.connection() as con:

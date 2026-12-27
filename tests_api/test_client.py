@@ -42,6 +42,15 @@ def test_only_a_configured_proxy_can_name_the_client(peer, forwarded, expected):
     assert client.client_ip(peer, forwarded, PROXIES) == expected
 
 
+@pytest.mark.parametrize("ip, counted_as", [
+    ("192.0.2.1", "192.0.2.1"), (None, "None"),
+    ("2001:db8:1:2::1", "2001:db8:1:2::/64"), ("2001:db8:1:2:ffff::9", "2001:db8:1:2::/64"),
+    ("2001:db8:1:3::1", "2001:db8:1:3::/64"), ("fe80::1%eth0", "fe80::/64"),
+])
+def test_one_ipv6_network_counts_as_one_address_in_the_limits(ip, counted_as):
+    assert client.limit_key(ip) == counted_as
+
+
 def test_without_configured_proxies_the_header_is_never_used():
     assert client.client_ip("127.0.0.1", "198.51.100.1", []) == "127.0.0.1"
 

@@ -144,7 +144,7 @@ def sign_in(ctx: Context, response: Response, body: LoginRequest, ip: str | None
             prepare: Callable[[psycopg.Connection, int, datetime], None] | None = None) -> dict:
     """Check the password, score the login and decide. Demo mode adds a scenario to prepare."""
     name = body.name.strip().lower()
-    tokens.limit(ctx.redis, "login-address", str(ip), 20)
+    tokens.limit(ctx.redis, "login-address", client.limit_key(ip), 20)
     tokens.limit(ctx.redis, "login-name", name, 10)
 
     with ctx.pool.connection() as con:

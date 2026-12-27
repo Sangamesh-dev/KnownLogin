@@ -46,6 +46,11 @@ I read every report, but I cannot promise a date. There is no reward. Only the n
 - **They could read all data, write false logins, lock people out and unlock accounts.** The app needs these rights to work. It cannot add a real user or analyst, or change an existing password or role.
 - **They could write false entries in the analyst log, even in the name of a real analyst.** So they could also give false verdicts. The database refuses a verdict without its log entry, and nobody can change the entry later, but it cannot check who really clicked.
 
+**Floods**
+
+- **Someone with about 50 IP addresses can fill the demo in a minute.** It takes 500 visitors an hour and 10 a minute from one address. Then nobody new can try it until the first visitors expire. A `/64` network of IPv6 addresses counts as one address, but someone can own many of those.
+- Someone can keep a person out for a while, by trying their name again and again (10 logins a minute per name).
+
 **Where it runs**
 
 - The app has no HTTPS of its own. Outside of localhost it needs a proxy that adds it. We have not tested it with one.

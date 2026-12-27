@@ -200,6 +200,15 @@ def test_too_many_tries_from_one_address(browser):
     assert browser(CAFE).login("user1", "wrong").status_code == 401
 
 
+def test_a_whole_ipv6_network_shares_one_limit(app, db):
+    def tries(network, count):
+        return [Browser(app, f"{network}::{n + 1:x}").login(f"nobody{network[-1]}{n}").status_code for n in range(count)]
+
+    assert tries("2001:db8:1:2", 21) == [401] * 20 + [429]
+    assert tries("2001:db8:1:3", 1) == [401]   # the next network has its own limit
+    assert db.execute("SELECT count(DISTINCT ip) FROM login_attempts").fetchone() == (21,)   # saved in full
+
+
 @pytest.mark.parametrize("name", ["ann", "nobody"])
 def test_too_many_tries_on_one_name(ann, browser, name, store):
     store.flushdb()

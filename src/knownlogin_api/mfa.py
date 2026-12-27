@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from knownlogin_api import tokens
 from knownlogin_api.auth import (CHALLENGE_COOKIE, Text, address, lock_user, locked_error,
                                  start_session)
+from knownlogin_api.client import limit_key
 from knownlogin_api.context import Context, Ctx
 
 MAX_WRONG_CODES = 5
@@ -53,7 +54,7 @@ def check_code(con: psycopg.Connection, ctx: Context, user: Any, now: datetime, 
 
 @router.post("/mfa")
 def enter_code(body: CodeRequest, request: Request, response: Response, ctx: Ctx) -> dict:
-    tokens.limit(ctx.redis, "code-address", str(address(request, ctx)), 20)
+    tokens.limit(ctx.redis, "code-address", limit_key(address(request, ctx)), 20)
     refused = HTTPException(401, "Wrong or expired code. Try again, or log in again.")
     challenge = tokens.get(ctx.redis, "challenge", body.challenge_id)
     cookie = tokens.key("browser", request.cookies.get(CHALLENGE_COOKIE, ""))

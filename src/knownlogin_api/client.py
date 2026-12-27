@@ -8,7 +8,7 @@ and a client can fake it.
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, ip_address
+from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, ip_address, ip_network
 from pathlib import Path
 
 import maxminddb
@@ -58,6 +58,11 @@ def client_ip(peer: str, forwarded_for: str | None,
             break
         ip = before
     return str(ip) if ip else None
+
+
+def limit_key(ip: str | None) -> str:
+    """What the request limits count. One IPv6 customer gets a whole /64 network, so it counts as one address."""
+    return str(ip_network(f"{ip.partition('%')[0]}/64", strict=False)) if ip and ":" in ip else str(ip)
 
 
 @dataclass(frozen=True)
