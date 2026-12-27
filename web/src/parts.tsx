@@ -1,5 +1,5 @@
 // Small pieces that more than one page uses.
-import { type ReactNode, type RefObject, useEffect } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import type { Decision, Outcome, Reason, Verdict } from "./api";
 import { RULES, VERDICTS } from "./words";
 
@@ -88,6 +88,49 @@ export function Reasons({ reasons, score, codes }: { reasons: Reason[]; score: n
         </tr>
       </tfoot>
     </table>
+  );
+}
+
+/** The icon is a tick for 2 seconds. The status is always there, so that screen readers notice its new words. */
+export function CopyButton({ text, name }: { text: string; name: string }) {
+  const [said, setSaid] = useState<"" | "Copied" | "Not copied">("");
+  useEffect(() => {
+    if (!said) return;
+    const timer = window.setTimeout(() => setSaid(""), 2000);
+    return () => window.clearTimeout(timer);
+  }, [said]);
+  return (
+    <>
+      <button
+        type="button"
+        className="copy"
+        aria-label={`Copy ${name} ${text}`}
+        title={said || "Copy"}
+        data-said={said || undefined}
+        onClick={async () => {
+          setSaid("");
+          try {
+            await navigator.clipboard.writeText(text);
+            setSaid("Copied");
+          } catch {
+            setSaid("Not copied"); // the browser refused, for example on a page without a secure connection
+          }
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          {said === "Copied" ? (
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          ) : said ? (
+            <path d="M6 6l12 12M18 6L6 18" />
+          ) : (
+            <path d="M9 9h11v11H9zM15 9V4H4v11h5" />
+          )}
+        </svg>
+      </button>
+      <span className="hidden" role="status">
+        {said}
+      </span>
+    </>
   );
 }
 

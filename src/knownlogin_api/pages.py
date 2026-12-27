@@ -2,7 +2,8 @@
 
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -38,9 +39,19 @@ def incident_page(login_id: Id) -> FileResponse:
     return page()
 
 
+def opened_in_browser(request: Request) -> bool:
+    """Someone opened this address. Our own scripts ask without text/html and get JSON."""
+    return request.method in ("GET", "HEAD") and "text/html" in request.headers.get("Accept", "")
+
+
+def not_found() -> FileResponse:
+    return FileResponse(FOLDER / "index.html", 404)
+
+
 def add_to(app: FastAPI) -> None:
     app.include_router(router)
-    app.mount("/assets", StaticFiles(directory=FOLDER / "assets"))
+    # Only these files are compressed. Answers with a token never are, because their size could give it away.
+    app.mount("/assets", GZipMiddleware(StaticFiles(directory=FOLDER / "assets")))
 
 
 def cache(path: str, status: int) -> str:

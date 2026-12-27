@@ -1,6 +1,6 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, explain, type Field, type Incident, type LoginRow, type Reader, type Verdict } from "../api";
-import { DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
+import { CopyButton, DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
 import { WhatIf } from "../WhatIf";
 import { country, deviceType, ending, localHours, time, VERDICTS } from "../words";
 
@@ -28,10 +28,10 @@ export function Investigation({ id, row, me, close, loaded, changed, expired }: 
   }, [id]);
 
   const load = useCallback(async () => {
-    setProblem(undefined);
     try {
       const found = await api.incident(id);
       setAnswer(found);
+      setProblem(undefined); // not before the answer, or the same message would be read out at every try
       loaded(found);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
@@ -47,6 +47,7 @@ export function Investigation({ id, row, me, close, loaded, changed, expired }: 
   }, [id, me.demo, loaded, expired]);
   useEffect(() => {
     setAnswer(undefined);
+    setProblem(undefined);
     void load();
     document.title = `Incident ${id} - KnownLogin`;
   }, [id, load]);
@@ -85,7 +86,7 @@ export function Investigation({ id, row, me, close, loaded, changed, expired }: 
         </button>
       </header>
       {problem && <Message action={<button type="button" onClick={load}>Try again</button>}>{problem}</Message>}
-      {!login && !problem && <p role="status">Loading</p>}
+      {!login && !problem && <p className="loading" role="status">Loading</p>}
       {login && login.id === id && (
         <>
           <Decided login={login} />
@@ -206,12 +207,14 @@ function Compared({ login }: { login: Incident }) {
                         return (
                           <span key={one.value}>
                             {words} {small && <small className="mono">{small}</small>}
+                            {field === "ip" && <CopyButton text={words} name="IP address" />}
                           </span>
                         );
                       })}
                 </td>
                 <td className={mono(field)}>
-                  {words} {marked && <span className="mark">New</span>}
+                  {words} {field === "ip" && this_login !== null && <><CopyButton text={words} name="IP address" /> </>}
+                  {marked && <span className="mark">New</span>}
                   {odd && <span className="mark">Unusual</span>} {small && <small className="mono">{small}</small>}
                 </td>
               </tr>

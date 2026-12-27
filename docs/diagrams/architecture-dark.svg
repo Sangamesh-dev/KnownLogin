@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 404" role="img" aria-labelledby="t" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif">
 <title id="t">The browser talks only to the API. The API uses Redis and Postgres. Migrations prepare Postgres at each start. All but the browser run in Docker on one computer.</title>
 <style></style>
-<rect width="800" height="404" rx="10" fill="#0b0f19"/>
-<g fill="#f1f5f9">
-<rect x="222" y="20" width="560" height="360" rx="12" fill="none" stroke="#7584a3" stroke-dasharray="6 5"/>
-<rect x="238" y="368" width="178" height="24" fill="#0b0f19"/>
+<rect width="800" height="404" rx="10" fill="#101014"/>
+<g fill="#f4f4f5">
+<rect x="222" y="20" width="560" height="360" rx="12" fill="none" stroke="#7f7f90" stroke-dasharray="6 5"/>
+<rect x="238" y="368" width="178" height="24" fill="#101014"/>
 <text x="248" y="385" font-size="13" >Docker, on one computer</text>
-<rect class="frame" x="18" y="60" width="150" height="116" rx="8" fill="#141b2d" stroke="#7584a3"/><path d="M24 61h138" stroke="#5aa7f5" stroke-width="3"/><text x="32" y="89" font-size="15" font-weight="600">Browser</text><text x="32" y="110" font-size="13" fill="#a4b0c5">React</text><text x="32" y="129" font-size="13" fill="#a4b0c5">Shows the pages,</text><text x="32" y="148" font-size="13" fill="#a4b0c5">decides nothing</text>
-<rect class="frame" x="258" y="60" width="190" height="144" rx="8" fill="#141b2d" stroke="#7584a3"/><path d="M264 61h178" stroke="#8b97ab" stroke-width="3"/><text x="272" y="89" font-size="15" font-weight="600">API</text><text x="272" y="110" font-size="13" fill="#a4b0c5">FastAPI</text><text x="272" y="129" font-size="13" fill="#a4b0c5">Checks the password,</text><text x="272" y="148" font-size="13" fill="#a4b0c5">adds up points, decides</text>
-<rect class="frame" x="548" y="40" width="214" height="100" rx="8" fill="#141b2d" stroke="#7584a3"/><path d="M554 41h202" stroke="#3cc0d3" stroke-width="3"/><text x="562" y="69" font-size="15" font-weight="600">Redis</text><text x="562" y="90" font-size="13" fill="#a4b0c5">Sessions, waiting codes and</text><text x="562" y="109" font-size="13" fill="#a4b0c5">counts of tries, in memory</text>
-<rect class="frame" x="548" y="156" width="214" height="194" rx="8" fill="#141b2d" stroke="#7584a3"/><path d="M554 157h202" stroke="#3cc0d3" stroke-width="3"/><text x="562" y="185" font-size="15" font-weight="600">Postgres</text><text x="562" y="206" font-size="13" fill="#a4b0c5">Users, login attempts</text><text x="562" y="225" font-size="13" fill="#a4b0c5">and the analyst log.</text><text x="562" y="244" font-size="13" fill="#a4b0c5"></text><text x="562" y="263" font-size="13" fill="#a4b0c5">Runs the seven rules</text><text x="562" y="282" font-size="13" fill="#a4b0c5">next to the login history</text>
-<rect class="frame" x="258" y="244" width="190" height="106" rx="8" fill="#141b2d" stroke="#7584a3"/><path d="M264 245h178" stroke="#8b97ab" stroke-width="3"/><text x="272" y="273" font-size="15" font-weight="600">Migrations</text><text x="272" y="294" font-size="13" fill="#a4b0c5">Create the tables and set</text><text x="272" y="313" font-size="13" fill="#a4b0c5">the rights at each start,</text><text x="272" y="332" font-size="13" fill="#a4b0c5">then stop</text>
-<path d="M168 118L258 118M252 113L258 118L252 123" fill="none" stroke="#f1f5f9" stroke-width="1.6"/>
-<text x="195" y="108" font-size="12" fill="#a4b0c5" text-anchor="middle">HTTP</text>
-<path d="M448 90L548 90M542 85L548 90L542 95" fill="none" stroke="#f1f5f9" stroke-width="1.6"/>
-<text x="498" y="81" font-size="12" fill="#a4b0c5" text-anchor="middle">password</text>
-<path d="M448 188L548 188M542 183L548 188L542 193" fill="none" stroke="#f1f5f9" stroke-width="1.6"/>
-<text x="498" y="179" font-size="12" fill="#a4b0c5" text-anchor="middle">limited user</text>
-<path d="M448 297L548 297M542 292L548 297L542 302" fill="none" stroke="#f1f5f9" stroke-width="1.6"/>
-<text x="498" y="288" font-size="12" fill="#a4b0c5" text-anchor="middle">table owner</text>
+<rect class="frame" x="18" y="60" width="150" height="116" rx="8" fill="#18181e" stroke="#7f7f90"/><path d="M24 61h138" stroke="#5aa7f5" stroke-width="3"/><text x="32" y="89" font-size="15" font-weight="600">Browser</text><text x="32" y="110" font-size="13" fill="#a9a9b8">React</text><text x="32" y="129" font-size="13" fill="#a9a9b8">Shows the pages,</text><text x="32" y="148" font-size="13" fill="#a9a9b8">decides nothing</text>
+<rect class="frame" x="258" y="60" width="190" height="144" rx="8" fill="#18181e" stroke="#7f7f90"/><path d="M264 61h178" stroke="#93a0b4" stroke-width="3"/><text x="272" y="89" font-size="15" font-weight="600">API</text><text x="272" y="110" font-size="13" fill="#a9a9b8">FastAPI</text><text x="272" y="129" font-size="13" fill="#a9a9b8">Checks the password,</text><text x="272" y="148" font-size="13" fill="#a9a9b8">adds up points, decides</text>
+<rect class="frame" x="548" y="40" width="214" height="100" rx="8" fill="#18181e" stroke="#7f7f90"/><path d="M554 41h202" stroke="#3cc0d3" stroke-width="3"/><text x="562" y="69" font-size="15" font-weight="600">Redis</text><text x="562" y="90" font-size="13" fill="#a9a9b8">Sessions, waiting codes and</text><text x="562" y="109" font-size="13" fill="#a9a9b8">counts of tries, in memory</text>
+<rect class="frame" x="548" y="156" width="214" height="194" rx="8" fill="#18181e" stroke="#7f7f90"/><path d="M554 157h202" stroke="#3cc0d3" stroke-width="3"/><text x="562" y="185" font-size="15" font-weight="600">Postgres</text><text x="562" y="206" font-size="13" fill="#a9a9b8">Users, login attempts</text><text x="562" y="225" font-size="13" fill="#a9a9b8">and the analyst log.</text><text x="562" y="244" font-size="13" fill="#a9a9b8"></text><text x="562" y="263" font-size="13" fill="#a9a9b8">Runs the seven rules</text><text x="562" y="282" font-size="13" fill="#a9a9b8">next to the login history</text>
+<rect class="frame" x="258" y="244" width="190" height="106" rx="8" fill="#18181e" stroke="#7f7f90"/><path d="M264 245h178" stroke="#93a0b4" stroke-width="3"/><text x="272" y="273" font-size="15" font-weight="600">Migrations</text><text x="272" y="294" font-size="13" fill="#a9a9b8">Create the tables and set</text><text x="272" y="313" font-size="13" fill="#a9a9b8">the rights at each start,</text><text x="272" y="332" font-size="13" fill="#a9a9b8">then stop</text>
+<path d="M168 118L258 118M252 113L258 118L252 123" fill="none" stroke="#f4f4f5" stroke-width="1.6"/>
+<text x="195" y="108" font-size="12" fill="#a9a9b8" text-anchor="middle">HTTP</text>
+<path d="M448 90L548 90M542 85L548 90L542 95" fill="none" stroke="#f4f4f5" stroke-width="1.6"/>
+<text x="498" y="81" font-size="12" fill="#a9a9b8" text-anchor="middle">password</text>
+<path d="M448 188L548 188M542 183L548 188L542 193" fill="none" stroke="#f4f4f5" stroke-width="1.6"/>
+<text x="498" y="179" font-size="12" fill="#a9a9b8" text-anchor="middle">limited user</text>
+<path d="M448 297L548 297M542 292L548 297L542 302" fill="none" stroke="#f4f4f5" stroke-width="1.6"/>
+<text x="498" y="288" font-size="12" fill="#a9a9b8" text-anchor="middle">table owner</text>
 </g>
 </svg>

@@ -134,6 +134,8 @@ export class ApiError extends Error {
   }
 }
 
+const GIVE_UP_SECONDS = 10; // on reading. A change is never cut off, because it may have worked
+
 async function call<T>(path: string, body?: unknown, csrf?: string): Promise<T> {
   let reply: Response;
   try {
@@ -144,6 +146,7 @@ async function call<T>(path: string, body?: unknown, csrf?: string): Promise<T> 
         ...(csrf ? { "X-CSRF-Token": csrf } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: body === undefined ? AbortSignal.timeout(GIVE_UP_SECONDS * 1000) : undefined,
     });
     if (reply.ok) return (reply.status === 204 ? undefined : await reply.json()) as T;
   } catch {

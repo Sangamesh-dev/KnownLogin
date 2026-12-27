@@ -34,31 +34,31 @@
 }
 
 :root[data-theme="dark"] {
-  --page: #0b0f19;
-  --panel: #141b2d;
-  --ink: #f1f5f9;
-  --quiet: #a4b0c5;
-  --line: #2b3754;
-  --edge: #7584a3; /* 4.6 to 1 on a panel */
-  --violet: #9d8cff;
-  --violet-fill: #7862ff;
-  --slider: #9d8cff; /* with the darker violet, Chrome paints the rest of the slider white */
-  --violet-soft: #221f47;
+  --page: #101014;
+  --panel: #18181e;
+  --ink: #f4f4f5;
+  --quiet: #a9a9b8;
+  --line: #2b2b35;
+  --edge: #7f7f90; /* 4.5 to 1 on a panel */
+  --violet: #a78bfa;
+  --violet-fill: #8b6cf6;
+  --slider: #a78bfa; /* with the darker violet, Chrome paints the rest of the slider white */
+  --violet-soft: #282142;
   --good: #7ddba3;
   --good-soft: #12301f;
   --careful: #f3bd6b;
   --careful-soft: #38290f;
   --bad: #ff9f9a;
   --bad-soft: #3f1a20;
-  --main: #f1f5f9;
-  --main-hover: #d5dce7;
+  --main: #f4f4f5;
+  --main-hover: #d7d7de;
   --main-active: #ffffff;
-  --on-main: #0b0f19;
+  --on-main: #101014;
   --browser: #5aa7f5;
-  --server: #8b97ab;
+  --server: #93a0b4;
   --data: #3cc0d3;
-  --decision: #e583d2;
-  --person: #f1f5f9;
+  --decision: #f08bc4;
+  --person: #f4f4f5;
   color-scheme: dark; /* lists, checkboxes and scrollbars of the browser */
   scrollbar-color: var(--edge) var(--panel);
 }
@@ -777,6 +777,63 @@ dt {
   white-space: nowrap;
 }
 
+.page:has(.loading) footer {
+  visibility: hidden; /* or it would jump down when the page appears */
+}
+
+.ago {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Old rows lose their colours, and the message stays in view while you scroll through them. */
+.logins[data-old] {
+  filter: grayscale(1);
+}
+
+.list > .message {
+  position: sticky;
+  z-index: 2;
+  top: 8px;
+}
+
+:root:has(.list > .message) {
+  scroll-padding-top: 180px; /* what has the keyboard's focus is never below the message */
+}
+
+.copy {
+  min-height: 28px;
+  width: 28px;
+  margin: -4px 0;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  vertical-align: middle;
+}
+
+.copy svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.copy[data-said="Copied"] {
+  color: var(--good);
+}
+
+.not-found {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 440px;
+}
+
+.not-found .mono {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
 .news:empty {
   margin-top: -12px; /* it must exist before its first message, but take no space */
 }
@@ -901,6 +958,7 @@ dt {
 
 /* Investigation. It fills small screens and sits beside the table on large ones. */
 
+.app[data-panel] .side,
 .app:has(.investigation) .side,
 .app:has(.investigation) .list {
   display: none;
@@ -2073,6 +2131,7 @@ html:has(.how) {
   }
 
   .side,
+  .app[data-panel] .side,
   .app:has(.investigation) .side {
     display: flex;
     position: sticky;

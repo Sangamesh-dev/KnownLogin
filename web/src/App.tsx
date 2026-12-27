@@ -5,6 +5,7 @@ import { type Account, api, ApiError, explain, type Reader, type Visitor } from 
 import { HowItWorks, TABS } from "./pages/HowItWorks";
 import { LogIn } from "./pages/LogIn";
 import { Logins } from "./pages/Logins";
+import { NotFound } from "./pages/NotFound";
 import { Results } from "./pages/Results";
 import { TryLogin, type Attempt } from "./pages/TryLogin";
 import { Message } from "./parts";
@@ -36,7 +37,11 @@ export function App() {
     return account ? [["/", "Your account"], ...(account.role === "analyst" ? ANALYST_PAGES : [])] : [];
   }, [demo, account]);
   const logInFirst = demo === false && !account;
-  const title = logInFirst ? "Log in" : (pages.find(([path]) => path === page)?.[1] ?? "Page not found");
+  const unknown = page !== "/" && !ANALYST_PAGES.some(([path]) => path === page);
+  const title = unknown ? "Page not found" : logInFirst ? "Log in" : (pages.find(([path]) => path === page)?.[1] ?? "Page not found");
+
+  // On a small screen the panel takes the whole page. Without this, the menu would show first and then disappear.
+  const opensPanel = Boolean(incident) && !problem && !ended && (!ready || pages.some(([path]) => path === "/logins"));
 
   const reader = useMemo((): Reader | undefined => {
     if (demo && me) return { user: me.user, csrf_token: me.csrf_token, demo: me };
@@ -102,12 +107,14 @@ export function App() {
   }
 
   let content: ReactNode;
-  if (problem) {
+  if (unknown) {
+    content = <NotFound demo={demo !== false} />;
+  } else if (problem) {
     content = (
       <Message action={<button type="button" onClick={() => startAgain(false)}>Try again</button>}>{problem}</Message>
     );
   } else if (!ready) {
-    content = <p role="status">Loading</p>;
+    content = <p className="loading" role="status">Loading</p>;
   } else if (ended) {
     content = (
       <Message action={<button type="button" onClick={() => startAgain(Boolean(demo))}>{demo ? "Start again" : "Log in again"}</button>}>
@@ -143,13 +150,11 @@ export function App() {
         <Results expired={end} />
       );
   } else {
-    content = (
-      <p>{ANALYST_PAGES.some(([path]) => path === page) ? "Only analysts can see this page." : "There is no page at this address."}</p>
-    );
+    content = <p>Only analysts can see this page.</p>;
   }
 
   return (
-    <div className="app">
+    <div className="app" data-panel={opensPanel ? "" : undefined}>
       <a className="skip" href="#main">
         Skip to the page
       </a>

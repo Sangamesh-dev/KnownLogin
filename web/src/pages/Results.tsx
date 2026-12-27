@@ -81,7 +81,7 @@ export function Results({ expired }: { expired: () => void }) {
   useEffect(() => void load(), [load]);
 
   if (problem) return <Message action={<button type="button" onClick={load}>Try again</button>}>{problem}</Message>;
-  if (!saved) return <p role="status">Loading</p>;
+  if (!saved) return <p className="loading" role="status">Loading</p>;
 
   const { methods, complete_victims } = saved.test_period;
   const real = (method: Method) => methods[method].real_takeovers;

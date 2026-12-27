@@ -6,9 +6,27 @@ import { country, device, RULES, STATUS, time } from "../words";
 import { Investigation } from "./Investigation";
 
 const EVERY_SECONDS = 5;
+const BACK_SECONDS = 10;
 const PAGE = 25;
 
 type Filters = Record<string, string>;
+
+/** Counts on by itself, without drawing the whole table again. Not read out, because it changes all the time. */
+function Ago({ at }: { at: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((now - at) / 1000));
+  const [count, unit] = seconds < 120 ? [seconds, "second"] : [Math.floor(seconds / 60), "minute"];
+  return (
+    <span className="ago">
+      Last updated {count} {unit}
+      {count === 1 ? "" : "s"} ago.
+    </span>
+  );
+}
 
 interface Props {
   me: Reader;
@@ -25,14 +43,31 @@ export function Logins({ me, open, heading, expired }: Props) {
   const [waiting, setWaiting] = useState(0); // new logins the reader has not asked for yet
   const [fresh, setFresh] = useState<ReadonlySet<number>>(new Set());
   const [paused, setPaused] = useState(false);
-  const [problem, setProblem] = useState<string>();
+  const [problem, setProblem] = useState<ApiError>();
+  const [updated, setUpdated] = useState<number>(); // when the server last confirmed these rows
+  const [back, setBack] = useState(false); // the connection was lost and has just returned
+  const lost = useRef(false);
   const newest = useRef<ReadonlySet<number>>(undefined); // the first page, as the reader last saw it
   const asked = useRef(0);
 
   const fail = useCallback((error: unknown) => {
-    if (error instanceof ApiError && error.status === 401) expired();
-    else setProblem(explain(error));
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 401) return expired();
+    setProblem(error);
+    setBack(false);
+    lost.current = true;
   }, [expired]);
+  const confirm = useCallback(() => {
+    setUpdated(Date.now());
+    setProblem(undefined);
+    if (lost.current) setBack(true);
+    lost.current = false;
+  }, []);
+  useEffect(() => {
+    if (!back) return;
+    const timer = window.setTimeout(() => setBack(false), BACK_SECONDS * 1000);
+    return () => window.clearTimeout(timer);
+  }, [back]);
 
   const ask = useCallback(
     (before?: number) =>
@@ -45,6 +80,8 @@ export function Logins({ me, open, heading, expired }: Props) {
     [filters],
   );
 
+  const shown = useRef<typeof ask>(undefined); // the filters and the page that the rows belong to
+  const shownBefore = useRef<number>(undefined);
   const before = pages.at(-1);
   const load = useCallback(async () => {
     const mine = ++asked.current;
@@ -57,13 +94,17 @@ export function Logins({ me, open, heading, expired }: Props) {
         newest.current = new Set(page.logins.map((row) => row.id));
         setWaiting(0);
       }
+      shown.current = ask;
+      shownBefore.current = before;
       setRows(page.logins);
       setOlder(page.next_before);
-      setProblem(undefined);
+      confirm();
     } catch (error) {
+      if (mine !== asked.current) return;
+      if (shown.current !== ask || shownBefore.current !== before) setRows(undefined); // they belong to other filters
       fail(error);
     }
-  }, [ask, before, fail]);
+  }, [ask, before, fail, confirm]);
   useEffect(() => void load(), [load]);
 
   /** The panel just asked for this login, so its row must say the same, also while the list is paused. */
@@ -75,25 +116,33 @@ export function Logins({ me, open, heading, expired }: Props) {
   useEffect(() => {
     if (paused) return;
     let gone = false;
-    const timer = window.setInterval(async () => {
-      if (document.hidden) return;
+    let busy = false;
+    async function look() {
+      if (document.hidden || busy) return;
+      busy = true;
       try {
-        const first = await ask();
+        if (shown.current !== ask || shownBefore.current !== before) return await load(); // that failed, so try it again
+        const [first, older] = await Promise.all([ask(), before ? ask(before) : undefined]);
         if (gone) return;
-        const now = new Map(first.logins.map((row) => [row.id, row]));
+        const now = new Map([...first.logins, ...(older?.logins ?? [])].map((row) => [row.id, row]));
         setRows((shown) => shown?.map((row) => now.get(row.id) ?? row));
         const seen = newest.current;
         setWaiting(seen ? first.logins.filter((row) => !seen.has(row.id)).length : 0);
-        setProblem(undefined);
+        confirm();
       } catch (error) {
         if (!gone) fail(error);
+      } finally {
+        busy = false;
       }
-    }, EVERY_SECONDS * 1000);
+    }
+    const timer = window.setInterval(look, EVERY_SECONDS * 1000);
+    document.addEventListener("visibilitychange", look); // back on this tab: do not wait for the next turn
     return () => {
       gone = true;
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", look);
     };
-  }, [paused, ask, fail]);
+  }, [paused, ask, before, load, fail, confirm]);
 
   // When the panel closes, by Esc, the button or Back, return to the row it came from.
   const lastOpen = useRef(open);
@@ -122,15 +171,29 @@ export function Logins({ me, open, heading, expired }: Props) {
       <div className="list">
         <div className="bar-row">
           <p>
-            {me.demo ? "Your own logins and some sample data." : "The logins of all users."} {paused ? "Paused." : `Checked every ${EVERY_SECONDS} seconds.`}
+            {me.demo ? "Your own logins and some sample data." : "The logins of all users."}{" "}
+            {paused ? <b>Paused.</b> : problem ? <b>Not live.</b> : `Checked every ${EVERY_SECONDS} seconds.`}{" "}
+            {rows && updated !== undefined ? <Ago key={updated} at={updated} /> : !problem && "Waiting for the first answer."}
           </p>
           <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>
             Pause
           </button>
         </div>
         <FilterForm filters={filters} change={(name, value) => filterBy({ ...filters, [name]: value })} startingLogins={me.demo?.earlier_logins} />
-        {problem && <Message action={<button type="button" onClick={fromTop(load)}>Try again</button>}>{problem}</Message>}
+        {problem && (
+          <Message action={<button type="button" onClick={fromTop(load)}>Try again</button>}>
+            {rows ? (
+              <>
+                <b>{problem.status === 0 || problem.status >= 502 ? "Connection lost." : "The server has a problem."}</b> The logins
+                below may be out of date.{!paused && ` We try again every ${EVERY_SECONDS} seconds.`}
+              </>
+            ) : (
+              explain(problem)
+            )}
+          </Message>
+        )}
         <div className="news" role="status">
+          {back && <p>Connected again.{!paused && " The list is live."}</p>}
           {waiting > 0 && (
             <button
               type="button"
@@ -143,7 +206,7 @@ export function Logins({ me, open, heading, expired }: Props) {
             </button>
           )}
         </div>
-        {!rows && !problem && <p role="status">Loading</p>}
+        {!rows && !problem && <p className="loading" role="status">Loading</p>}
         {rows && !rows.length && (
           <p>
             {filtered ? "No login matches these filters. " : "No logins yet. "}
@@ -157,7 +220,7 @@ export function Logins({ me, open, heading, expired }: Props) {
           </p>
         )}
         {rows && rows.length > 0 && (
-          <table className="logins">
+          <table className="logins" data-old={problem ? "" : undefined}>
             <caption className="hidden">Logins, the newest first</caption>
             <thead>
               <tr>

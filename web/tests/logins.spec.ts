@@ -294,3 +294,105 @@ test("at 200% and 400% zoom and with forced colours nothing is lost", async ({ p
   await page.emulateMedia({ forcedColors: "active" });
   await expect(page.locator(".logins")).toContainText("Code needed");
 });
+
+test("an IP address can be copied, and the tick goes after 2 seconds", async ({ page, context, browserName }) => {
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  await page.goto("/logins");
+  await page.getByRole("row", { name: /sample-chen.*Spain/ }).click();
+  const button = page.getByRole("row", { name: /^IP address/ }).getByRole("button").last();
+  const address = (await button.getAttribute("aria-label"))!.replace("Copy IP address ", "");
+  expect(address).toMatch(/^[\d.]+$/);
+  const box = (await button.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await button.focus();
+  await page.keyboard.press("Enter");
+  const said = page.locator(".compared [role=status]").last();
+  await expect(said).toHaveText("Copied");
+  await expect(button).toHaveAttribute("data-said", "Copied");
+  if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+  await page.clock.runFor(1900);
+  await expect(said).toHaveText("Copied");
+  await page.clock.runFor(200);
+  await expect(said).toHaveText("");
+  await expect(button).not.toHaveAttribute("data-said");
+  await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("no"))));
+  await button.click();
+  await expect(said).toHaveText("Not copied");
+  await page.clock.resume(); // the checker needs a running clock
+  await accessible(page);
+});
+
+test("the list says how old it is, when the connection is lost and when it returns", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/logins");
+  const [age, alert, list] = [page.locator(".ago"), page.getByRole("alert"), page.locator(".logins")];
+  await expect(list.locator("tbody tr")).toHaveCount(25);
+  await page.clock.pauseAt(Date.now() + 60_000); // from here only runFor moves the time
+  await expect(age).toHaveText("Last updated 0 seconds ago.");
+  await page.clock.runFor(3000);
+  await expect(age).toHaveText("Last updated 3 seconds ago.");
+  await page.clock.runFor(2000);
+  await expect(age).toHaveText("Last updated 0 seconds ago.");
+
+  await page.route("**/analyst/logins?**", (route) => route.abort());
+  await page.clock.runFor(5000);
+  await expect(alert).toHaveText(/^Connection lost. The logins below may be out of date. We try again every 5 seconds./);
+  await page.clock.runFor(125_000);
+  await expect(age).toHaveText("Last updated 2 minutes ago.");
+  await expect(page.getByText("Not live.")).toBeVisible();
+  await expect(page.getByText("Checked every 5 seconds.")).toHaveCount(0);
+  await expect(list).toHaveCSS("filter", "grayscale(1)");
+  await page.clock.resume(); // the checker needs a running clock
+  await accessible(page);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect(alert).toBeInViewport({ ratio: 1 });
+
+  // Rows of other filters are never shown for the new ones.
+  await page.getByLabel("Decision").selectOption("Code needed");
+  await expect(list).toHaveCount(0);
+  await expect(alert).toContainText("The server is not answering.");
+  await expect(age).toHaveCount(0);
+
+  await page.unroute("**/analyst/logins?**");
+  await page.clock.runFor(5000);
+  await expect(page.getByRole("status").filter({ hasText: "Connected again. The list is live." })).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  await accessible(page);
+  await expect(list.locator("tbody tr").filter({ hasNotText: "Code needed" })).toHaveCount(0);
+  await expect(page.getByText("Checked every 5 seconds.")).toBeVisible();
+  await page.clock.runFor(10_000);
+  await expect(page.getByText("Connected again.")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.clock.runFor(60_000);
+  await expect(page.locator(".list .bar-row p")).toContainText(/Paused. Last updated 6\d seconds ago./);
+});
+
+test("older pages are kept up to date too", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/logins");
+  await page.getByRole("button", { name: "Older" }).click();
+  await expect(page.locator(".logins tbody tr")).toHaveCount(7);
+  await page.route("**/analyst/logins?**before=**", async (route) => {
+    const reply = await route.fetch();
+    await route.fulfill({ response: reply, body: (await reply.text()).replaceAll('"verdict":null', '"verdict":"takeover"') });
+  });
+  await page.clock.runFor(5000);
+  await expect(page.locator(".logins tbody tr").filter({ hasText: "Takeover" }).first()).toBeVisible();
+});
+
+test("an unknown address has its own page with a way back", async ({ page }) => {
+  for (const path of ["/nothing", "/logins/x", "/how-it-works/nothing"]) {
+    const reply = await page.goto(path);
+    expect(reply!.status()).toBe(404);
+    await expect(heading(page, "Page not found")).toBeVisible();
+    await expect(page).toHaveTitle("Page not found - KnownLogin");
+  }
+  await accessible(page);
+  await page.locator("main").getByRole("link", { name: "Try a login" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(heading(page, "Try a login")).toBeFocused();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+});

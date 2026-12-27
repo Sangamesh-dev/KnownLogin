@@ -7,7 +7,8 @@ from contextlib import asynccontextmanager
 import psycopg
 from cryptography.fernet import Fernet
 from fastapi import FastAPI, Request, Response
-from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.responses import JSONResponse
 from psycopg_pool import ConnectionPool, PoolTimeout
 from redis import Redis
@@ -60,10 +61,16 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
         return response
 
     @app.exception_handler(RequestValidationError)
-    async def bad_input(request: Request, error: RequestValidationError) -> JSONResponse:
+    async def bad_input(request: Request, error: RequestValidationError) -> Response:
+        if pages.opened_in_browser(request):
+            return pages.not_found()
         # The default reply repeats the input, which can be a password.
         return JSONResponse({"detail": [{"where": [str(part) for part in e["loc"]], "problem": e["type"]}
                                         for e in error.errors()]}, 422)
+
+    @app.exception_handler(404)
+    async def missing(request: Request, error: HTTPException) -> Response:
+        return pages.not_found() if pages.opened_in_browser(request) else await http_exception_handler(request, error)
 
     @app.exception_handler(RedisError)
     @app.exception_handler(psycopg.OperationalError)

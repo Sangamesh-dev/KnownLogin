@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
-import { expect, heading, logIn, openIncident, test } from "./kit";
+import { accessible, expect, heading, logIn, openIncident, test } from "./kit";
 
 const button = (page: Page) => page.getByRole("button", { name: /^Switch to (dark|light) mode$/ });
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const DARK = "rgb(11, 15, 25)";
+const DARK = "rgb(16, 16, 20)";
 const LIGHT = "rgb(247, 247, 245)";
 
 test("a first visit follows the device, and a click is remembered", async ({ page }) => {
@@ -202,13 +202,64 @@ test("borders, fills and focus rings stand out in both themes", async ({ page })
           .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)) as [number, number, number];
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
-      return ["--edge", "--violet", "--violet-fill", "--quiet", "--ink", "--main", "--bad"].flatMap((front) =>
-        ["--page", "--panel"].map((back) => {
+      const groups = ["--browser", "--server", "--data", "--decision", "--person"];
+      return ["--edge", "--violet", "--violet-fill", "--quiet", "--ink", "--main", "--bad", ...groups].flatMap((front) =>
+        ["--page", "--panel", "--violet-soft"].map((back) => {
           const [low, high] = [light(front), light(back)].sort((a, b) => a - b) as [number, number];
           return [front, back, (high + 0.05) / (low + 0.05)] as const;
         }),
       );
     }, name);
-    expect(ratios.filter(([, , ratio]) => !(ratio >= 3))).toEqual([]);
+    const words = ["--ink", "--quiet", "--violet"];
+    expect(ratios.filter(([front, , ratio]) => !(ratio >= (words.includes(front) ? 4.5 : 3)))).toEqual([]);
   }
 });
+
+test("the dark colours are the chosen ones, and fields have a clear border", async ({ page }) => {
+  await page.goto("/logins");
+  await page.locator(".logins").waitFor();
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  const colours = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return ["--page", "--panel", "--line", "--ink", "--violet"].map((name) => style.getPropertyValue(name));
+  });
+  expect(colours).toEqual(["#101014", "#18181e", "#2b2b35", "#f4f4f5", "#a78bfa"]);
+  await page.getByText("More filters").click();
+  for (const field of await page.locator("select, input:not([type=checkbox])").all()) await expect(field).toHaveCSS("border-top-color", "rgb(127, 127, 144)");
+});
+
+for (const path of ["/", "/how-it-works", "/how-it-works/system", "/how-it-works/rules", "/logins", "incident", "/results", "/nothing"])
+  test(`almost nothing jumps while the page loads: ${path}`, async ({ page, browserName }) => {
+    let address = path;
+    await page.goto("/logins"); // also for the checks that run after every test
+    test.skip(browserName !== "chromium", "only Chrome measures this");
+    if (path === "incident") {
+      address = (await page.locator(".logins a").first().getAttribute("href"))!;
+    }
+    await page.addInitScript(() => {
+      const kept = window as unknown as { jumps: number };
+      kept.jumps = 0;
+      new PerformanceObserver((list) => {
+        for (const one of list.getEntries()) kept.jumps += (one as unknown as { value: number }).value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto(address);
+    await page.locator("main p").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => (window as unknown as { jumps: number }).jumps)).toBeLessThan(0.05);
+  });
+
+for (const [path, words] of [
+  ["/", "Log in"],
+  ["/how-it-works", "What it misses"],
+  ["/how-it-works/system", "Where trust ends"],
+  ["/how-it-works/rules", "What this does not prove"],
+  ["/logins", "Sample data"],
+  ["/results", "Isolation Forest"],
+  ["/nothing", "Try a login"],
+] as const)
+  test(`${path} passes the contrast check in both themes`, async ({ page }) => {
+    await page.goto(path);
+    await page.locator("main").getByText(words).first().waitFor();
+    await accessible(page);
+  });

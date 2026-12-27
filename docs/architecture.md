@@ -86,6 +86,8 @@ A thief who steals the code or takes over the user's device gets in. See the [th
 | `rules.json` was changed | The API does not start, because its hash no longer matches |
 | The IP files are missing in normal mode | The API does not start |
 | Country or network is unknown | It never counts as new, so a rule does not fire |
+| The connection drops while Live logins is open | It says "Connection lost", shows how old the list is and takes the colours away. It says when the connection is back |
+| An address does not exist | People get a page with a way back, and scripts get JSON. Both with status 404 |
 | No code within 5 minutes | Nobody is signed in, and the login shows "Code never entered" |
 
 ## Speed
@@ -101,6 +103,29 @@ Measured on 27 December 2026 with `scripts/measure_speed.py`, on one laptop, wit
 Most of a login is the password check (median 37.6 ms), which is slow on purpose.
 
 **Limits of these numbers.** One login at a time, 1,000 scorings and 200 logins per row. The test ran inside one process, so there is no network time. Postgres, Redis and other containers ran on the same laptop. They say nothing about many users at once.
+
+### Loading the pages
+
+Measured on 27 December 2026 with Lighthouse 13.9.1 and Chrome 159, without a window, on one laptop (Intel i7-14650HX, 24 GB). Each number is the median of three runs with an empty cache.
+
+| Page | LCP, desktop | CLS, desktop | LCP, phone | CLS, phone |
+|---|---|---|---|---|
+| Try a login | 493 ms | 0.000 | 2,114 ms | 0.000 |
+| How it works: Follow a login | 500 ms | 0.000 | 2,123 ms | 0.000 |
+| How it works: The system | 497 ms | 0.000 | 2,120 ms | 0.000 |
+| How it works: How we chose the rules | 491 ms | 0.000 | 2,111 ms | 0.000 |
+| Live logins | 494 ms | 0.003 | 2,112 ms | 0.000 |
+| An incident | 494 ms | 0.000 | 908 ms | 0.000 |
+| Model results | 570 ms | 0.000 | 2,635 ms | 0.000 |
+| Page not found | 249 ms | 0.000 | 909 ms | 0.000 |
+
+Total blocking time was 0 ms for every page (median). The highest single run was 23 ms. For the incident on the phone, one of the three runs gave 2,487 ms.
+
+LCP is when the largest text or picture is there, and CLS is how much the page jumps while it loads. Lighthouse calls an LCP up to 2,500 ms and a CLS up to 0.1 good. Model results on the phone is a little too slow for that.
+
+The first measurement showed two problems, both fixed: the script was sent without compression (LCP on the phone up to 3,910 ms), and parts of the page moved while loading (CLS on the phone up to 0.855).
+
+**Limits of these numbers.** The server ran on the same laptop. Lighthouse only calculated a slower network, and for the phone a processor four times slower. No real phone and no real users were measured.
 
 ## What would change at larger scale
 
