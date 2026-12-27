@@ -6,7 +6,7 @@ KnownLogin is a demo project by one person. Please do not use it to protect real
 
 Please report it privately on GitHub, not in a public issue:
 
-1. Open the **Security** tab of this repository.
+1. Open the **Security** tab of this repository (GitHub may call it **Security and quality**).
 2. Choose **Report a vulnerability**.
 
 Say what you did, what happened and what you expected. The steps to repeat it help most. Please use your own copy with invented data, and do not look at data of other people.
