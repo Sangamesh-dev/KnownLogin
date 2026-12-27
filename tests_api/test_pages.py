@@ -5,7 +5,7 @@ from conftest import Browser
 from test_demo import demo_app  # noqa: F401
 
 
-@pytest.mark.parametrize("path", ["/", "/logins", "/logins/12", "/results"])
+@pytest.mark.parametrize("path", ["/", "/logins", "/logins/12", "/results", "/how-it-works"])
 def test_every_page_has_strict_browser_rules(app, demo_app, path):  # noqa: F811
     for one in (Browser(app), Browser(demo_app)):
         reply = one.get(path)

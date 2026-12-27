@@ -1,0 +1,307 @@
+import type { Page } from "@playwright/test";
+import { accessible, enterCode, expect, heading, logIn, openIncident, test } from "./kit";
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
+const says = (page: Page, text: string | RegExp) => expect(page.locator(".say")).toContainText(text);
+const box = (page: Page, name: string) => page.locator(".box", { has: page.getByRole("button", { name }) });
+const moving = (page: Page) =>
+  page.evaluate(() =>
+    document.getAnimations().filter((one) => one.playState === "running").map((one) => ((one.effect as KeyframeEffect).target as Element).closest(".now")?.tagName ?? "outside the active step"),
+  );
+
+/** Each step starts its timer only after the page has drawn it, so the clock may not jump over that. */
+async function pass(page: Page, ms: number) {
+  for (let gone = 0; gone < ms; gone += 100) {
+    await page.clock.runFor(100);
+    await page.evaluate(() => new Promise((drawn) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = drawn; port2.postMessage(0); }));
+  }
+}
+
+async function open(page: Page, example = "New country") {
+  await page.goto("/how-it-works");
+  await button(page, example).click();
+}
+
+/** The points and rules that the diagram ends with. */
+async function shown(page: Page, steps: number) {
+  for (let step = 0; step < steps; step++) await button(page, "Next step").click();
+  return {
+    score: Number(await page.locator(".count").textContent()),
+    rules: await page.locator(".rules li[data-fired] span:first-child").allTextContents(),
+  };
+}
+
+for (const [example, scenario, steps] of [["New country", /^New country/, 9], ["Copied device", /^Copied device/, 8]] as const) {
+  test(`${example}: points, rules and decision are those of the real API`, async ({ page }) => {
+    await open(page, example);
+    const diagram = await shown(page, steps);
+    const asked = (await box(page, "Ask for a code").getAttribute("data-state")) !== "future";
+
+    await page.goto("/");
+    await logIn(page, scenario);
+    const id = await openIncident(page);
+    const real = await page.evaluate(async (id) => (await fetch(`/analyst/logins/${id}`)).json(), id);
+    expect(diagram.score).toBe(real.score);
+    expect(asked).toBe(real.decision === "challenge");
+    expect(real.earlier_logins).toBe(40);
+    await expect(page.locator(".reasons tbody tr")).toHaveCount(diagram.rules.length);
+    for (const rule of diagram.rules) await expect(page.getByRole("cell", { name: rule })).toBeVisible();
+  });
+}
+
+test("it starts paused on a clear first frame with a large Play button", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/how-it-works");
+  await says(page, "Someone has the right password, but is it really them?");
+  await pass(page, 10_000);
+  await says(page, "Someone has the right password, but is it really them?");
+  expect(await moving(page)).toEqual([]);
+  const play = (await button(page, "Play").boundingBox())!;
+  expect(play.height).toBeGreaterThanOrEqual(52);
+  expect(play.width).toBeGreaterThanOrEqual(160);
+  expect(play.y + play.height).toBeLessThan(page.viewportSize()!.height); // in view without scrolling
+  await accessible(page);
+});
+
+test("New country plays the thief first, within 30 seconds, and then the real user", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/how-it-works");
+  await expect(button(page, "It's a thief")).toBeHidden();
+  await button(page, "Play").click();
+  await says(page, "from Brazil");
+  await pass(page, 21_500);
+  await expect(button(page, "It's a thief")).toHaveAttribute("aria-pressed", "true");
+  await says(page, "one who also stole the code would get in");
+  await expect(page.locator(".person")).toContainText("No code");
+  await pass(page, 7_000);
+  await says(page, "marks it “Takeover”");
+  await expect(box(page, "Analyst review")).toContainText("Takeover");
+  await pass(page, 1_000);
+  await says(page, "The thief had the right password and still didn't get in.");
+  await expect(box(page, "Let in")).toHaveAttribute("data-state", "future");
+  await expect(box(page, "Ask for a code").locator(".number")).toHaveText("7, 8");
+  await expect(button(page, "Replay")).toBeVisible();
+  await accessible(page);
+
+  await button(page, "It's really them").click();
+  await says(page, "signed in");
+  await pass(page, 9_000);
+  await says(page, "The real user needed one extra code.");
+  await expect(box(page, "Ask for a code").locator(".number")).toHaveText("7");
+  await expect(box(page, "Let in").locator(".number")).toHaveText("8");
+  await expect(box(page, "Let in")).toHaveAttribute("data-state", "done");
+  await expect(box(page, "Analyst review")).toContainText("Real user");
+  await expect(page.locator(".count")).toHaveText("65");
+  await accessible(page);
+});
+
+test("Copied device gets in, and the diagram says that we missed it", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "Copied device");
+  await button(page, "Play").click();
+  await pass(page, 30_000);
+  await expect(box(page, "Let in")).toContainText("Missed takeover");
+  await says(page, "This thief got in. KnownLogin can't see a perfect copy.");
+  await expect(button(page, "It's a thief")).toHaveCount(0);
+  await expect(page.locator(".count")).toHaveText("25");
+  await button(page, "Back").click();
+  await button(page, "Back").click();
+  await says(page, "we missed this one");
+  await accessible(page);
+});
+
+test("the points add up rule by rule", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  for (let step = 0; step < 5; step++) await button(page, "Next step").click();
+  const counts = [await page.locator(".count").textContent()];
+  for (let rule = 0; rule < 3; rule++) {
+    await pass(page, 900);
+    counts.push(await page.locator(".count").textContent());
+  }
+  expect(counts).toEqual(["0", "40", "55", "65"]);
+});
+
+test("pause, back, replay, speed and another example", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  await button(page, "Play").click();
+  await pass(page, 3_000);
+  await says(page, "Step 2 of 9");
+  await button(page, "Pause").click();
+  await expect.poll(() => moving(page), { timeout: 400 }).toEqual([]); // the buttons may still be changing colour
+  expect(await page.evaluate(() => document.getAnimations().some((one) => one.playState === "paused"))).toBe(true);
+  await pass(page, 20_000);
+  await says(page, "Step 2 of 9");
+  await button(page, "Next step").click();
+  await pass(page, 20_000); // one step only, while paused
+  await says(page, "Step 3 of 9");
+  await button(page, "Back").click();
+  await says(page, "Step 2 of 9");
+  await button(page, "New country").click(); // from the start
+  await button(page, "Play").click();
+  await button(page, "Slow").click();
+  await pass(page, 4_000);
+  await says(page, "Step 1 of 9");
+  await pass(page, 2_000);
+  await says(page, "Step 2 of 9");
+  await button(page, "Copied device").click();
+  await expect(button(page, "Play")).toBeVisible();
+  await pass(page, 5_000);
+  await says(page, "A thief copied the user's device. Will we notice?");
+});
+
+test("fast clicks never break it, and leaving the page ends it", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const names = ["Play", "Next step", "Back", "Pause", "Replay", "Slow", "Normal", "It's a thief", "It's really them", "Copied device", "New country", "Seven rules"];
+    let seed = 7;
+    for (let n = 0; n < 400; n++) {
+      seed = (seed * 48271) % 2147483647;
+      const name = names[seed % names.length]!;
+      [...document.querySelectorAll("button")].find((one) => one.textContent!.includes(name) && !one.disabled)?.click();
+    }
+  });
+  await button(page, "Copied device").click();
+  await button(page, "New country").click();
+  expect((await shown(page, 9)).score).toBe(65);
+  await says(page, "Step 9 of 9");
+  await button(page, "Next step").click();
+  await button(page, "Replay").click();
+  await says(page, "Step 1 of 9");
+  await page.getByRole("link", { name: "Try the demo" }).click();
+  await heading(page, "Try a login").waitFor();
+  await page.getByRole("link", { name: "See how it works" }).click();
+  await says(page, "Someone has the right password");
+});
+
+test("the logos load from our own server, with the names beside them", async ({ page }) => {
+  await open(page);
+  for (const [place, tool] of [["Browser", "React"], ["API", "FastAPI"], ["Login history", "Postgres"], ["Redis", "Redis"]] as const) {
+    await expect(box(page, place)).toContainText(tool);
+    if (tool !== "Postgres")
+      expect(await box(page, place).locator("img:visible").evaluate((one: HTMLImageElement) => one.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(page.locator(".owners")).toContainText("Redis® is a registered trademark of Redis Ltd.");
+  await expect(page.locator(".legend li")).toHaveText(["Browser", "Server", "Data stores", "Decision", "Person"]);
+});
+
+test("only the active step moves", async ({ page }) => {
+  await open(page);
+  for (let step = 1; step <= 9; step++) {
+    await button(page, "Next step").click();
+    const running = await page.evaluate(() =>
+      document.getAnimations().map((one) => (one.effect as KeyframeEffect).target as Element).filter((one) => one.closest(".flow") && !one.closest(".now")).length,
+    );
+    expect(running, `step ${step}`).toBe(0);
+    await expect(page.locator(".flow [aria-current=step], .person.now")).toHaveCount(1);
+  }
+});
+
+test("every box says what it does, why it is there and what happens if it fails", async ({ page }) => {
+  await open(page);
+  await button(page, "Play").click();
+  const boxes = page.locator(".box button");
+  await expect(boxes).toHaveCount(10);
+  for (const one of await boxes.all()) {
+    await one.click();
+    await expect(one).toHaveAttribute("aria-expanded", "true");
+    for (const title of ["What it does", "Why it is there", "If it fails"]) await expect(heading(page, title)).toBeVisible();
+  }
+  await expect(button(page, "Play")).toBeVisible(); // reading stops the clock
+  await accessible(page);
+  await button(page, "Close").click();
+  await expect(heading(page, "What it does")).toHaveCount(0);
+  await expect(boxes.last()).toBeFocused();
+});
+
+test("it works with only the keyboard, and there is a text version", async ({ page }) => {
+  await page.goto("/how-it-works");
+  await button(page, "Play").focus();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Pause")).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(button(page, "Play")).toBeFocused();
+  while (!(await button(page, "Next step").evaluate((one) => one === document.activeElement))) await page.keyboard.press("Tab");
+  for (let step = 0; step < 12; step++) await page.keyboard.press("Enter");
+  await says(page, "still didn't get in");
+  await expect(button(page, "Next step")).toBeFocused();
+
+  await page.getByText("Read it as text").click();
+  const text = page.locator(".as-text");
+  await expect(text.getByRole("listitem")).toHaveCount(11); // 7 shared steps and two endings of 2
+  await expect(text).toContainText("New country 40, new internet provider 15, new IP address 10. Together 65");
+  await accessible(page);
+});
+
+test("with reduced motion nothing moves and every step is there at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await open(page);
+  for (let step = 1; step <= 9; step++) {
+    await button(page, "Next step").click();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    if (step === 5) await expect(page.locator(".count")).toHaveText("65");
+  }
+  await expect(page.locator(".dot")).toBeHidden();
+  await button(page, "Next step").click();
+  await button(page, "Replay").click();
+  await pass(page, 30_000);
+  await says(page, "still didn't get in");
+  await accessible(page);
+});
+
+test("boxes, text and lines fit at every width", async ({ page }) => {
+  await open(page);
+  await shown(page, 9);
+  for (const width of [320, 360, 390, 600, 768, 900, 1024, 1180, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(100);
+    const wrong = await page.evaluate(() => {
+      const found: string[] = [];
+      const flow = document.querySelector(".flow")!.getBoundingClientRect();
+      const all = [...document.querySelectorAll<HTMLElement>(".flow [data-place]")].map((one) => [one.dataset.place!, one.getBoundingClientRect(), one] as const);
+      for (const [name, rect, one] of all) {
+        if (rect.left < flow.left - 1 || rect.right > flow.right + 1 || one.scrollWidth > one.clientWidth + 1) found.push(`${name} does not fit`);
+        for (const part of one.querySelectorAll(".tool, .number, .label, .fact, small, li, b"))
+          if (part.getBoundingClientRect().right > rect.right - 8 || part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== "inline") found.push(`${name}: ${part.textContent} does not fit`);
+        for (const [other, its] of all)
+          if (name < other && rect.left < its.right && its.left < rect.right && rect.top < its.bottom && its.top < rect.bottom) found.push(`${name} covers ${other}`);
+      }
+      for (const line of document.querySelectorAll<SVGPathElement>(".line")) {
+        // Its two ends touch the boxes it is named after, and nothing in between runs over another box.
+        const [from, to] = line.dataset.leg!.split(" ").map((name) => all.find(([one]) => one === name)![1]);
+        const length = line.getTotalLength();
+        const at = (part: number) => {
+          const point = line.getPointAtLength(part * length);
+          return { x: point.x + flow.left, y: point.y + flow.top };
+        };
+        const inside = (r: DOMRect, p: { x: number; y: number }, by: number) => p.x > r.left - by && p.x < r.right + by && p.y > r.top - by && p.y < r.bottom + by;
+        if (!inside(from!, at(0), 2) || !inside(to!, at(1), 2)) found.push(`${line.dataset.leg} is loose`);
+        for (let part = 0.02; part < 1; part += 0.02) for (const [name, rect] of all) if (inside(rect, at(part), -2)) found.push(`${line.dataset.leg} runs over ${name}`);
+      }
+      return [...new Set(found)];
+    });
+    expect(wrong, `${width} px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("on a small screen the active box and its sentence stay in view while it plays", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 660 }); // a phone with the browser's own bars
+  await open(page);
+  for (let step = 1; step <= 9; step++) {
+    await button(page, "Next step").click();
+    await page.waitForTimeout(700); // the page scrolls there
+    await expect(page.locator(".say")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".flow .now[data-place]")).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("a real login can follow: the code step still lets the real user in", async ({ page }) => {
+  await page.goto("/how-it-works");
+  await page.getByRole("link", { name: "Try the demo" }).click();
+  await logIn(page, /^New country/);
+  await enterCode(page);
+  await expect(heading(page, "Let in after the code")).toBeFocused();
+});

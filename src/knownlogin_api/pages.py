@@ -26,6 +26,7 @@ router = APIRouter(include_in_schema=False)
 @router.get("/")
 @router.get("/logins")
 @router.get("/results")
+@router.get("/how-it-works")
 def page() -> FileResponse:
     return FileResponse(FOLDER / "index.html")
 

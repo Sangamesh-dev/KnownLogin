@@ -63,7 +63,7 @@ export async function accessible(page: Page) {
   const now = await page.evaluate(() => document.documentElement.dataset.theme!);
   for (const theme of [now === "dark" ? "light" : "dark", now]) {
     await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme);
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((one) => one.playState === "running").map((one) => one.finished)));
     const found = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();

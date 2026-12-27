@@ -68,12 +68,12 @@ test("a normal user logs in and out, and sees nothing of the demo or of the anal
   await signedInAs(page, ann);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your account");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-  await expect(page.locator("body")).not.toContainText(/Demo data|Try a login|Live logins|Model results|sample/i);
+  await expect(page.locator("body")).not.toContainText(/Demo data|Try a login|Live logins|Model results|How it works|sample/i);
   await accessible(page);
   for (const cookie of await context.cookies())
     expect([cookie.httpOnly, cookie.secure, cookie.sameSite]).toEqual([true, true, "Strict"]);
 
-  for (const address of ["/logins", "/logins/1", "/results"]) {
+  for (const address of ["/logins", "/logins/1", "/results", "/how-it-works"]) {
     await page.goto(address);
     await expect(page.getByText("Only analysts can see this page.")).toBeVisible();
   }

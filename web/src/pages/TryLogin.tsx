@@ -94,7 +94,7 @@ export function TryLogin({ me, attempt, setAttempt, restart }: Props) {
     <>
       <p className="lead">
         Someone has the right password. Is it really them? Pick a login, and KnownLogin compares it with how this person
-        usually logs in.
+        usually logs in. <Link href="/how-it-works">See how it works</Link>
       </p>
       <div className="try">
         <form className="panel" onSubmit={logIn}>

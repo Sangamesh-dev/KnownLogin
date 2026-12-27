@@ -2,6 +2,7 @@ import logoDark from "../../docs/brand/knownlogin-logo-dark.svg";
 import logoLight from "../../docs/brand/knownlogin-logo-light.svg";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Account, api, ApiError, explain, type Reader, type Visitor } from "./api";
+import { HowItWorks } from "./pages/HowItWorks";
 import { LogIn } from "./pages/LogIn";
 import { Logins } from "./pages/Logins";
 import { Results } from "./pages/Results";
@@ -11,6 +12,7 @@ import { go, Link, useAddress } from "./router";
 import { ThemeButton } from "./ThemeButton";
 
 const ANALYST_PAGES: [path: string, title: string][] = [
+  ["/how-it-works", "How it works"],
   ["/logins", "Live logins"],
   ["/results", "Model results"],
 ];
@@ -130,6 +132,8 @@ export function App() {
         </p>
       </section>
     );
+  } else if (page === "/how-it-works" && pages.some(([path]) => path === page)) {
+    content = <HowItWorks demo={Boolean(demo)} />;
   } else if (reader && pages.some(([path]) => path === page)) {
     content =
       page === "/logins" ? (
