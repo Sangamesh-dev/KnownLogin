@@ -67,7 +67,7 @@ for (const [example, scenario, steps] of [
   ["Copied device", /^Copied device/, 8],
   ["Password guessing", /^Password guessing/, 8],
 ] as const) {
-  test(`${example}: points, rules and decision are those of the real API`, async ({ page }) => {
+  test(`${example}: points, rules and decision are those of the real API @server`, async ({ page }) => {
     await open(page, example);
     const diagram = await shown(page, steps);
     const asked = (await box(page, "Ask for a code").getAttribute("data-state")) !== "future";

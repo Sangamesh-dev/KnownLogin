@@ -9,6 +9,13 @@ export const test = base.extend<{ rules: void }>({
     const part = () => 1 + Math.floor(Math.random() * 250);
     await use({ "X-Forwarded-For": `10.${part()}.${part()}.${part()}` }); // request limits are per address
   },
+  // "/results" is below the path of the app: "/", or "/KnownLogin/" in the browser demo.
+  page: async ({ page, baseURL }, use) => {
+    const goto = page.goto.bind(page);
+    const base = new URL(baseURL!).pathname;
+    page.goto = (address, options) => goto(address.startsWith("/") && !address.startsWith(base) ? base + address.slice(1) : address, options);
+    await use(page);
+  },
   rules: [
     async ({ page, baseURL }, use) => {
       const wrong: string[] = [];
@@ -21,7 +28,7 @@ export const test = base.extend<{ rules: void }>({
       });
       page.on("request", (request) => {
         const url = new URL(request.url());
-        if (url.origin !== baseURL) wrong.push(`outside request: ${url.origin}`);
+        if (url.origin !== new URL(baseURL!).origin) wrong.push(`outside request: ${url.origin}`);
         const login = request.url().endsWith("/auth/login") && request.postDataJSON();
         if (login) secret = login.password;
       });
@@ -29,7 +36,7 @@ export const test = base.extend<{ rules: void }>({
       page.on("framenavigated", (frame) => addresses.push(frame.url()));
       await use();
       const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]));
-      expect(kept).toMatch(/^\[\{("theme":"(light|dark)")?\},\{\},""\]$/); // the colour theme and nothing else
+      expect(kept).toMatch(new RegExp(`^\\[\\{("${savedAs(page)}":"(light|dark)")?\\},\\{\\},""\\]$`)); // the colour theme and nothing else
       if (secret) expect(addresses.join() + page.url()).not.toContain(secret);
       expect(addresses.join()).not.toContain("?");
       expect(wrong).toEqual([]);
@@ -37,6 +44,9 @@ export const test = base.extend<{ rules: void }>({
     { auto: true },
   ],
 });
+
+/** The browser demo saves the theme under a name of its own, because other pages share its address. */
+export const savedAs = (page: Page) => (page.url().includes("/KnownLogin/") ? "knownlogin-theme" : "theme");
 
 export const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name });
 

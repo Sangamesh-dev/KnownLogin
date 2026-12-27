@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { accessible, expect, heading, logIn, openIncident, test } from "./kit";
+import { accessible, expect, heading, logIn, openIncident, savedAs, test } from "./kit";
 
 const button = (page: Page) => page.getByRole("button", { name: /^Switch to (dark|light) mode$/ });
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
@@ -22,7 +22,7 @@ test("a first visit follows the device, and a click is remembered", async ({ pag
   await page.reload();
   expect(await background(page)).toBe(DARK);
   await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
-  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ theme: "dark" });
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ [savedAs(page)]: "dark" });
 });
 
 test("the saved theme is there before the app has loaded", async ({ page }) => {
@@ -36,7 +36,7 @@ test("the saved theme is there before the app has loaded", async ({ page }) => {
   });
   await page.reload({ waitUntil: "commit" });
   await page.locator("#root").waitFor({ state: "attached" });
-  expect(await background(page)).toBe(DARK);
+  await expect.poll(() => background(page)).toBe(DARK); // the style sheet may come after the page
   await expect(page.locator("#root")).toBeEmpty();
   release();
   await expect(button(page)).toBeVisible();
@@ -44,7 +44,7 @@ test("the saved theme is there before the app has loaded", async ({ page }) => {
 
 test("a saved value we do not know is ignored", async ({ page }) => {
   await page.goto("/results");
-  await page.evaluate(() => localStorage.setItem("theme", "<script>"));
+  await page.evaluate((name) => localStorage.setItem(name, "<script>"), savedAs(page));
   await page.reload();
   expect(await background(page)).toBe(LIGHT);
   await button(page).click();
@@ -55,19 +55,20 @@ test("the logo and the tab icon follow the theme", async ({ page }) => {
   const logo = page.getByRole("img", { name: "KnownLogin", exact: true });
   for (const name of ["light", "dark"]) {
     await expect(logo).toHaveCount(1); // the other one is hidden from screen readers too
-    await expect(logo).toHaveAttribute("src", new RegExp(`^/assets/knownlogin-logo-${name}-[\\w-]+\\.svg$`));
+    await expect(logo).toHaveAttribute("src", new RegExp(`/assets/knownlogin-logo-${name}-[\\w-]+\\.svg$`));
     await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     expect((await logo.boundingBox())!.height).toBe(28);
     await button(page).click();
     await expect.poll(() => theme(page)).toBe(name === "light" ? "dark" : "light");
   }
-  const icons = await page.locator("link[rel=icon], link[rel=apple-touch-icon]").evaluateAll(async (links) =>
-    Promise.all(
-      (links as HTMLLinkElement[]).map(async (link) => {
-        const file = await fetch(link.href);
-        return [file.status, file.headers.get("content-type")];
-      }),
-    ),
+  const links = await page
+    .locator("link[rel=icon], link[rel=apple-touch-icon]")
+    .evaluateAll((links) => (links as HTMLLinkElement[]).map((link) => link.href));
+  const icons = await Promise.all(
+    links.map(async (link) => {
+      const file = await page.request.get(link);
+      return [file.status(), file.headers()["content-type"]];
+    }),
   );
   expect(icons).toEqual([
     [200, "image/png"],
@@ -136,7 +137,7 @@ test("fast clicks with the panel open keep the note, the scroll position and the
     for (let clicks = 1; clicks <= 4; clicks++) one.click(); // faster than the page can draw
   });
   await page.waitForTimeout(600);
-  expect([await theme(page), await page.evaluate(() => localStorage.getItem("theme"))]).toEqual(["dark", "dark"]);
+  expect([await theme(page), await page.evaluate((name) => localStorage.getItem(name), savedAs(page))]).toEqual(["dark", "dark"]);
   await expect(button(page)).toHaveAccessibleName("Switch to light mode");
   await expect(button(page)).toBeFocused();
   await expect(page.getByLabel("Note")).toHaveValue("half a no");
@@ -299,7 +300,7 @@ for (const path of ["/", "/how-it-works", "/how-it-works/system", "/how-it-works
       }).observe({ type: "layout-shift", buffered: true });
     });
     await page.goto(address);
-    await page.locator("main p").first().waitFor();
+    await page.locator("main p").filter({ visible: true }).first().waitFor();
     await page.waitForLoadState("networkidle");
     expect(await page.evaluate(() => (window as unknown as { jumps: number }).jumps)).toBeLessThan(0.05);
   });

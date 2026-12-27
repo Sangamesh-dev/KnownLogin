@@ -50,7 +50,7 @@ test("the model results lead with the real takeovers and match the week 3 report
   await accessible(page);
 });
 
-test("the model results when the server is broken", async ({ page }) => {
+test("the model results when the server is broken @server", async ({ page }) => {
   await page.route("**/analyst/results/week3", (route) => route.fulfill({ status: 500, json: {} }));
   await page.goto("/results");
   await expect(page.getByRole("alert")).toContainText("Something went wrong on the server.");
@@ -81,7 +81,7 @@ async function shows(page: Page, cutoff: number) {
   await expect(area.getByText("Preview only. The live cutoff stays at 45.")).toBeVisible();
 }
 
-test("another cutoff can be tried on a login, and it changes nothing", async ({ page }) => {
+test("another cutoff can be tried on a login, and it changes nothing @server", async ({ page }) => {
   await page.goto("/");
   await logIn(page, /^New country/);
   await openIncident(page);
