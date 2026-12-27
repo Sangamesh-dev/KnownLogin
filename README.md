@@ -153,7 +153,7 @@ They work after the next `docker compose up -d --wait`. Only the migration step 
 
 ### Where live differs from what we tested
 
-The live rules and scores equal the offline code exactly, and a test proves it on random histories. But what goes in is different:
+The live rules and scores equal the offline code exactly, and a test checks this on random histories. But what goes in is different:
 
 - **Only fully completed logins enter the history.** In the dataset, every successful login did.
 - **Old logins are deleted after 90 days.** In our tests every earlier login counted, so we have no numbers for this.
