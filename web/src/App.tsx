@@ -2,6 +2,7 @@ import logoDark from "../../docs/brand/knownlogin-logo-dark.svg";
 import logoLight from "../../docs/brand/knownlogin-logo-light.svg";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Account, api, ApiError, explain, type Reader, type Visitor } from "./api";
+import { Account as AccountPage } from "./pages/Account";
 import { HowItWorks, TABS } from "./pages/HowItWorks";
 import { LogIn } from "./pages/LogIn";
 import { Logins } from "./pages/Logins";
@@ -30,6 +31,7 @@ export function App() {
   const [account, setAccount] = useState<Account>(); // normal mode, while someone is signed in
   const [ended, setEnded] = useState(false); // the hour of a demo user or the 30 minutes of a session
   const [problem, setProblem] = useState<string>();
+  const [notice, setNotice] = useState<string>(); // why nobody is signed in any more
   const [attempt, setAttempt] = useState<Attempt>({ scenario: "new_country_known_device", step: "choose" });
 
   const pages = useMemo((): [string, string][] => {
@@ -93,6 +95,7 @@ export function App() {
 
   async function signedIn() {
     heading.current?.focus();
+    setNotice(undefined);
     await start(false);
   }
 
@@ -103,6 +106,11 @@ export function App() {
       if (!(error instanceof ApiError && error.status === 401)) return setProblem(explain(error));
     }
     go("/");
+    startAgain(false);
+  }
+
+  function left(notice: string) {
+    setNotice(notice);
     startAgain(false);
   }
 
@@ -124,22 +132,16 @@ export function App() {
       </Message>
     );
   } else if (logInFirst) {
-    content = <LogIn done={signedIn} />;
+    content = (
+      <>
+        {notice && <p role="status">{notice}</p>}
+        <LogIn done={signedIn} />
+      </>
+    );
   } else if (demo && me && page === "/") {
     content = <TryLogin me={me} attempt={attempt} setAttempt={setAttempt} restart={() => startAgain(true)} />;
   } else if (account && page === "/") {
-    content = (
-      <section className="panel log-in">
-        <p>
-          You are signed in as <b className="name">{account.name}</b>.
-        </p>
-        <p>
-          {account.role === "analyst"
-            ? "You are an analyst. You can investigate logins and judge them under Live logins."
-            : "We compare each login with how you usually log in. If too much is new, we ask for a code."}
-        </p>
-      </section>
-    );
+    content = <AccountPage me={account} left={left} expired={end} />;
   } else if (page === "/how-it-works" && pages.some(([path]) => path === page)) {
     content = <HowItWorks demo={Boolean(demo)} address={address} />;
   } else if (reader && pages.some(([path]) => path === page)) {

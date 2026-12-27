@@ -648,6 +648,11 @@ dt {
   width: 100%;
 }
 
+.account {
+  display: grid;
+  gap: 16px;
+}
+
 .log-in form:not(.code-step) label {
   margin-top: 4px;
   font-weight: 500;

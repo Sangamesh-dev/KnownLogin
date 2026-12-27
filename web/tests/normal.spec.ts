@@ -247,3 +247,97 @@ test("the login page works with the keyboard, at 320 pixels and in trouble", asy
   await page.keyboard.press("Enter");
   await signedInAs(page, ann);
 });
+
+// --- the own data ---
+
+const confirm = async (page: Page, { password }: User, code: string, button: string) => {
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Code from your authenticator app").fill(code);
+  await page.getByRole("button", { name: button }).click();
+};
+
+test("a user downloads their data, and only with password and code", async ({ page }) => {
+  const ann = await newUser(page);
+  await page.goto("/");
+  await logIn(page, ann);
+  await signedInAs(page, ann);
+  await page.getByRole("button", { name: "Download my data" }).press("Enter");
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+  await accessible(page);
+
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Enter your password and the 6 digits of the code.");
+  const code = await nextCode(page, ann);
+  await confirm(page, { ...ann, password: "not the password" }, code, "Download");
+  await expect(page.getByRole("alert")).toContainText("Wrong password or code.");
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+  await accessible(page);
+
+  const saved = page.waitForEvent("download");
+  await confirm(page, ann, code, "Download");
+  const file = await saved;
+  expect(file.suggestedFilename()).toBe("knownlogin-data.json");
+  const data = JSON.parse((await (await file.createReadStream()).toArray()).join(""));
+  expect(data.account.name).toBe(ann.name);
+  expect(data.logins[0].decision).toBe("Allowed without a code");
+  expect(JSON.stringify(data.logins)).not.toMatch(/score|points|cutoff/i);
+  await expect(page.getByText("The download has started.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download my data" })).toBeFocused();
+});
+
+test("a user deletes their account, and it is gone", async ({ page }) => {
+  const ann = await newUser(page);
+  await page.goto("/");
+  await logIn(page, ann);
+  await signedInAs(page, ann);
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByText("Nobody can undo this.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeFocused();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+
+  // The real limit is tested in the API. All browsers here share one database.
+  const code = await nextCode(page, ann);
+  await page.route("**/account/delete", (route) => route.fulfill({ status: 409, json: { detail: "" } }), { times: 1 });
+  await confirm(page, ann, code, "Delete it for good");
+  await expect(page.getByRole("alert")).toContainText("Your account was not deleted. Try again in an hour.");
+  await accessible(page);
+
+  await confirm(page, ann, code, "Delete it for good");
+  await expect(page.getByText("Your account and its logins were deleted.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Log in");
+  await accessible(page);
+  await logIn(page, ann);
+  await expect(page.getByRole("alert")).toHaveText("Wrong name or password.");
+});
+
+test("sign out everywhere also ends the session on another device", async ({ page }) => {
+  const ann = await newUser(page);
+  await page.goto("/");
+  await logIn(page, ann);
+  await signedInAs(page, ann);
+  const phone = await another(page);
+  await phone.goto("/");
+  await logIn(phone, ann);
+  await enterCodeIfAsked(phone, ann);
+  await signedInAs(phone, ann);
+  await page.getByRole("button", { name: "Sign out everywhere" }).click();
+  await expect(page.getByText("You are signed out on every device.")).toBeVisible();
+  expect(await status(page, "/auth/me")).toBe(401);
+  expect(await status(phone, "/auth/me")).toBe(401);
+  await phone.context().close();
+});
+
+async function enterCodeIfAsked(page: Page, user: User) {
+  const asked = heading(page, "Was this you?");
+  await expect(asked.or(page.getByText("You are signed in as"))).toBeVisible();
+  if (await asked.isVisible()) await enterCode(page, await nextCode(page, user));
+}
+
+test("an analyst reads why they cannot delete their own account", async ({ page }) => {
+  await analyst(page);
+  await expect(page.getByText("Analysts cannot do this themselves.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Download my data" })).toBeVisible();
+  await accessible(page);
+});

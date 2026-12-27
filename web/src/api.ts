@@ -165,6 +165,9 @@ export const api = {
     call<Omit<LoginReply, "login_id">>("/auth/login", { name, password }),
   account: () => call<Account>("/auth/me"),
   logOut: (csrf: string) => call<void>("/auth/logout", {}, csrf),
+  signOutEverywhere: (csrf: string) => call<void>("/account/sign-out-everywhere", {}, csrf),
+  download: (password: string, code: string, csrf: string) => call<object>("/account/download", { password, code }, csrf),
+  deleteAccount: (password: string, code: string, csrf: string) => call<void>("/account/delete", { password, code }, csrf),
   unlock: (user_id: number, note: string, csrf: string) =>
     call<{ unlocked: string }>(`/analyst/users/${user_id}/unlock`, { note }, csrf),
   demoCode: () => call<{ code: string | null; next_code_in: number }>("/demo/codes"),

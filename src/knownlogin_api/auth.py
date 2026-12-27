@@ -116,6 +116,11 @@ def start_session(ctx: Context, response: Response, user: Any) -> dict:
     return {"status": "signed_in", "csrf_token": csrf}
 
 
+def end_session(ctx: Context, request: Request, response: Response) -> None:
+    tokens.drop(ctx.redis, "session", request.cookies[SESSION_COOKIE])
+    response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+
+
 def start_challenge(ctx: Context, response: Response, user: Any, attempt_id: int) -> dict:
     """The ID goes to the page and the secret to a cookie. Both are needed to use a code."""
     secret = secrets.token_urlsafe(32)
@@ -190,5 +195,4 @@ def me(user: User) -> dict:
 
 @router.post("/logout", status_code=204)
 def logout(user: ChangingUser, request: Request, response: Response, ctx: Ctx) -> None:
-    tokens.drop(ctx.redis, "session", request.cookies[SESSION_COOKIE])
-    response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+    end_session(ctx, request, response)
