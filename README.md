@@ -9,9 +9,6 @@
 
 When someone logs in with the right password, seven simple rules compare the login with how that user usually logs in. If too much is new, it asks for a code.
 
-<!-- PLACEHOLDER: replace this line with the live address. -->
-**Live demo:** *address not set yet*
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/new-country-dark.svg">
   <img src="docs/diagrams/new-country-light.svg" alt="Animation: a login from Brazil has the right password, but all 40 earlier logins came from Norway. Three rules give 40, 15 and 10 points. Together 65, and from 45 KnownLogin asks for a code." width="800">
