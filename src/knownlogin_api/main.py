@@ -1,6 +1,7 @@
 """The API. Start it with docker compose up."""
 
 import asyncio
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,6 +17,7 @@ from redis.exceptions import RedisError
 
 from knownlogin_api import account, analyst, auth, client, demo, mfa, pages, rules
 from knownlogin_api.context import Context, Ctx
+from knownlogin_api.safe_log import SafeLog, log_error
 from knownlogin_api.settings import Settings
 
 MAX_BODY = 10_000
@@ -30,15 +32,18 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
         live = rules.load(rules.LIVE_FOLDER)
         places = lookup if lookup or settings.demo_mode else client.open_lookup(
             settings.country_file, settings.asn_file)
+        log = SafeLog(settings.log_folder)
         # The timeouts turn a stuck database into a clear "try again" and not a hanging login.
         with (ConnectionPool(kwargs={"options": "-c lock_timeout=5s -c statement_timeout=10s",
                                      "connect_timeout": 5}, max_size=20, timeout=5) as pool,
               Redis.from_url(settings.redis_url, decode_responses=True, socket_timeout=2,
                              socket_connect_timeout=2) as redis):
-            app.state.context = Context(settings, live, places, pool, redis, Fernet(settings.totp_key))
+            app.state.context = Context(settings, live, places, pool, redis,
+                                        Fernet(settings.totp_key), log)
             cleaner = asyncio.create_task(demo.keep_tidy(app.state.context))
             yield
             cleaner.cancel()
+            log.close()
 
     # No /docs page: it loads scripts from another server.
     app = FastAPI(title="KnownLogin", lifespan=lifespan, redoc_url=None, docs_url=None, openapi_url=None)
@@ -55,7 +60,13 @@ def create_app(settings: Settings | None = None, lookup: client.IpLookup | None 
 
     @app.middleware("http")
     async def protect(request: Request, call_next) -> Response:
-        response = refuse(request) or await call_next(request)
+        started = time.perf_counter()
+        try:
+            response = refuse(request) or await call_next(request)
+        except Exception as error:   # otherwise the server would print its message
+            log_error(error)
+            response = JSONResponse({"detail": "Something went wrong."}, 500)
+        app.state.context.log.request(request, response.status_code, started)
         response.headers.update(pages.HEADERS)
         response.headers["Cache-Control"] = pages.cache(request.url.path, response.status_code)
         return response

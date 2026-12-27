@@ -17,12 +17,16 @@ x-api: &api
   tmpfs: [/tmp]
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+  logging: &small-log {driver: local, options: {max-size: 5m, max-file: "3"}}
 
 x-db: &db
   image: postgres:18.7-alpine
   environment: &db-env
     POSTGRES_USER: knownlogin
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.ps1 first}
+  # Its errors must not repeat rows or statements, because those can hold names.
+  command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+  logging: *small-log
   healthcheck:
     test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U knownlogin -d $$POSTGRES_DB"]
     interval: 1s
@@ -34,6 +38,7 @@ x-redis: &redis
   command: ["sh", "-c", "exec redis-server --save '' --requirepass \"$$REDIS_PASSWORD\""]
   environment:
     REDIS_PASSWORD: ${REDIS_PASSWORD:?run scripts/setup.ps1 first}
+  logging: *small-log
   healthcheck:
     test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
     interval: 1s
@@ -66,7 +71,7 @@ services:
   api:
     <<: *api
     ports: ["127.0.0.1:8000:8000"]
-    volumes: ["./data/ip:/app/ip-data:ro"]
+    volumes: ["./data/ip:/app/ip-data:ro", "logs:/app/logs"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health')"]
       interval: 5s
@@ -106,7 +111,7 @@ services:
   api-web-test:
     <<: *api
     # Its own database (postgres) and Redis number (1), so the API tests can run at the same time.
-    command: ["sh", "-c", "PGUSER=knownlogin PGPASSWORD=\"$$OWNER_PASSWORD\" alembic upgrade head && exec uvicorn --factory knownlogin_api.main:create_app --port 8000 --no-proxy-headers"]
+    command: ["sh", "-c", "PGUSER=knownlogin PGPASSWORD=\"$$OWNER_PASSWORD\" alembic upgrade head && exec uvicorn --factory knownlogin_api.main:create_app --port 8000 --no-proxy-headers --no-access-log"]
     profiles: [web-test]
     environment:
       <<: *api-env
@@ -116,6 +121,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis-test:6379/1
       DEMO_MODE: "true"
+      LOG_FOLDER: /tmp/logs
       PUBLIC_ORIGIN: http://localhost:8000
       # Each test says it comes from its own address, so they do not share the limits per address.
       TRUSTED_PROXIES: 127.0.0.0/8,::1/128
@@ -160,3 +166,4 @@ services:
 
 volumes:
   db:
+  logs:

@@ -22,6 +22,7 @@ class Settings:
     trusted_proxies: tuple[IPv4Network | IPv6Network, ...]
     country_file: Path
     asn_file: Path
+    log_folder: Path
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> "Settings":
@@ -44,4 +45,5 @@ class Settings:
                    public_origin=env["PUBLIC_ORIGIN"].rstrip("/"), demo_mode=demo == "true",
                    trusted_proxies=proxies,
                    country_file=Path(env.get("COUNTRY_FILE", "ip-data/country.mmdb")),
-                   asn_file=Path(env.get("ASN_FILE", "ip-data/asn.mmdb")))
+                   asn_file=Path(env.get("ASN_FILE", "ip-data/asn.mmdb")),
+                   log_folder=Path(env.get("LOG_FOLDER", "logs")))

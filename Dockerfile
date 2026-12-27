@@ -17,11 +17,12 @@ COPY models/live models/live
 COPY reports/week3_results.json reports/cutoffs.json reports/
 COPY src/knownlogin_api src/knownlogin_api
 COPY --from=web /web/dist web/dist
-RUN useradd --no-create-home app
+RUN useradd --no-create-home app && mkdir logs && chown app logs
 USER app
+# No access log, because it names IP addresses: see safe_log.py.
 # The API reads X-Forwarded-For itself, and only from TRUSTED_PROXIES.
 CMD ["uvicorn", "--factory", "knownlogin_api.main:create_app", "--host", "0.0.0.0", \
-     "--no-proxy-headers", "--no-server-header"]
+     "--no-proxy-headers", "--no-server-header", "--no-access-log"]
 
 FROM api AS test
 USER root

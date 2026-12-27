@@ -13,6 +13,7 @@ from redis import Redis
 from knownlogin_api import tokens
 from knownlogin_api.client import IpLookup
 from knownlogin_api.rules import LiveRules
+from knownlogin_api.safe_log import SafeLog
 from knownlogin_api.settings import Settings
 
 # The __Host- prefix makes browsers refuse the cookie without Secure or from another subdomain.
@@ -28,6 +29,7 @@ class Context:
     pool: ConnectionPool
     redis: Redis
     fernet: Fernet
+    log: SafeLog
 
 
 @dataclass(frozen=True)

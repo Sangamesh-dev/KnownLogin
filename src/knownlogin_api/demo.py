@@ -156,6 +156,7 @@ async def keep_tidy(ctx: Context) -> None:
     while True:
         try:
             await asyncio.to_thread(tidy, ctx)
-        except (psycopg.Error, PoolTimeout) as error:
+            ctx.log.tidy()
+        except (psycopg.Error, PoolTimeout, OSError) as error:
             log.warning("could not delete old data: %s", type(error).__name__)
         await asyncio.sleep(60)

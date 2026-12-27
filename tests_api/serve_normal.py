@@ -48,7 +48,7 @@ def main() -> None:
             raise HTTPException(409, "Two codes were used already. Wait 30 seconds.")
         return {"code": mfa.pyotp.TOTP(ctx.fernet.decrypt(secret).decode()).generate_otp(step)}
 
-    uvicorn.run(app, host="127.0.0.1", port=8001, proxy_headers=False)
+    uvicorn.run(app, host="127.0.0.1", port=8001, proxy_headers=False, access_log=False)
 
 
 if __name__ == "__main__":
