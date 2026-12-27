@@ -4,7 +4,7 @@ import reactDark from "../../docs/brand/tools/react-dark.svg";
 import reactLight from "../../docs/brand/tools/react-light.svg";
 import redis from "../../docs/brand/tools/redis.svg";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import type { Leg, Person, Place, Step } from "./flow";
+import type { Person, Place, Step } from "./flow";
 
 /** The colour of the top edge. Green, amber and red stay free for decisions. */
 export const GROUPS = { browser: "Browser", server: "Server", data: "Data stores", decision: "Decision", person: "Person" };
@@ -35,21 +35,14 @@ const LOGOS: Partial<Record<string, ReactNode>> = {
 };
 
 /** What a box is built with. The name is always there too. */
-export function Mark({ icon, tool }: { icon: IconName; tool?: string }) {
+export function Mark({ icon, tool, logo = tool }: { icon: IconName; tool?: string; logo?: string }) {
   return (
     <span className="tool">
-      {(tool && LOGOS[tool]) ?? <Icon name={icon} />}
+      {(logo && LOGOS[logo]) ?? <Icon name={icon} />}
       {tool}
     </span>
   );
 }
-
-export const Owners = () => (
-  <p className="owners">
-    Logos belong to their owners and only show which tools KnownLogin uses. No endorsement is implied. Redis® is a
-    registered trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd.
-  </p>
-);
 
 type Point = [x: number, y: number];
 interface Rect {
@@ -58,6 +51,8 @@ interface Rect {
   top: number;
   bottom: number;
 }
+
+type Leg = `${string} ${string}`; // from one box to another, by their data-place
 
 /** Where an arrow runs between two boxes, wherever the layout has put them. */
 function corners(leg: Leg, a: Rect, b: Rect): Point[] {
@@ -77,7 +72,10 @@ function corners(leg: Leg, a: Rect, b: Rect): Point[] {
     const y = (top + bottom) / 2;
     return a.right <= b.left ? [[a.right, y], [b.left, y]] : [[a.left, y], [b.right, y]];
   }
-  if (left < right) return [[(left + right) / 2, a.bottom], [(left + right) / 2, b.top]];
+  if (left < right) {
+    const x = (left + right) / 2;
+    return a.bottom <= b.top ? [[x, a.bottom], [x, b.top]] : [[x, a.top], [x, b.bottom]];
+  }
   const [x, from, to] = [(a.right + b.left) / 2, a.top + (a.bottom - a.top) / 4, b.bottom - (b.bottom - b.top) / 4];
   return [[a.right, from], [x, from], [x, to], [b.left, to]];
 }
@@ -97,8 +95,16 @@ function draw(points: Point[]): [line: string, tip: string] {
   return [line.join(""), `M${x - dx} ${y - dy}L${end}L${x + dx} ${y + dy}`];
 }
 
+interface LinesProps {
+  legs: Leg[];
+  now?: Step;
+  done: Leg[];
+  turn?: number;
+  numbered?: boolean; // 1, 2, 3 in the middle of the arrows
+}
+
 /** The arrows. The ones of the current step move, the finished ones stay solid. */
-export function Lines({ legs, now, done, turn }: { legs: Leg[]; now?: Step; done: Leg[]; turn: number }) {
+export function Lines({ legs, now, done, turn = 0, numbered }: LinesProps) {
   const lines = useRef<SVGSVGElement>(null);
   const [boxes, setBoxes] = useState<Partial<Record<string, Rect>>>({});
   useLayoutEffect(() => {
@@ -126,7 +132,11 @@ export function Lines({ legs, now, done, turn }: { legs: Leg[]; now?: Step; done
 
   const drawn = legs.flatMap((leg) => {
     const [a, b] = leg.split(" ").map((place) => boxes[place]);
-    return a && b ? [{ leg, order: now?.legs.indexOf(leg) ?? -1, paths: draw(corners(leg, a, b)) }] : [];
+    if (!a || !b) return [];
+    const points = corners(leg, a, b);
+    const [[x, y], [u, v]] = [points[0]!, points.at(-1)!];
+    const order = (now?.legs as Leg[] | undefined)?.indexOf(leg) ?? -1;
+    return [{ leg, order, paths: draw(points), middle: { left: (x + u) / 2, top: (y + v) / 2 } }];
   });
   return (
     <>
@@ -154,11 +164,17 @@ export function Lines({ legs, now, done, turn }: { legs: Leg[]; now?: Step; done
             />
           </span>
         ))}
+      {numbered &&
+        drawn.map(({ leg, middle }, at) => (
+          <span key={leg} className="number on-line" style={middle} aria-hidden="true">
+            {at + 1}
+          </span>
+        ))}
     </>
   );
 }
 
-type IconName = Place | Person["who"];
+type IconName = Place | Person["who"] | "migrate" | "docker";
 
 // Our own icons, all in one stroke.
 const ICONS: Record<IconName, ReactNode> = {
@@ -172,6 +188,8 @@ const ICONS: Record<IconName, ReactNode> = {
   allow: <path d="M13 3h7v18h-7M3 12h11M10.5 8l4 4-4 4" />,
   code: <path d="M7 2.5h10v19H7zM10 8.5h.01M14 8.5h.01M10 12h.01M14 12h.01M10 15.5h.01M14 15.5h.01" />,
   analyst: <path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5M7.5 10.5l2 2 4-4" />,
+  migrate: <path d="M4 4h10v6H4zM10 14h10v6H10zM7 10v7h3M7 17h3M17 14V7h-3" />,
+  docker: <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7zM3.5 7 12 11.5 20.5 7M12 11.5v10" />,
   Someone: <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM3.5 21c.6-4 3.9-6 8.5-6s7.9 2 8.5 6" strokeDasharray="2.6 2.4" />,
   "Real user": <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM3.5 21c.6-4 3.9-6 8.5-6s7.9 2 8.5 6" />,
   Thief: (

@@ -343,3 +343,68 @@ test("a real login can follow: the code step still lets the real user in", async
   await enterCode(page);
   await expect(heading(page, "Let in after the code")).toBeFocused();
 });
+
+test("the tabs have their own addresses, and going back works", async ({ page }) => {
+  await page.goto("/how-it-works");
+  const tab = (name: string) => page.getByRole("navigation", { name: "How it works" }).getByRole("link", { name });
+  await expect(tab("Follow a login")).toHaveAttribute("aria-current", "page");
+  await button(page, "Play").click();
+  await tab("The system").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/how-it-works\/system$/);
+  await expect(page).toHaveTitle("The system - How it works - KnownLogin");
+  await expect(heading(page, "What runs where")).toBeVisible();
+  await expect(tab("The system")).toBeFocused();
+  await tab("How we chose the rules").click();
+  await expect(heading(page, "What the test showed")).toBeVisible();
+  await page.reload();
+  await expect(heading(page, "What the test showed")).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await says(page, "Someone has the right password"); // it does not play on by itself
+  await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "How it works" })).toHaveAttribute("aria-current", "page");
+});
+
+test("the system: parts, connections and trust boundaries", async ({ page }) => {
+  await page.goto("/how-it-works/system");
+  await expect(page.locator(".system .box h3")).toHaveText(["Browser", "API", "Redis", "Postgres", "Migrations"]);
+  await expect(page.locator(".connections tbody th")).toHaveText(["1. Browser to API", "2. API to Redis", "3. API to Postgres", "4. Migrations to Postgres"]);
+  await expect(page.locator(".owners")).toContainText("No endorsement is implied.");
+  for (const width of [320, 390, 768, 1024, 1180, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(100);
+    const wrong = await page.evaluate(() => {
+      const flow = document.querySelector(".flow")!.getBoundingClientRect();
+      const inside = document.querySelector(".boundary")!.getBoundingClientRect();
+      const boxes = [...document.querySelectorAll<HTMLElement>(".flow [data-place]")].map((one) => [one.dataset.place!, one.getBoundingClientRect()] as const);
+      const found = boxes.filter(([name, r]) => (name === "browser") === (r.left > inside.left && r.right < inside.right && r.top > inside.top && r.bottom < inside.bottom)).map(([name]) => name);
+      for (const line of document.querySelectorAll<SVGPathElement>(".line")) {
+        const ends = [line.getPointAtLength(0), line.getPointAtLength(line.getTotalLength())];
+        line.dataset.leg!.split(" ").forEach((name, at) => {
+          const [, r] = boxes.find(([one]) => one === name)!;
+          const [x, y] = [ends[at]!.x + flow.left, ends[at]!.y + flow.top];
+          if (x < r.left - 2 || x > r.right + 2 || y < r.top - 2 || y > r.bottom + 2) found.push(line.dataset.leg!);
+        });
+      }
+      return found;
+    });
+    expect(wrong, `${width} px`).toEqual([]);
+    await accessible(page);
+  }
+});
+
+test("how we chose the rules: simulated and labelled results apart, and never 9 of 11 alone", async ({ page }) => {
+  await page.goto("/how-it-works/rules");
+  await expect(page.locator(".study h2")).toHaveText(["Data", "Time split", "Features", "Simulated attacks", "Four methods", "Locked test", "Rules go live"]);
+  await expect(page.getByText("This ran offline, not in the live app.")).toBeVisible();
+  const [simulated, labelled] = [page.locator("figure").first(), page.locator("figure").last()];
+  await expect(simulated.locator(".measured")).toContainText(["32.8%", "58.1%"]);
+  await expect(simulated).not.toContainText("of 16");
+  await expect(labelled.locator(".measured > b")).toHaveText(["9 of 16 (9 of 11 with login history)", "4 of 16 (4 of 11 with login history)"]);
+  await expect(labelled.locator("[data-caught]")).toHaveCount(13);
+  await accessible(page);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await accessible(page);
+  await page.getByRole("link", { name: "See all model results" }).click();
+  await expect(heading(page, "XGBoost won on simulated attacks, but the rules caught 9 of 16 labelled takeovers against 4")).toBeVisible();
+});

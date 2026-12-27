@@ -11,12 +11,12 @@ When someone logs in with the right password, seven simple rules compare the log
 
 ![An incident: a login from a new country, the rules that fired and what is usual for this user](docs/screenshots/investigation.png)
 
-**What we found:** XGBoost won on simulated attacks, but the rules caught 9 of 11 real takeovers in the research data against 4. So the rules stayed live. 11 cases are few, so this does not prove that the rules are better. All data is synthesized or invented, and nothing here was tested on real users.
+**What we found:** XGBoost won on simulated attacks (58.1% against 32.8% on average for types A to C). But the rules caught 9 of 16 takeovers that are labelled in the research data (9 of the 11 with login history), and XGBoost caught 4. We had set the decision rule before we saw this, so the rules stayed live. These cases are too few to prove that the rules are better. All data is synthesized or invented, and nothing here was tested on real users.
 
 | | |
 |---|---|
-| ![A thief with a copied device gets in](docs/screenshots/missed-takeover.png) | ![Model results, with real takeovers first](docs/screenshots/model-results.png) |
-| **It also shows what it misses.** This thief copied the device and got in. | **Real and simulated results are kept apart,** with intervals and limits. |
+| ![A thief with a copied device gets in](docs/screenshots/missed-takeover.png) | ![Model results, with labelled takeovers first](docs/screenshots/model-results.png) |
+| **It also shows what it misses.** This thief copied the device and got in. | **Labelled and simulated results are kept apart,** with intervals and limits. |
 | ![Trying a cutoff of 70 on one login](docs/screenshots/what-if.png) | ![An account that an analyst can unlock](docs/screenshots/normal-unlock.png) |
 | **What if?** previews another cutoff and changes nothing. | **Normal mode** has a real login page, a code step and account locks. |
 
@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Demo   # once: rando
 docker compose up -d --build --wait
 ```
 
-Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. **Model results** shows what we measured, with real and simulated results kept apart.
+Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. **Model results** shows what we measured, with labelled and simulated results kept apart.
 
 Or try the five scenarios in the terminal (up to a minute, because a code from the authenticator works only once):
 
@@ -195,7 +195,7 @@ Week 1 ended in **FIX**: the project continues, with limits on what it can claim
 
 Week 2, on **simulated attacks in the validation period**: the Freeman-style score caught 40.0% on average over attack types A to C and the rules 33.6%, at a slightly lower challenge rate. Neither catches an attacker who copies the victim's country and device. This does not show how many real attackers would be caught.
 
-Week 3: **the rules stay live.** XGBoost caught more **simulated** attacks in the test period (58.1% on average over types A to C, against 32.8%), but only 4 of 11 **real** takeovers with history, against 9 for the rules. Counting all 16 real takeovers, that is 4 and 9 of 16. This is too few to prove which is better in the real world. The live rules, with version, threshold and hash, are in `models/live/`.
+Week 3: **the rules stay live.** XGBoost caught more **simulated** attacks in the test period (58.1% on average over types A to C, against 32.8%), but only 4 of the 16 **labelled** takeovers, against 9 for the rules. Of the 11 with login history, that is 4 and 9 of 11. The other five were first logins, which no method can compare with anything. This is too few to prove which is better in the real world. The live rules, with version, threshold and hash, are in `models/live/`.
 
 - [Week 1 report](reports/week1.md)
 - [Week 2 report](reports/week2.md)

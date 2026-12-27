@@ -1236,6 +1236,32 @@ html:has(.how) {
   justify-content: space-between;
 }
 
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem; /* all three fit beside each other on a phone */
+}
+
+.tabs a {
+  margin-bottom: -1px;
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  border-color: var(--edge);
+}
+
+.tabs a[aria-current] {
+  border-color: var(--violet);
+  color: var(--violet);
+  font-weight: 500;
+}
+
 .how .pick {
   flex: 1;
   max-width: 260px;
@@ -1529,6 +1555,168 @@ html:has(.how) {
   font-size: 0.875rem;
 }
 
+/* The system */
+
+.flow.system {
+  grid-template-areas: "browser browser" "api api" "redis db" "migrate migrate";
+  gap: 40px 16px;
+  padding: 0 12px 16px;
+}
+
+.boundary {
+  position: relative;
+  grid-area: 2 / 1 / 5 / 3;
+  margin: -20px -12px -16px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 12px;
+}
+
+.boundary .tool {
+  position: absolute;
+  bottom: -14px;
+  left: 12px;
+  padding: 0 8px;
+  background: var(--page);
+}
+
+.system {
+  margin-bottom: 16px;
+}
+
+.system h3 {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+
+.system .box[data-place="redis"] h3 {
+  grid-row: 1;
+  margin: 0 0 0 32px;
+}
+
+.system .box:hover {
+  outline: none;
+}
+
+.system .on-line {
+  top: auto;
+  right: auto;
+  box-shadow: none;
+  background: var(--ink);
+  color: var(--page);
+  translate: -50% -50%;
+}
+
+.connections th,
+.connections td {
+  padding: 10px 24px 10px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* How we chose the rules */
+
+.study {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 24px 28px;
+  margin: 0;
+  padding: 0;
+  counter-reset: study;
+  list-style: none;
+}
+
+.study li {
+  position: relative;
+  padding-top: 32px;
+  border-top: 2px solid var(--edge);
+  counter-increment: study;
+}
+
+.study li::before {
+  position: absolute;
+  top: 8px;
+  color: var(--quiet);
+  font: 500 0.8125rem/1.5 var(--mono);
+  content: counter(study);
+}
+
+.study h2 {
+  margin-bottom: 4px;
+  font-size: 1em;
+}
+
+.outcome {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+
+.outcome figure {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  margin: 0;
+}
+
+.outcome figcaption {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.measured {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+}
+
+.measured > b {
+  text-align: right;
+}
+
+.measured > b small {
+  font-weight: 400;
+}
+
+.measured .bar {
+  margin: 0;
+}
+
+.measured .bar span {
+  background: var(--ink);
+}
+
+.measured > div {
+  grid-column: 1 / -1;
+}
+
+.squares {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.squares i {
+  aspect-ratio: 1;
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+}
+
+.squares i[data-caught] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.plain {
+  max-width: 72ch;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.plain li + li {
+  margin-top: 8px;
+}
+
 .player[data-ended] .say {
   font-weight: 600;
 }
@@ -1774,6 +1962,19 @@ html:has(.how) {
     grid-template-rows: repeat(2, minmax(238px, auto));
     gap: 40px clamp(26px, 3.5cqi, 40px);
     padding: 4px 0 32px; /* an arrow runs below the boxes */
+  }
+
+  .flow.system {
+    grid-template-areas: "browser api redis" "browser api db" ". migrate db";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    grid-template-rows: auto minmax(72px, auto) auto;
+    gap: 28px 88px;
+    padding: 24px 28px 28px 0;
+  }
+
+  .boundary {
+    grid-area: 1 / 2 / 4 / 4;
+    margin: -24px -28px -28px;
   }
 
   .person {

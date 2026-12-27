@@ -1,0 +1,103 @@
+// "The system": compose.yaml as a picture. The boxes, connections and rights are those of that file and the migrations.
+import { type Group, Icon, Legend, Lines, Mark } from "../diagram";
+
+type Part = "browser" | "api" | "redis" | "db" | "migrate";
+
+const PARTS: [part: Part, name: string, tool: string | undefined, group: Group, role: string, stores: string][] = [
+  ["browser", "Browser", "React", "browser", "On the visitor's own device", "Light or dark mode, and cookies that scripts cannot read."],
+  ["api", "API", "FastAPI", "server", "Checks, scores and decides", "Nothing. Its own files are read-only."],
+  ["redis", "Redis", "Redis", "data", "Things that expire", "Sessions, requests for a code and counts of tries. In memory only."],
+  ["db", "Postgres", undefined, "data", "Things that stay", "Users, login attempts and the analyst log. Passwords as Argon2 hashes, authenticator secrets encrypted."],
+  ["migrate", "Migrations", undefined, "server", "Run at each start, then stop", "Nothing. They create the tables and set the rights."],
+];
+const ICON = { browser: "browser", api: "api", redis: "redis", db: "history", migrate: "migrate" } as const;
+
+const CONNECTIONS: [from: string, to: string, leg: `${Part} ${Part}`, how: string][] = [
+  ["Browser", "API", "browser api", "Port 8000, and only from this computer. The API accepts changes only from our own page."],
+  ["API", "Redis", "api redis", "With a password. Redis has no port outside Docker."],
+  ["API", "Postgres", "api db", "As the user knownlogin_app, which cannot delete rows or change tables. Postgres has no port outside Docker."],
+  ["Migrations", "Postgres", "migrate db", "As the owner of the tables. Nothing else in the live system gets this password."],
+];
+const LEGS = CONNECTIONS.map(([, , leg]) => leg);
+
+const BOUNDARIES = [
+  [
+    "Between the browser and the API",
+    "Anything a browser sends can be faked, so the API decides everything itself. Without the demo, the place comes from the connection. The device comes from what the browser says about itself, and a thief can copy that.",
+  ],
+  [
+    "Between the API and the data",
+    "Someone who broke into the API could read the data and add logins. They could not delete logins or remove a verdict.",
+  ],
+  [
+    "Between users and analysts",
+    "Only analysts see other people's logins, and an analyst always needs a code. In the demo, visitors see their own logins and the sample data.",
+  ],
+] as const;
+
+export function System() {
+  return (
+    <>
+      <h2>What runs where</h2>
+      <div className="flow system" role="group" aria-label="The parts of the system">
+        <div className="boundary">
+          <p className="tool">
+            <Icon name="docker" /> Docker, on one computer
+          </p>
+        </div>
+        {PARTS.map(([part, name, tool, group, role, stores]) => (
+          <section key={part} className="box" data-place={part} data-group={group} style={{ gridArea: part }}>
+            <Mark icon={ICON[part]} tool={tool === name ? undefined : tool} logo={tool} />
+            <h3>{name}</h3>
+            <small>{role}</small>
+            <p className="fact">
+              <b>Stores:</b> {stores}
+            </p>
+          </section>
+        ))}
+        <Lines legs={LEGS} done={LEGS} numbered />
+      </div>
+      <Legend groups={["browser", "server", "data"]} />
+
+      <section>
+        <h2>Which connections are used</h2>
+        <div className="panel">
+          <table className="connections">
+            <thead>
+              <tr>
+                <th scope="col">Connection</th>
+                <th scope="col">How it is limited</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CONNECTIONS.map(([from, to, leg, how], at) => (
+                <tr key={leg}>
+                  <th scope="row">
+                    {at + 1}. {from} to {to}
+                  </th>
+                  <td>{how}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The containers share one Docker network, so passwords keep them apart, not the network. Only the API can be reached
+          from outside Docker.
+        </p>
+      </section>
+
+      <section>
+        <h2>Where trust ends</h2>
+        <ul className="cards">
+          {BOUNDARIES.map(([title, text]) => (
+            <li key={title} className="panel">
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}

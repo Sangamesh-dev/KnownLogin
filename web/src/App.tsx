@@ -2,7 +2,7 @@ import logoDark from "../../docs/brand/knownlogin-logo-dark.svg";
 import logoLight from "../../docs/brand/knownlogin-logo-light.svg";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Account, api, ApiError, explain, type Reader, type Visitor } from "./api";
-import { HowItWorks } from "./pages/HowItWorks";
+import { HowItWorks, TABS } from "./pages/HowItWorks";
 import { LogIn } from "./pages/LogIn";
 import { Logins } from "./pages/Logins";
 import { Results } from "./pages/Results";
@@ -20,7 +20,8 @@ const ANALYST_PAGES: [path: string, title: string][] = [
 export function App() {
   const address = useAddress();
   const incident = /^\/logins\/([1-9]\d*)$/.exec(address)?.[1];
-  const page = incident ? "/logins" : address;
+  const tab = TABS.find(([path]) => path === address)?.[1];
+  const page = incident ? "/logins" : tab ? "/how-it-works" : address;
 
   const [demo, setDemo] = useState<boolean>(); // unknown until the server says it
   const [ready, setReady] = useState(false);
@@ -71,12 +72,12 @@ export function App() {
   // On a new page, start reading at its title. Not on the first load, and not for the panel.
   const lastPage = useRef(page);
   useEffect(() => {
-    if (!incident) document.title = `${title} - KnownLogin`;
+    if (!incident) document.title = `${tab && tab !== TABS[0]![1] ? `${tab} - ` : ""}${title} - KnownLogin`;
     if (lastPage.current === page) return;
     lastPage.current = page;
     window.scrollTo(0, 0);
     if (!incident) heading.current?.focus();
-  }, [page, title, incident]);
+  }, [page, title, tab, incident]);
 
   function startAgain(fresh: boolean) {
     heading.current?.focus(); // the button that was used disappears
@@ -133,7 +134,7 @@ export function App() {
       </section>
     );
   } else if (page === "/how-it-works" && pages.some(([path]) => path === page)) {
-    content = <HowItWorks demo={Boolean(demo)} />;
+    content = <HowItWorks demo={Boolean(demo)} address={address} />;
   } else if (reader && pages.some(([path]) => path === page)) {
     content =
       page === "/logins" ? (

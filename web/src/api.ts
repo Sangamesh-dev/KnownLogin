@@ -110,7 +110,7 @@ export interface MethodResult {
 /** The parts of reports/week3_results.json that the page shows. */
 export interface Week3 {
   test_period: { complete_victims: number; methods: Record<Method | "xgboost: comparison only", MethodResult> };
-  walk_forward: { pooled: Record<Method, { with_history: Caught }> };
+  walk_forward: { pooled: Record<Method, { all: Caught }> };
 }
 
 /** reports/cutoffs.json: what the rules would do at each cutoff. */

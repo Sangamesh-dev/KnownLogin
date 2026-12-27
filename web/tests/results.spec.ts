@@ -3,10 +3,10 @@ import { accessible, expect, heading, logIn, openIncident, test } from "./kit";
 
 // Typed from reports/week3.md, so a wrong field or a wrong rounding on the page shows up here.
 const REAL = [
-  ["Rules (live)", "9 of 11 52% to 95%"],
-  ["XGBoost", "4 of 11 15% to 65%"],
-  ["Freeman-style score", "4 of 11 15% to 65%"],
-  ["Isolation Forest", "10 of 11 62% to 98%"],
+  ["Rules (live)", "9 of 16 33% to 77%"],
+  ["XGBoost", "4 of 16 10% to 49%"],
+  ["Freeman-style score", "4 of 16 10% to 49%"],
+  ["Isolation Forest", "10 of 16 39% to 82%"],
 ];
 const RATES = [["Rules (live)", "4.21%", "5.18%"], ["XGBoost", "4.98%", "6.14%"], ["Freeman-style score", "3.86%", "4.76%"], ["Isolation Forest", "9.63%", "11.88%"]];
 const CHANCE = ["5.2%", "6.1%", "4.8%", "11.9%"]; // rules, XGBoost, Freeman, Isolation Forest
@@ -21,25 +21,25 @@ const SIMULATED: Record<string, string[]> = {
 test("the model results lead with the real takeovers and match the week 3 report", async ({ page }) => {
   await page.goto("/results");
   const first = page.getByRole("heading", { level: 2 }).first();
-  await expect(first).toHaveText("XGBoost won on simulated attacks, but the rules caught 9 of 11 real takeovers against 4");
+  await expect(first).toHaveText("XGBoost won on simulated attacks, but the rules caught 9 of 16 labelled takeovers against 4");
   await expect(first.locator("+ p")).toHaveText(
-    "Real means labelled as a takeover in the research data, which is synthesized from real logins. KnownLogin has not been tested on a live service.",
+    "Labelled means marked as a takeover in the research data, which is synthesized from real logins. KnownLogin has not been tested on a live service.",
   );
   await expect(page.getByText("The data is synthesized.")).toBeVisible(); // the longer explanation stays at the bottom
   const table = (name: string | RegExp) => page.getByRole("table", { name });
   const text = (cells: string[]) => cells.map((cell) => cell.replace(/\s+/g, " ").trim());
 
   for (const [method, value] of REAL)
-    await expect(table(/Real takeovers caught, of 11/).getByRole("row", { name: method })).toContainText(value!);
+    await expect(table(/Labelled takeovers caught, of 16/).getByRole("row", { name: method })).toContainText(value!);
   for (const [method, ...rates] of RATES)
     expect(text(await page.locator(".rates").getByRole("row", { name: method }).getByRole("cell").allTextContents())).toEqual(rates);
   for (const [name, values] of Object.entries(SIMULATED))
     expect(text(await table(new RegExp(name.replace(".", "\\."))).locator("tbody tr td:last-child").allTextContents()), name).toEqual(
       values.map((value, method) => `${value}, by chance ${CHANCE[method]}`),
     );
-  await expect(page.getByText("XGBoost caught 56.1% of simulated attacks and 4 of 11 real takeovers.")).toBeVisible();
-  await expect(page.getByText(/the rules caught 47 of 60 and XGBoost 31,/)).toBeVisible();
-  await expect(page.getByText(/^First logins are a blind spot. 5 more takeovers/)).toBeVisible();
+  await expect(page.getByText("XGBoost caught 56.1% of simulated attacks and 4 of 16 labelled takeovers.")).toBeVisible();
+  await expect(page.getByText(/the rules caught 47 of 81 and XGBoost 31,/)).toBeVisible();
+  await expect(page.getByText("5 of the 16 were the very first login of an account, and no method can compare those with anything. Of the 11 with login history, the rules caught 9 and XGBoost 4.")).toBeVisible();
   await expect(page.getByText(/from 9,997 users/)).toBeVisible();
 
   // Simulated numbers are only in their own section.

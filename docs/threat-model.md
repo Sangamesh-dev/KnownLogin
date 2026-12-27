@@ -34,6 +34,7 @@ Weights add up. A login at or above the threshold is challenged. The threshold i
 
 ## Known gaps
 - **No history:** a first-ever login has nothing to compare with, so only `FAILED_BURST` can fire. Takeovers of these accounts will mostly be missed.
+  - *Correction, 27 December 2026:* they are **all** missed, not mostly. `FAILED_BURST` gives only 25 points, below the limit of 45, and the live API never asks for a code on a user's first login. In the final test this was 5 of the 16 labelled takeovers. The sentence above is kept as it was written before the results.
 - **Poisoned history:** an undetected takeover enters the user's history and makes the attacker look familiar later.
 - **Lockout pressure:** an attacker can trigger `FAILED_BURST` on purpose to annoy a real user.
 

@@ -86,7 +86,7 @@ export function Results({ expired }: { expired: () => void }) {
   const { methods, complete_victims } = saved.test_period;
   const real = (method: Method) => methods[method].real_takeovers;
   const { with_history: rules, all } = real("rules");
-  const xgboost = real("xgboost").with_history;
+  const { with_history: xgboost, all: xgboostAll } = real("xgboost");
   const same = methods["xgboost: comparison only"];
   const pooled = saved.walk_forward.pooled;
   const drawn = (result: MethodResult, share: { rate: number; interval: [number, number] }): Row => ({
@@ -99,26 +99,26 @@ export function Results({ expired }: { expired: () => void }) {
     <div className="results">
       <section className="panel">
         <h2>
-          XGBoost won on simulated attacks, but the rules caught {rules.caught} of {rules.of} real takeovers against{" "}
-          {xgboost.caught}
+          XGBoost won on simulated attacks, but the rules caught {all.caught} of {all.of} labelled takeovers
+          against {xgboostAll.caught}
         </h2>
         <p>
-          Real means labelled as a takeover in the research data, which is synthesized from real logins. KnownLogin has not been
-          tested on a live service.
+          Labelled means marked as a takeover in the research data, which is synthesized from real logins. KnownLogin has not
+          been tested on a live service.
         </p>
         <p>
           So the simple rules stayed live. We fixed the rule for this choice before we saw these results, and opened the
-          test period only once. {rules.of} cases are few, so this does not prove that the rules are better.
+          test period only once. {all.of} cases are few, so this does not prove that the rules are better.
         </p>
         <Shares
           title={
             <>
-              <span className="label">Real</span> Real takeovers caught, of {rules.of}
+              <span className="label">Labelled</span> Labelled takeovers caught, of {all.of}
             </>
           }
           digits={0}
           row={(method) => {
-            const { caught, of, interval } = real(method).with_history;
+            const { caught, of, interval } = real(method).all;
             return { caught: `${caught} of ${of}`, rate: caught / of, interval };
           }}
         />
@@ -129,12 +129,16 @@ export function Results({ expired }: { expired: () => void }) {
           The dot is what we measured. The line is the 95% interval: with so few cases, the true share could be anywhere on it.
           The scale runs from 0% to 100%.
         </p>
+        <p>
+          {all.of - rules.of} of the {all.of} were the very first login of an account, and no method can compare those with
+          anything. Of the {rules.of} with login history, the rules caught {rules.caught} and XGBoost {xgboost.caught}.
+        </p>
       </section>
 
       <section className="panel">
         <h2>How often each method asked for a code</h2>
         <p>
-          Isolation Forest caught the most real takeovers, but it asked almost twice as often as planned. The plan was at
+          Isolation Forest caught the most labelled takeovers, but it asked almost twice as often as planned. The plan was at
           most 5% of all logins.
         </p>
         <table className="rates">
@@ -159,7 +163,7 @@ export function Results({ expired }: { expired: () => void }) {
         </table>
         <p>
           Asking for exactly as many codes as the rules, XGBoost caught {percent(same.average_abc.rate, 1)} of simulated
-          attacks and {same.real_takeovers.with_history.caught} of {same.real_takeovers.with_history.of} real takeovers.
+          attacks and {same.real_takeovers.all.caught} of {same.real_takeovers.all.of} labelled takeovers.
         </p>
       </section>
 
@@ -214,29 +218,28 @@ export function Results({ expired }: { expired: () => void }) {
         <h2>What these numbers cannot tell you</h2>
         <ul>
           <li>
-            <b>Few real cases.</b> With {rules.of} takeovers, the intervals of the rules and XGBoost overlap. From June to
-            November the rules caught {pooled.rules.with_history.caught} of {pooled.rules.with_history.of} and XGBoost{" "}
-            {pooled.xgboost.with_history.caught}, but that includes the same {rules.of}, so it is not separate proof.
+            <b>Few labelled cases.</b> With {all.of} takeovers, the intervals of the rules and XGBoost overlap. From June to
+            November the rules caught {pooled.rules.all.caught} of {pooled.rules.all.of} and XGBoost{" "}
+            {pooled.xgboost.all.caught}, but that includes the same {all.of}, so it is not separate proof.
           </li>
           <li>
             <b>The labels may favour the rules.</b> Only takeovers that someone noticed are labelled. Logins from another
             country may be easier to notice, and the rules give those the most points.
           </li>
           <li>
-            <b>First logins are a blind spot.</b> {all.of - rules.of} more takeovers were the first login of an account.
-            There was nothing to compare them with, so no method could catch them.
+            <b>First logins are a blind spot.</b> There is nothing to compare them with, so we never ask for a code there.
           </li>
           <li>
             <b>A good copy gets through.</b> A thief in the usual country who copies the device looks like the user. That is
             type C.
           </li>
           <li>
-            <b>Why XGBoost missed them.</b> It learned from simulated attacks that almost always used a new device. Most real
-            takeovers used a kind of device the user already had.
+            <b>Why XGBoost missed them.</b> It learned from simulated attacks that almost always used a new device. Most
+            labelled takeovers used a kind of device the user already had.
           </li>
           <li>
-            <b>The data is synthesized.</b> It was made from real login behaviour, and "real" means labelled as a takeover in
-            that data. Nobody has tested KnownLogin on a real service.
+            <b>The data is synthesized.</b> It was made from real login behaviour, and the takeovers are
+            labels in that data. Nobody has tested KnownLogin on a real service.
           </li>
         </ul>
       </section>
