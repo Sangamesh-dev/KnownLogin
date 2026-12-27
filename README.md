@@ -1,6 +1,13 @@
-# KnownLogin
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/knownlogin-logo-dark.svg">
+    <img src="docs/brand/knownlogin-logo-light.svg" alt="KnownLogin" width="352" height="64">
+  </picture>
+</h1>
 
-KnownLogin aims to catch stolen logins without annoying real users. When someone logs in with the right password, seven simple rules compare the login with how that user usually logs in. If too much is new, it asks for a code.
+<p align="center">Catches stolen logins without annoying real users.</p>
+
+When someone logs in with the right password, seven simple rules compare the login with how that user usually logs in. If too much is new, it asks for a code.
 
 ![An incident: a login from a new country, the rules that fired and what is usual for this user](docs/screenshots/investigation.png)
 

@@ -50,6 +50,32 @@ test("a saved value we do not know is ignored", async ({ page }) => {
   await button(page).click();
 });
 
+test("the logo and the tab icon follow the theme", async ({ page }) => {
+  await page.goto("/results");
+  const logo = page.getByRole("img", { name: "KnownLogin", exact: true });
+  for (const name of ["light", "dark"]) {
+    await expect(logo).toHaveCount(1); // the other one is hidden from screen readers too
+    await expect(logo).toHaveAttribute("src", new RegExp(`^/assets/knownlogin-logo-${name}-[\\w-]+\\.svg$`));
+    expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    expect((await logo.boundingBox())!.height).toBe(28);
+    await button(page).click();
+    await expect.poll(() => theme(page)).toBe(name === "light" ? "dark" : "light");
+  }
+  const icons = await page.locator("link[rel=icon], link[rel=apple-touch-icon]").evaluateAll(async (links) =>
+    Promise.all(
+      (links as HTMLLinkElement[]).map(async (link) => {
+        const file = await fetch(link.href);
+        return [file.status, file.headers.get("content-type")];
+      }),
+    ),
+  );
+  expect(icons).toEqual([
+    [200, "image/png"],
+    [200, "image/svg+xml"],
+    [200, "image/png"],
+  ]);
+});
+
 test("the button works by keyboard and is large enough to tap", async ({ page, isMobile }) => {
   await page.goto("/results");
   await button(page).focus();

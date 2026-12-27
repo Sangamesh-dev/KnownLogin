@@ -4,6 +4,7 @@
 !compose.yaml
 !pyproject.toml
 !configs
+!docs/brand
 !migrations
 !models/live
 !reports/week3_results.json

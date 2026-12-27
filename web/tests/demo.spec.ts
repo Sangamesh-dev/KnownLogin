@@ -197,5 +197,5 @@ test("script tags in notes and device names are only text", async ({ page }) => 
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".logins")).toContainText(EVIL);
   await accessible(page);
-  expect(await page.evaluate(() => [(window as any).hacked, document.querySelectorAll("img").length])).toEqual([undefined, 0]);
+  expect(await page.evaluate(() => [(window as any).hacked, document.querySelectorAll("img:not(.brand img)").length])).toEqual([undefined, 0]);
 });

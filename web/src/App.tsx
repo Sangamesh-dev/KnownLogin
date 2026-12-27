@@ -1,3 +1,5 @@
+import logoDark from "../../docs/brand/knownlogin-logo-dark.svg";
+import logoLight from "../../docs/brand/knownlogin-logo-light.svg";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Account, api, ApiError, explain, type Reader, type Visitor } from "./api";
 import { LogIn } from "./pages/LogIn";
@@ -148,7 +150,11 @@ export function App() {
       </a>
       <header className="side">
         <div className="top">
-          <p className="brand">KnownLogin</p>
+          {/* The style sheet shows the one for the theme, and hides the other from everyone. */}
+          <p className="brand">
+            <img className="on-light" src={logoLight} alt="KnownLogin" width="154" height="28" />
+            <img className="on-dark" src={logoDark} alt="KnownLogin" width="154" height="28" />
+          </p>
           <ThemeButton />
         </div>
         {pages.length > 1 && (

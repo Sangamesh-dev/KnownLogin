@@ -23,7 +23,7 @@
   --on-main: #ffffff; /* text on main buttons and "New" labels */
   --sans: "Geist Variable", system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
-  --side: 200px;
+  --side: 216px; /* the logo and the theme button side by side */
   --investigation: 560px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -199,8 +199,23 @@ main:focus-visible {
   display: contents;
 }
 
-.brand {
-  font-weight: 600;
+.brand img {
+  display: block;
+  width: auto;
+  height: 28px;
+  margin-left: -3px; /* the file has an empty edge */
+}
+
+:root:not([data-theme="dark"]) .on-dark,
+[data-theme="dark"] .on-light {
+  display: none;
+}
+
+/* A phone at 320 px, or a large zoom */
+@media (max-width: 359px) {
+  .brand img {
+    height: 24px;
+  }
 }
 
 .theme {
@@ -216,7 +231,7 @@ main:focus-visible {
   border-color: transparent;
 }
 
-.side:not(:has(.demo-data, .who)) .theme {
+.side:not(:has(.demo-data)) .theme {
   margin-left: auto;
 }
 
@@ -258,18 +273,20 @@ main:focus-visible {
   font-weight: 500;
 }
 
+/* A line of its own on phones, below the logo and the theme button */
 .who {
   display: flex;
-  order: 1;
+  order: 2;
   gap: 12px;
   align-items: center;
+  justify-content: space-between;
+  width: 100%;
   min-width: 0;
-  margin-left: auto;
 }
 
 .side nav {
   display: flex;
-  order: 2;
+  order: 3;
   width: 100%;
   margin: 0 -8px;
 }
@@ -1249,10 +1266,6 @@ html:has(.investigation) {
     padding-left: 8px;
   }
 
-  .brand {
-    font-size: 1rem;
-  }
-
   .theme {
     width: 36px;
     margin-right: 0;
@@ -1279,6 +1292,7 @@ html:has(.investigation) {
   }
 
   .who {
+    width: auto;
     flex-direction: column;
     align-items: start;
     gap: 8px;
