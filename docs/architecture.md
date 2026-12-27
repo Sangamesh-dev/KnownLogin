@@ -1,0 +1,122 @@
+# How KnownLogin is built
+
+Everything here was read from the code on 27 December 2026. The same picture, with explanations, is in the app under **How it works**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/architecture-dark.svg">
+  <img src="diagrams/architecture-light.svg" alt="The browser talks only to the API. The API uses Redis and Postgres. Migrations prepare Postgres at each start. All but the browser run in Docker on one computer." width="800">
+</picture>
+
+| Part | What it does | What it stores |
+|---|---|---|
+| **Browser** (React) | Shows the pages. It decides nothing. | The theme ("light" or "dark"), and cookies that scripts cannot read |
+| **API** (FastAPI) | Checks the password, adds up the points, decides, serves the web app | Nothing. Its files are read-only |
+| **Postgres** | Finds the earlier logins and runs the seven rules in one query | Users, login attempts, analyst log |
+| **Redis** | Lets things expire on their own | Sessions, requests for a code, demo visitors, counts of tries. In memory only |
+| **Migrations** (Alembic) | Creates the tables and sets the rights at each start, then stops | Nothing |
+
+## One login
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant R as Redis
+    participant P as Postgres
+    B->>A: Name and password
+    A->>R: Count this try
+    R-->>A: 20 per address and 10 per name in a minute are allowed
+    A->>P: Read the password hash
+    A->>A: Compare it with Argon2
+    Note over A,P: A wrong password is saved, and the reply is the same for unknown names
+    A->>P: Lock the user's row, read the history, run the seven rules
+    P-->>A: The rules that fired
+    A->>A: Add up the points
+    alt The account is locked
+        A->>P: Save the login as blocked
+        A-->>B: Locked, try again later
+    else 45 points or more, or an analyst
+        A->>P: Save the login as waiting for a code
+        A->>R: Keep the request for 5 minutes
+        A-->>B: Ask for a 6-digit code
+        B->>A: The code
+        A->>P: Check the code, complete the login, add it to the history
+        A->>R: Keep the session for 30 minutes
+        A-->>B: Signed in
+    else Fewer than 45 points
+        A->>P: Save the login and add it to the history
+        A->>R: Keep the session for 30 minutes
+        A-->>B: Signed in
+    end
+```
+
+Two exceptions to the limit of 45: a user's first login is never asked for a code, because there is nothing to compare it with, and an analyst always needs one.
+
+From the lock of the user's row to the saved login, everything is one transaction. Two logins of the same user at the same moment are handled one after the other.
+
+## Data tables
+
+| Table | One row is | Worth knowing |
+|---|---|---|
+| `users` | an account | Password as an Argon2 hash. Authenticator secret encrypted with `TOTP_KEY`, which is not in the database. Raising `session_version` ends all sessions of a user |
+| `login_attempts` | one try to log in | Place, device, points, rules that fired, decision, outcome and verdict. `trusted_at` is set only while the login counts as history |
+| `analyst_log` | a verdict or an unlock | Who, when and why. It can only grow |
+
+The demo and normal mode use the same tables, with a `demo` column. Demo users are deleted after an hour, with their logins and verdicts.
+
+## Security boundaries
+
+- **Browser and API.** Anything from a browser can be faked. In normal mode the country and network come from the connection. The device comes from the browser's own description, which a thief can copy. Changes need the right `Origin`, and most also a token against forged requests. Bodies above 10,000 bytes are refused.
+- **API and data.** The API uses the database user `knownlogin_app`. It cannot delete rows, change tables or change a finished login beyond the listed columns. Expired demo data is deleted by one fixed database function. The database itself refuses to remove a verdict or change the log.
+- **Owner's password.** Only the migration step gets it.
+- **Users and analysts.** Only analysts see other people's logins. In the demo, visitors see their own and the sample data.
+- **Network.** Only the API has a port, and only on this computer (`127.0.0.1:8000`). The containers share one Docker network, so passwords keep them apart, not the network.
+- **Container.** The API runs as a normal user, with a read-only disk, no Linux capabilities and no way to gain rights.
+
+A thief who steals the code or takes over the user's device gets in. See the [threat model](threat-model.md).
+
+## When something fails
+
+| What fails | What happens |
+|---|---|
+| Redis | The API answers "Not available now. Nobody was signed in." Existing sessions do not work until it is back |
+| Redis restarts | All sessions and waiting codes are gone. People log in again |
+| Postgres | The same answer. Waiting stops after 5 seconds for a connection or a lock, and 10 for a query |
+| The API | Nobody can log in |
+| `rules.json` was changed | The API does not start, because its hash no longer matches |
+| The IP files are missing in normal mode | The API does not start |
+| Country or network is unknown | It never counts as new, so a rule does not fire |
+| No code within 5 minutes | Nobody is signed in, and the login shows "Code never entered" |
+
+## Speed
+
+Measured on 27 December 2026 with `scripts/measure_speed.py`, on one laptop, with 301,110 saved logins:
+
+| Earlier logins of the user | Scoring, median | Scoring, 95th percentile | Whole login, median | Whole login, 95th percentile |
+|---|---|---|---|---|
+| 10 | 0.3 ms | 0.5 ms | 46.6 ms | 53.7 ms |
+| 100 | 0.2 ms | 0.4 ms | 44.1 ms | 48.4 ms |
+| 1,000 | 0.7 ms | 0.9 ms | 44.6 ms | 50.2 ms |
+
+Most of a login is the password check (median 37.6 ms), which is slow on purpose.
+
+**Limits of these numbers.** One login at a time, 1,000 scorings and 200 logins per row. The test ran inside one process, so there is no network time. Postgres, Redis and other containers ran on the same laptop. They say nothing about many users at once.
+
+## What would change at larger scale
+
+**Not built.** These are ideas, and nothing here has been measured.
+
+- Several copies of the API behind a load balancer. They keep nothing in memory between requests, but the cleaning job for demo data should then run only once.
+- Postgres and Redis on their own machines, in networks of their own, with encrypted connections, backups and a second copy.
+- Old logins moved out of the main table by age, because it only grows today.
+- A shorter history for very active users, because the query reads all their trusted logins.
+- Alerts when Redis or Postgres fails, or when the share of logins that need a code changes suddenly.
+- New points and a new limit from real data. The current ones come from synthesized data.
+
+## Decisions
+
+1. [Rules instead of machine learning](decisions/001-rules-over-ml.md)
+2. [Postgres for the login history](decisions/002-postgres-for-history.md)
+3. [Redis for sessions and requests for a code](decisions/003-redis-for-sessions.md)
+4. [Cookies instead of tokens in the browser](decisions/004-cookies-over-tokens.md)
+5. [An account locks only after wrong codes](decisions/005-lock-after-wrong-codes.md)

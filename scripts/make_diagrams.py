@@ -1,0 +1,161 @@
+"""Draw the pictures of README.md and docs/architecture.md, in the colours of the web app.
+
+    .venv\\Scripts\\python.exe scripts\\make_diagrams.py
+
+GitHub shows them as images: no scripts, no web fonts, and nothing from outside may load.
+"""
+
+import re
+from pathlib import Path
+
+FOLDER = Path("docs/diagrams")
+FONT = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"'
+MONO = 'font-family="ui-monospace, Consolas, Menlo, monospace"'
+
+
+def colours(css: str, theme: str) -> dict[str, str]:
+    start = {"light": ":root {", "dark": ':root[data-theme="dark"] {'}[theme]
+    return dict(re.findall(r"--([a-z-]+): (#[0-9a-f]{6});", css.split(start, 1)[1].split("}", 1)[0]))
+
+
+def text(x: float, y: float, words: str, size: int = 14, extra: str = "") -> str:
+    return f'<text x="{x}" y="{y}" font-size="{size}" {extra}>{words}</text>'
+
+
+def svg(height: int, title: str, style: str, body: list[str], c: dict[str, str]) -> str:
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 {height}" role="img" aria-labelledby="t" {FONT}>',
+        f'<title id="t">{title}</title>', f"<style>{style}</style>",
+        f'<rect width="800" height="{height}" rx="10" fill="{c["page"]}"/>', f'<g fill="{c["ink"]}">', *body,
+        "</g>", "</svg>", ""])
+
+
+def box(x: int, y: int, w: int, h: int, group: str, c: dict[str, str], name: str, *lines: str) -> str:
+    rows = "".join(text(x + 14, y + 50 + 19 * at, line, 13, f'fill="{c["quiet"]}"') for at, line in enumerate(lines))
+    return (f'<rect class="frame" x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{c["panel"]}" '
+            f'stroke="{c["edge"]}"/><path d="M{x + 6} {y + 1}h{w - 12}" stroke="{c[group]}" stroke-width="3"/>'
+            f'{text(x + 14, y + 29, name, 15, "font-weight=" + chr(34) + "600" + chr(34))}{rows}')
+
+
+def arrow(x1: int, y1: int, x2: int, y2: int, colour: str) -> str:
+    """Straight, across or down."""
+    if y1 == y2:
+        by = 6 if x2 > x1 else -6
+        tip = f"M{x2 - by} {y2 - 5}L{x2} {y2}L{x2 - by} {y2 + 5}"
+    else:
+        tip = f"M{x2 - 5} {y2 - 6}L{x2} {y2}L{x2 + 5} {y2 - 6}"
+    return f'<path d="M{x1} {y1}L{x2} {y2}{tip}" fill="none" stroke="{colour}" stroke-width="1.6"/>'
+
+
+def architecture(c: dict[str, str]) -> str:
+    small = f'fill="{c["quiet"]}" text-anchor="middle"'
+    body = [
+        f'<rect x="222" y="20" width="560" height="360" rx="12" fill="none" stroke="{c["edge"]}" stroke-dasharray="6 5"/>',
+        f'<rect x="238" y="368" width="178" height="24" fill="{c["page"]}"/>', text(248, 385, "Docker, on one computer", 13),
+        box(18, 60, 150, 116, "browser", c, "Browser", "React", "Shows the pages,", "decides nothing"),
+        box(258, 60, 190, 144, "server", c, "API", "FastAPI", "Checks the password,", "adds up points, decides"),
+        box(548, 40, 214, 100, "data", c, "Redis", "Sessions, waiting codes and", "counts of tries, in memory"),
+        box(548, 156, 214, 194, "data", c, "Postgres", "Users, login attempts", "and the analyst log.", "",
+            "Runs the seven rules", "next to the login history"),
+        box(258, 244, 190, 106, "server", c, "Migrations", "Create the tables and set", "the rights at each start,", "then stop"),
+        arrow(168, 118, 258, 118, c["ink"]), text(195, 108, "HTTP", 12, small),
+        arrow(448, 90, 548, 90, c["ink"]), text(498, 81, "password", 12, small),
+        arrow(448, 188, 548, 188, c["ink"]), text(498, 179, "limited user", 12, small),
+        arrow(448, 297, 548, 297, c["ink"]), text(498, 288, "table owner", 12, small),
+    ]
+    return svg(404, "The browser talks only to the API. The API uses Redis and Postgres. Migrations prepare Postgres at "
+                    "each start. All but the browser run in Docker on one computer.", "", body, c)
+
+
+# The New country example: when each step starts, and its sentence. The points are those of models/live/rules.json.
+STEPS = [
+    (0.0, "Someone logs in from Brazil with the right password."),
+    (2.6, "The API checks that there were not too many tries."),
+    (5.0, "The password is correct. Most websites would stop here."),
+    (7.6, "But all 40 earlier logins of this user came from Norway."),
+    (10.4, "Three of the seven rules fire, and their points add up."),
+    (14.4, "The login gets 65 points. From 45 we ask for a code."),
+    (17.2, "The right password alone was not enough."),
+]
+END, LENGTH = 21.4, 22.0   # the last 0.6 seconds fade back to the first frame
+RULES = [("New country", 40), ("New internet provider", 15), ("New IP address", 10)]
+
+
+def new_country(c: dict[str, str]) -> str:
+    """Without animation it shows the finished picture. The animation starts from nothing each time."""
+    css: list[str] = []
+
+    def part(seconds: float) -> str:
+        return f"{100 * seconds / LENGTH:.2f}%"
+
+    def appears(name: str, start: float, before: float = 0.0, until: float = END) -> str:
+        """Faint or hidden until `start`, then there until `until`."""
+        first = f"0%,{part(start)}{{opacity:{before}}}{part(start + 0.3)}," if start else f"0%{{opacity:{before}}}{part(0.3)},"
+        css.append(f"@keyframes {name}{{{first}{part(until)}{{opacity:1}}{part(until + 0.3 if until < END else LENGTH)},"
+                   f"100%{{opacity:{before}}}}}.{name}{{animation-name:{name}}}")
+        return name
+
+    def moves(name: str, start: float, x: int, y: int) -> str:
+        css.append(f"@keyframes {name}{{0%,{part(start)}{{opacity:0;transform:none}}{part(start + 0.05)}{{opacity:1;transform:none}}"
+                   f"{part(start + 1)}{{opacity:1;transform:translate({x}px,{y}px)}}"
+                   f"{part(start + 1.2)},100%{{opacity:0;transform:translate({x}px,{y}px)}}}}.{name}{{animation-name:{name}}}")
+        return name
+
+    places = [   # x, y, width, height, colour group, name, lines
+        (20, 56, 160, 92, "browser", "Browser", "Right password,", "but in Brazil"),
+        (220, 56, 160, 92, "server", "API", "Our server"),
+        (420, 56, 160, 92, "server", "Password check", "Correct"),
+        (620, 56, 160, 92, "data", "Login history", "40 logins, all", "from Norway"),
+        (500, 194, 280, 146, "decision", "Seven rules"),
+        (260, 194, 200, 146, "decision", "Points"),
+        (20, 194, 200, 146, "decision", "Ask for a code", "Nobody is signed in", "until the right 6-digit", "code is entered"),
+    ]
+    ways = [(180, 102, 220, 102), (380, 102, 420, 102), (580, 102, 620, 102), (700, 148, 700, 194), (500, 267, 460, 267), (260, 267, 220, 267)]
+    body = [text(20, 34, "A login from a new country", 17, 'font-weight="600"')]
+    for at, (x1, y1, x2, y2) in enumerate(ways, 1):
+        start = STEPS[at][0]
+        body += [f'<g class="a {appears(f"w{at}", start, 0.25)}">{arrow(x1, y1, x2, y2, c["ink"])}</g>',
+                 f'<circle class="a dot {moves(f"d{at}", start, x2 - x1, y2 - y1)}" cx="{x1}" cy="{y1}" r="6" fill="{c["violet-fill"]}"/>']
+    for at, ((x, y, w, h, group, name, *lines), (start, _)) in enumerate(zip(places, STEPS, strict=True)):
+        last = at == len(places) - 1
+        until = END if last else STEPS[at + 1][0]
+        ring, soft = (c["careful"], c["careful-soft"]) if last else (c["violet-fill"], c["violet-soft"])
+        body += [f'<g class="a {appears(f"b{at}", start, 0.35)}">{box(x, y, w, h, group, c, name, *lines)}</g>',
+                 f'<g class="a {"" if last else "now "}{appears(f"n{at}", start, until=until)}">'
+                 f'{box(x, y, w, h, group, c | {"panel": soft, "edge": ring}, name, *lines)}</g>']
+        if name == "Seven rules":
+            body.append(f'<g class="a {appears("rules", start, 0.35)}">')
+            for row, (rule, points) in enumerate([*RULES, ("The other four rules", 0)]):
+                on = appears(f"r{row}", start + 0.6 + 0.9 * row) if points else ""
+                body += [text(514, 254 + 24 * row, rule, 14, "" if points else f'fill="{c["quiet"]}"'),
+                         text(764, 254 + 24 * row, f"+{points}" if points else "0", 14,
+                              f'class="a {on}" text-anchor="end" font-weight="600" {MONO}' if points
+                              else f'text-anchor="end" fill="{c["quiet"]}" {MONO}')]
+            body.append("</g>")
+        if name == "Points":
+            sums = [0, *(sum(points for _, points in RULES[:n]) for n in (1, 2, 3))]
+            times = [STEPS[4][0] + 0.6 + 0.9 * n for n in range(3)]
+            for n, value in enumerate(sums):
+                shown = appears(f"s{n}", times[n - 1] if n else 0, until=times[n] if n < 3 else END)
+                body.append(text(274, 278, str(value), 44, f'class="a {"" if n == 3 else "now "}{shown}" font-weight="600" {MONO}'))
+            body.append(text(274, 318, "45 or more needs a code", 13, f'fill="{c["quiet"]}"'))
+    for at, (start, sentence) in enumerate(STEPS):
+        until = END if at == len(STEPS) - 1 else STEPS[at + 1][0] - 0.3
+        body.append(text(20, 380, sentence, 18, f'class="a {"" if at == 6 else "now "}{appears(f"t{at}", start, until=until)}" font-weight="600"'))
+    style = (f".a{{animation:{LENGTH}s linear infinite}}.now,.dot{{opacity:0}}" + "".join(css)
+             + "@media (prefers-reduced-motion:reduce){.a{animation:none}}")
+    return svg(400, "A login from Brazil has the right password, but all 40 earlier logins came from Norway. Three rules give "
+                    "40, 15 and 10 points. Together 65, and from 45 KnownLogin asks for a code.", style, body, c)
+
+
+def pictures() -> dict[str, str]:
+    css = Path("web/src/styles.css").read_text(encoding="utf-8")
+    return {f"{name}-{theme}.svg": draw(colours(css, theme)) for name, draw in
+            (("architecture", architecture), ("new-country", new_country)) for theme in ("light", "dark")}
+
+
+if __name__ == "__main__":
+    FOLDER.mkdir(exist_ok=True)
+    for name, picture in pictures().items():
+        (FOLDER / name).write_text(picture, encoding="utf-8", newline="\n")
+        print(name, len(picture), "bytes")
