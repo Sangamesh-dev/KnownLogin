@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, explain, type Field, type Incident, type LoginRow, type Reader, type Verdict } from "../api";
+import { browserDemo } from "../edition";
 import { CopyButton, DecisionLabel, Message, PointsBar, Reasons, VerdictLabel, useFocusOn } from "../parts";
 import { WhatIf } from "../WhatIf";
 import { country, deviceType, ending, localHours, time, VERDICTS } from "../words";
@@ -39,7 +40,7 @@ export function Investigation({ id, row, me, close, loaded, changed, expired }: 
       else if (error.status === 404 || error.status === 422)
         setProblem(
           me.demo
-            ? "There is no such login here. It may belong to another visitor, or it was deleted after an hour."
+            ? (browserDemo?.noSuchLogin ?? "There is no such login here. It may belong to another visitor, or it was deleted after an hour.")
             : "There is no such login.",
         );
       else setProblem(explain(error));

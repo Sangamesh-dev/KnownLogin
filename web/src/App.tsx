@@ -2,6 +2,7 @@ import logoDark from "../../docs/brand/knownlogin-logo-dark.svg";
 import logoLight from "../../docs/brand/knownlogin-logo-light.svg";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Account, api, ApiError, explain, type Reader, type Visitor } from "./api";
+import { browserDemo } from "./edition";
 import { Account as AccountPage } from "./pages/Account";
 import { HowItWorks, TABS } from "./pages/HowItWorks";
 import { LogIn } from "./pages/LogIn";
@@ -95,6 +96,12 @@ export function App() {
 
   const end = useCallback(() => setEnded(true), []);
 
+  async function reset() {
+    go("/");
+    heading.current?.focus();
+    await start(true);
+  }
+
   async function signedIn() {
     heading.current?.focus();
     setNotice(undefined);
@@ -182,7 +189,7 @@ export function App() {
             ))}
           </nav>
         )}
-        {demo && <p className="demo-data">Demo data</p>}
+        {demo && !browserDemo && <p className="demo-data">Demo data</p>}
         {account && !ended && (
           <div className="who">
             <span className="name">{account.name}</span>
@@ -192,6 +199,7 @@ export function App() {
           </div>
         )}
       </header>
+      {browserDemo && <browserDemo.Label reset={reset} />}
       <div className="page">
         <main id="main" tabIndex={-1}>
           <h1 ref={heading} tabIndex={-1}>

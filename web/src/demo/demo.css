@@ -1,0 +1,140 @@
+/* Only in the browser demo. The label stays in view: at the bottom of a phone, and in the sidebar of a laptop. */
+
+.app {
+  --label: 60px;
+}
+
+@media (max-width: 359px) {
+  .app {
+    --label: 76px; /* the text can need three lines */
+  }
+}
+
+.browser-demo {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--label);
+  padding: 7px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.browser-demo > button {
+  flex: none;
+}
+
+.browser-demo > .what {
+  flex: 0 1 auto;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--violet);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.browser-demo .note {
+  position: absolute; /* also while it is empty, so that nothing moves */
+  right: 16px;
+  bottom: calc(100% + 8px);
+}
+
+.browser-demo .note:not(:empty) {
+  padding: 4px 10px;
+  border: 1px solid transparent; /* seen in forced colours */
+  border-radius: 4px;
+  background: var(--main);
+  color: var(--on-main);
+  font-size: 0.875rem;
+}
+
+#about-demo {
+  max-width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px 24px 24px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+#about-demo:popover-open {
+  display: grid;
+  gap: 12px;
+}
+
+#about-demo button {
+  justify-self: start;
+}
+
+#about-demo::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+/* Nothing may hide below the label on a phone. */
+@media (max-width: 899px) {
+  .app .page {
+    padding-bottom: var(--label);
+  }
+
+  .app .decide {
+    bottom: var(--label);
+  }
+
+  html:root,
+  html:root:has(.how) {
+    scroll-padding-bottom: 84px;
+  }
+
+  html:root:has(.investigation) {
+    scroll-padding-bottom: 180px;
+  }
+}
+
+.intro {
+  display: grid;
+  gap: 4px;
+}
+
+.intro .tagline {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.intro a {
+  display: inline-block;
+  margin-right: 12px;
+}
+
+@media (min-width: 900px) {
+  .browser-demo {
+    right: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: calc(var(--side) - 1px);
+    padding: 12px 20px 20px;
+    border-top: 0;
+  }
+
+  .browser-demo > .what,
+  .browser-demo .note:not(:empty) {
+    font-size: 0.8125rem;
+  }
+
+  .browser-demo .note {
+    right: auto;
+    left: 20px;
+    bottom: 100%;
+  }
+}

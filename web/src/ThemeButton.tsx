@@ -3,6 +3,8 @@ import { flushSync } from "react-dom";
 
 type Theme = "light" | "dark";
 const root = document.documentElement;
+// The browser demo shares its address with other pages of the same owner. vite.config.ts changes theme-1.js the same way.
+const SAVED_AS = import.meta.env.MODE === "pages" ? "knownlogin-theme" : "theme";
 const CONTROLS = "a, button, input, label, select, summary, textarea";
 const opposite = (theme: Theme): Theme => (theme === "dark" ? "light" : "dark");
 
@@ -51,7 +53,7 @@ export function ThemeButton() {
   function change() {
     wanted.current = opposite(wanted.current);
     try {
-      localStorage.setItem("theme", wanted.current);
+      localStorage.setItem(SAVED_AS, wanted.current);
     } catch {
       // Storage is blocked: the choice lasts until the page is closed.
     }

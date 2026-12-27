@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc && vite build",
+    "build:pages": "tsc && vite build --mode pages",
     "test": "playwright test"
   },
   "dependencies": {

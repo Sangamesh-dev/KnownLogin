@@ -1,6 +1,7 @@
 import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { api, ApiError, explain, type Incident, type ScenarioName, type Visitor } from "../api";
 import { CodeStep } from "../CodeStep";
+import { browserDemo } from "../edition";
 import { DecisionLabel, Message, PointsBar, Reasons, useFocusOn } from "../parts";
 import { Link } from "../router";
 import { country, device, points, why } from "../words";
@@ -92,10 +93,12 @@ export function TryLogin({ me, attempt, setAttempt, restart }: Props) {
   const next = SCENARIOS[SCENARIOS.findIndex((one) => one.name === attempt.scenario) + 1];
   return (
     <>
-      <p className="lead">
-        Someone has the right password. Is it really them? Pick a login, and KnownLogin compares it with how this person
-        usually logs in. <Link href="/how-it-works">See how it works</Link>
-      </p>
+      {browserDemo?.intro ?? (
+        <p className="lead">
+          Someone has the right password. Is it really them? Pick a login, and KnownLogin compares it with how this person
+          usually logs in. <Link href="/how-it-works">See how it works</Link>
+        </p>
+      )}
       <div className="try">
         <form className="panel" onSubmit={logIn}>
           <fieldset>

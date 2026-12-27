@@ -4,7 +4,17 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY web/ ./
 COPY docs/brand /docs/brand
+# Only the browser demo reads these.
+COPY models/live /models/live
+COPY reports/week3_results.json reports/cutoffs.json /reports/
 RUN npm run build
+
+# The browser demo for GitHub Pages. To look at it at http://localhost:8080/KnownLogin/:
+# docker build --target pages --tag knownlogin-pages . && docker run --rm -p 127.0.0.1:8080:8080 knownlogin-pages
+FROM web AS pages
+RUN npm run build:pages
+USER node
+CMD ["node", "serve-pages.mjs"]
 
 FROM python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS api
 WORKDIR /app
@@ -34,6 +44,7 @@ COPY src/knownlogin src/knownlogin
 COPY scripts scripts
 COPY tests tests
 COPY tests_api tests_api
+COPY web/tests/scoring-cases.json web/tests/
 USER app
 CMD ["pytest", "-q", "-p", "no:cacheprovider", "tests_api"]
 
@@ -43,5 +54,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY web/ ./
+COPY models/live /models/live
+COPY reports/week3_results.json reports/cutoffs.json /reports/
+COPY --from=pages /web/dist-pages dist-pages
 USER pwuser
 CMD ["npx", "playwright", "test"]

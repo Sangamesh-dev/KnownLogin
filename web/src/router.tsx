@@ -2,6 +2,10 @@
 import { type AnchorHTMLAttributes, type MouseEvent, useSyncExternalStore } from "react";
 
 const CHANGED = "knownlogin:address";
+const BASE = import.meta.env.BASE_URL.slice(0, -1); // empty, or "/KnownLogin" in the browser demo
+
+/** The address within the app. GitHub Pages may add a slash at the end. */
+const here = () => (BASE ? window.location.pathname.slice(BASE.length).replace(/\/$/, "") || "/" : window.location.pathname);
 
 function subscribe(changed: () => void) {
   window.addEventListener("popstate", changed);
@@ -12,10 +16,10 @@ function subscribe(changed: () => void) {
   };
 }
 
-export const useAddress = () => useSyncExternalStore(subscribe, () => window.location.pathname);
+export const useAddress = () => useSyncExternalStore(subscribe, here);
 
 export function go(address: string) {
-  if (address !== window.location.pathname) window.history.pushState(null, "", address);
+  if (address !== here()) window.history.pushState(null, "", BASE + address);
   window.dispatchEvent(new Event(CHANGED));
 }
 
@@ -26,5 +30,5 @@ export function Link({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> 
     event.preventDefault();
     go(href);
   }
-  return <a href={href} onClick={follow} {...rest} />;
+  return <a href={BASE + href} onClick={follow} {...rest} />;
 }

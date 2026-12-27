@@ -1,4 +1,5 @@
 // "How it works" has three parts. Each has its own address, so it can be linked and reloaded.
+import { browserDemo } from "../edition";
 import { Link } from "../router";
 import { ChosenRules } from "./ChosenRules";
 import { FollowLogin } from "./FollowLogin";
@@ -13,6 +14,7 @@ export const TABS: [path: string, name: string][] = [
 export function HowItWorks({ demo, address }: { demo: boolean; address: string }) {
   return (
     <div className="how">
+      {browserDemo?.aboutFullApp}
       <nav className="tabs" aria-label="How it works">
         {TABS.map(([path, name]) => (
           <Link key={path} href={path} aria-current={path === address ? "page" : undefined}>

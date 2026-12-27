@@ -11,6 +11,7 @@ __pycache__/
 *.sql
 node_modules/
 web/dist/
+web/dist-pages/
 web/test-results/
 web/playwright-report/
 # Private notes and tools
