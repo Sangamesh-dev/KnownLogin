@@ -163,7 +163,12 @@ def sign_in(ctx: Context, response: Response, body: LoginRequest, ip: str | None
             prepare(con, user_id, now)
         scored = score(con, ctx.rules, user_id, seen, now)
         blocked = user.locked_until is not None and user.locked_until > now
-        risky = scored.score >= ctx.rules.threshold and not scored.features["no_history"]
+        if scored.features["no_history"]:
+            # The clean-up may have emptied the history of an old account. Only a young one can be new here.
+            risky = con.execute("SELECT %s < %s - make_interval(days => login_days) FROM limits",
+                                [user.created_at, now]).fetchone()[0]
+        else:
+            risky = scored.score >= ctx.rules.threshold
         if blocked:
             save_attempt(con, ctx, user_id, now, seen, "block", "blocked", scored, scenario)
         elif risky or user.role == "analyst":

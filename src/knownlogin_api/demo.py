@@ -141,8 +141,9 @@ def codes(request: Request, ctx: Ctx) -> dict:
 
 
 def delete_expired(pool: ConnectionPool) -> None:
-    with pool.connection() as con:
-        con.execute("SELECT delete_expired_demo()")   # the app itself has no right to delete anything
+    for function in ("delete_expired_demo", "delete_old_logins"):   # the app itself has no right to delete anything
+        with pool.connection() as con:
+            con.execute(f"SELECT {function}()")
 
 
 def tidy(ctx: Context) -> None:
@@ -156,5 +157,5 @@ async def keep_tidy(ctx: Context) -> None:
         try:
             await asyncio.to_thread(tidy, ctx)
         except (psycopg.Error, PoolTimeout) as error:
-            log.warning("could not tidy the demo users: %s", type(error).__name__)
+            log.warning("could not delete old data: %s", type(error).__name__)
         await asyncio.sleep(60)

@@ -148,8 +148,9 @@ def incident(login_id: Id, user: Analyst, ctx: Ctx) -> dict:
                    WHERE user_id = %(user)s AND outcome <> 'wrong_password' AND id < %(id)s)""",
             {"user": login["user_id"], "id": login_id}).fetchone()
         log = cursor.execute(
-            """SELECT l.at, who.name AS analyst, l.action, l.old_verdict, l.new_verdict, l.note
-               FROM analyst_log l JOIN users who ON who.id = l.analyst_id
+            """SELECT l.at, coalesce(who.name, 'Removed analyst ' || left(l.former_analyst::text, 8)) AS analyst,
+                      l.action, l.old_verdict, l.new_verdict, l.note
+               FROM analyst_log l LEFT JOIN users who ON who.id = l.analyst_id
                WHERE l.attempt_id = %s OR (l.action = 'unlock' AND l.user_id = %s) ORDER BY l.id""",
             [login_id, login["user_id"]]).fetchall()
     # shortcut: explains old logins with the current rules, fine until a second rules version exists.

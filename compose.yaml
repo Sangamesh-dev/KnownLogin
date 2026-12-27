@@ -57,6 +57,9 @@ services:
       PGDATABASE: knownlogin
       PGPASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.ps1 first}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run scripts/setup.ps1 first}
+      LOGIN_RETENTION_DAYS: ${LOGIN_RETENTION_DAYS:-90}
+      LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-365}
+      ACCOUNT_DELETIONS_PER_HOUR: ${ACCOUNT_DELETIONS_PER_HOUR:-10}
     depends_on:
       db: {condition: service_healthy}
 

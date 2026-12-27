@@ -46,6 +46,8 @@ def settings(database, monkeypatch):
     with psycopg.connect(**OWNER) as con:
         con.execute("SET session_replication_role = replica")   # the analyst log refuses this otherwise
         con.execute("TRUNCATE users, login_attempts, analyst_log RESTART IDENTITY")
+        con.execute("UPDATE account_deletions SET times = '{}'")
+        con.execute("UPDATE limits SET login_days = 90, log_days = 365, deletions_per_hour = 10")
     redis.Redis.from_url(current.redis_url).flushdb()
     return current
 
