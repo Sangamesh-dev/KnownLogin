@@ -17,9 +17,17 @@ async function pass(page: Page, ms: number) {
   }
 }
 
+/** Buttons on a wide screen, a list on a narrow one. */
+async function pick(page: Page, example: string) {
+  const list = page.getByRole("combobox", { name: "Example" });
+  await button(page, "Play").or(button(page, "Pause")).or(button(page, "Replay")).waitFor();
+  if (await list.isVisible()) await list.selectOption(example);
+  else await button(page, example).click();
+}
+
 async function open(page: Page, example = "New country") {
   await page.goto("/how-it-works");
-  await button(page, example).click();
+  await pick(page, example);
 }
 
 /** The points and rules that the diagram ends with. */
@@ -31,7 +39,13 @@ async function shown(page: Page, steps: number) {
   };
 }
 
-for (const [example, scenario, steps] of [["New country", /^New country/, 9], ["Copied device", /^Copied device/, 8]] as const) {
+for (const [example, scenario, steps] of [
+  ["New country", /^New country/, 9],
+  ["Usual login", /^Usual login/, 7],
+  ["New device at home", /^New device at home/, 7],
+  ["Copied device", /^Copied device/, 8],
+  ["Password guessing", /^Password guessing/, 8],
+] as const) {
   test(`${example}: points, rules and decision are those of the real API`, async ({ page }) => {
     await open(page, example);
     const diagram = await shown(page, steps);
@@ -44,7 +58,7 @@ for (const [example, scenario, steps] of [["New country", /^New country/, 9], ["
     expect(diagram.score).toBe(real.score);
     expect(asked).toBe(real.decision === "challenge");
     expect(real.earlier_logins).toBe(40);
-    await expect(page.locator(".reasons tbody tr")).toHaveCount(diagram.rules.length);
+    expect(real.reasons).toHaveLength(diagram.rules.length);
     for (const rule of diagram.rules) await expect(page.getByRole("cell", { name: rule })).toBeVisible();
   });
 }
@@ -110,6 +124,30 @@ test("Copied device gets in, and the diagram says that we missed it", async ({ p
   await accessible(page);
 });
 
+test("five wrong codes lock the account, and the points do not", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "Five wrong codes");
+  await says(page, "A thief has the password and starts to guess the code.");
+  await expect(page.locator(".count")).toHaveText("65"); // the login was already asked for a code
+  await button(page, "Play").click();
+  await pass(page, 6_000);
+  await expect(box(page, "Ask for a code")).toContainText("Locked");
+  await pass(page, 15_000);
+  await says(page, "Five wrong codes lock an account. Points never do.");
+  await expect(box(page, "Password check")).toContainText("Correct, but locked");
+  await expect(box(page, "Browser")).toContainText("Thief");
+  await expect(box(page, "Let in")).toHaveAttribute("data-state", "future");
+  await accessible(page);
+});
+
+test("seven rule cards with their points, and what we miss", async ({ page }) => {
+  await open(page);
+  await expect(page.locator(".cards .mark")).toHaveText(["40", "25", "20", "15", "15", "10", "5"].map((one) => `${one} points`));
+  const missed = page.locator("section", { has: heading(page, "What it misses") });
+  await expect(missed).toContainText("caught only 0.4%");
+  await expect(missed).toContainText("very first login");
+});
+
 test("the points add up rule by rule", async ({ page }) => {
   await page.clock.install();
   await open(page);
@@ -138,14 +176,14 @@ test("pause, back, replay, speed and another example", async ({ page }) => {
   await says(page, "Step 3 of 9");
   await button(page, "Back").click();
   await says(page, "Step 2 of 9");
-  await button(page, "New country").click(); // from the start
+  await pick(page, "New country"); // from the start
   await button(page, "Play").click();
   await button(page, "Slow").click();
   await pass(page, 4_000);
   await says(page, "Step 1 of 9");
   await pass(page, 2_000);
   await says(page, "Step 2 of 9");
-  await button(page, "Copied device").click();
+  await pick(page, "Copied device");
   await expect(button(page, "Play")).toBeVisible();
   await pass(page, 5_000);
   await says(page, "A thief copied the user's device. Will we notice?");
@@ -154,7 +192,7 @@ test("pause, back, replay, speed and another example", async ({ page }) => {
 test("fast clicks never break it, and leaving the page ends it", async ({ page }) => {
   await open(page);
   await page.evaluate(() => {
-    const names = ["Play", "Next step", "Back", "Pause", "Replay", "Slow", "Normal", "It's a thief", "It's really them", "Copied device", "New country", "Seven rules"];
+    const names = ["Play", "Next step", "Back", "Pause", "Replay", "Slow", "Normal", "It's a thief", "It's really them", "Copied device", "New country", "Five wrong codes", "Usual login", "Seven rules"];
     let seed = 7;
     for (let n = 0; n < 400; n++) {
       seed = (seed * 48271) % 2147483647;
@@ -162,8 +200,8 @@ test("fast clicks never break it, and leaving the page ends it", async ({ page }
       [...document.querySelectorAll("button")].find((one) => one.textContent!.includes(name) && !one.disabled)?.click();
     }
   });
-  await button(page, "Copied device").click();
-  await button(page, "New country").click();
+  await pick(page, "Copied device");
+  await pick(page, "New country");
   expect((await shown(page, 9)).score).toBe(65);
   await says(page, "Step 9 of 9");
   await button(page, "Next step").click();
@@ -251,9 +289,9 @@ test("with reduced motion nothing moves and every step is there at once", async 
   await accessible(page);
 });
 
-test("boxes, text and lines fit at every width", async ({ page }) => {
-  await open(page);
-  await shown(page, 9);
+for (const example of ["New country", "Password guessing", "Five wrong codes"]) test(`boxes, text and lines fit at every width: ${example}`, async ({ page }) => {
+  await open(page, example);
+  await shown(page, { "New country": 9, "Password guessing": 7, "Five wrong codes": 5 }[example]!);
   for (const width of [320, 360, 390, 600, 768, 900, 1024, 1180, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(100);

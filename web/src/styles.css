@@ -1236,6 +1236,37 @@ html:has(.how) {
   justify-content: space-between;
 }
 
+.how .pick {
+  flex: 1;
+  max-width: 260px;
+}
+
+.examples {
+  display: none;
+}
+
+.how > section:not(.panel) {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+}
+
 .how > .button {
   justify-self: start;
 }
@@ -1722,6 +1753,16 @@ html:has(.how) {
 .as-text li {
   padding: 2px 0;
   list-style: decimal;
+}
+
+@container (min-width: 1040px) {
+  .pick {
+    display: none;
+  }
+
+  .examples {
+    display: flex;
+  }
 }
 
 @container (min-width: 880px) {

@@ -39,12 +39,12 @@ export interface Example {
   start: string; // the first frame
   fired: string[];
   person: Person;
+  before?: Step[]; // what has already happened on the first frame
   steps: Step[];
   result?: string; // one line at the end, unless each ending has its own
   endings?: Record<Ending, { steps: Step[]; result: string }>;
 }
 
-export const RULES_STEP = 5;
 export const RULE_MS = 900;
 
 /** Every arrow of the diagram. */
@@ -73,6 +73,14 @@ const tries: Step = {
   ms: 2600,
   shows: { api: ["Not too many tries", "good"], redis: ["Counts the tries"] },
 };
+
+const correct = (say: string): Step => ({
+  at: "password",
+  legs: ["api password"],
+  say,
+  ms: 2400,
+  shows: { password: ["Correct", "good"] },
+});
 
 const newCountry: Example = {
   title: "New country",
@@ -185,13 +193,7 @@ const copiedDevice: Example = {
       person: { who: "Thief", has: ["Right password", "In Norway", "Same device details"] },
     },
     tries,
-    {
-      at: "password",
-      legs: ["api password"],
-      say: "The stolen password is correct.",
-      ms: 2200,
-      shows: { password: ["Correct", "good"] },
-    },
+    correct("The stolen password is correct."),
     {
       at: "history",
       legs: ["password history"],
@@ -235,7 +237,202 @@ const copiedDevice: Example = {
   result: "This thief got in. KnownLogin can't see a perfect copy.",
 };
 
-export const EXAMPLES = [newCountry, copiedDevice];
+const usualLogin: Example = {
+  title: "Usual login",
+  start: "The real user logs in as always. Will they notice anything?",
+  fired: [],
+  person: { who: "Real user", has: ["Right password"] },
+  steps: [
+    {
+      at: "browser",
+      legs: ["browser api"],
+      say: "The user logs in from Norway on their own computer.",
+      ms: 2900,
+      person: { who: "Real user", has: ["Right password", "In Norway", "Own computer"] },
+    },
+    tries,
+    correct("The password is correct."),
+    {
+      at: "history",
+      legs: ["password history"],
+      say: "All 40 earlier logins came from the same place and the same computer.",
+      ms: 3000,
+      shows: { history: ["40 logins, all like this one"] },
+    },
+    { at: "rules", legs: ["history rules"], say: "Nothing is new, so none of the seven rules fires.", ms: 2800 },
+    {
+      at: "points",
+      legs: ["rules points"],
+      say: "The login gets 0 points, and we only ask for a code from 45.",
+      ms: 2800,
+      tone: "good",
+      shows: { points: ["No code needed", "good"] },
+    },
+    {
+      at: "allow",
+      legs: ["points allow"],
+      say: "The user is signed in without a code, and the login joins the history.",
+      ms: 3200,
+      tone: "good",
+      shows: {
+        allow: ["Signed in", "good"],
+        history: ["41 logins, all like this one"],
+        redis: ["Keeps the session for 30 minutes"],
+      },
+    },
+  ],
+  result: "The real user noticed nothing.",
+};
+
+const newDevice: Example = {
+  title: "New device at home",
+  start: "The real user has a new phone. Will we ask for a code?",
+  fired: ["NEW_DEVICE_TYPE", "NEW_SOFTWARE"],
+  person: { who: "Real user", has: ["Right password"] },
+  steps: [
+    {
+      at: "browser",
+      legs: ["browser api"],
+      say: "The user logs in at home with a new phone.",
+      ms: 2700,
+      person: { who: "Real user", has: ["Right password", "At home", "New phone"] },
+    },
+    tries,
+    correct("The password is correct."),
+    {
+      at: "history",
+      legs: ["password history"],
+      say: "All 40 earlier logins came from this home, but on a computer.",
+      ms: 3000,
+      shows: { history: ["40 logins, all on a computer"] },
+    },
+    { at: "rules", legs: ["history rules"], say: "Two of the seven rules fire, both because of the phone.", ms: 3400 },
+    {
+      at: "points",
+      legs: ["rules points"],
+      say: "The login gets 35 points, and we only ask for a code from 45.",
+      ms: 3000,
+      tone: "good",
+      shows: { points: ["No code needed", "good"] },
+    },
+    {
+      at: "allow",
+      legs: ["points allow"],
+      say: "The user is signed in without a code, and the phone now counts as known.",
+      ms: 3400,
+      tone: "good",
+      shows: {
+        allow: ["Signed in", "good"],
+        history: ["41 logins, one on a phone"],
+        redis: ["Keeps the session for 30 minutes"],
+      },
+    },
+  ],
+  result: "A new phone alone is not enough to ask for a code.",
+};
+
+const guessing: Example = {
+  title: "Password guessing",
+  start: "A thief copied the device but has to guess the password. Will we notice?",
+  fired: ["FAILED_BURST", "NEW_NETWORK", "NEW_IP"],
+  person: { who: "Thief", has: ["Same device details"] },
+  steps: [
+    {
+      at: "browser",
+      legs: ["browser api"],
+      say: "The thief guesses wrong five times, then types the right password.",
+      ms: 3400,
+      person: { who: "Thief", has: ["Five wrong guesses", "Right password", "Same device details"] },
+    },
+    tries,
+    correct("This time the password is correct."),
+    {
+      at: "history",
+      legs: ["password history"],
+      say: "The history also has the five wrong passwords from just before.",
+      ms: 3000,
+      shows: { history: ["40 logins, then 5 wrong passwords"] },
+    },
+    { at: "rules", legs: ["history rules"], say: "Three of the seven rules fire, one of them for the wrong guesses.", ms: 4300 },
+    {
+      at: "points",
+      legs: ["rules points"],
+      say: "The login gets 50 points, and from 45 we ask for a code.",
+      ms: 2800,
+      tone: "careful",
+      shows: { points: ["Code needed", "careful"] },
+    },
+    {
+      at: "code",
+      legs: ["points code", "code redis"],
+      say: "The page asks for a 6-digit code, and this thief has none.",
+      ms: 3400,
+      tone: "careful",
+      person: { who: "Thief", has: ["Right password", "No code"] },
+      shows: { code: ["Nobody got in", "careful"], redis: ["Keeps the request for 5 minutes"] },
+    },
+    {
+      at: "analyst",
+      legs: ["code analyst"],
+      say: "An analyst sees the rules that fired and marks it “Takeover”.",
+      ms: 3200,
+      shows: { analyst: ["Takeover", "bad"], redis: ["The request ran out"] },
+    },
+  ],
+  result: "The wrong guesses gave this thief away.",
+};
+
+const wrongCodes: Example = {
+  title: "Five wrong codes",
+  start: "A thief has the password and starts to guess the code. How often can they try?",
+  fired: newCountry.fired,
+  person: { who: "Thief", has: ["Right password", "No code"] },
+  before: newCountry.steps, // the login already waits for its code
+  steps: [
+    {
+      at: "code",
+      legs: [],
+      say: "The first guess is wrong, and we count it.",
+      ms: 2700,
+      tone: "careful",
+      shows: { code: ["1 of 5 wrong codes", "careful"] },
+    },
+    {
+      at: "code",
+      legs: [],
+      say: "The next three guesses are wrong too.",
+      ms: 2700,
+      tone: "careful",
+      shows: { code: ["4 of 5 wrong codes", "careful"] },
+    },
+    {
+      at: "code",
+      legs: [],
+      say: "The fifth wrong code within 15 minutes locks the account for 15 minutes.",
+      ms: 3800,
+      tone: "bad",
+      shows: { code: ["Locked", "bad"] },
+    },
+    {
+      at: "password",
+      legs: ["browser api", "api password"],
+      say: "Until then even the right password is refused, also for the real user.",
+      ms: 4200,
+      tone: "bad",
+      shows: { password: ["Correct, but locked", "bad"] },
+    },
+    {
+      at: "analyst",
+      legs: ["code analyst"],
+      say: "An analyst sees the locked login and can unlock a real account sooner.",
+      ms: 3800,
+      shows: { analyst: ["Can unlock it"] },
+    },
+  ],
+  result: "Five wrong codes lock an account. Points never do.",
+};
+
+export const EXAMPLES = [newCountry, usualLogin, newDevice, copiedDevice, guessing, wrongCodes];
 
 export const ENDINGS: Record<Ending, string> = { thief: "It's a thief", user: "It's really them" };
 
@@ -252,8 +449,19 @@ export function sum(fired: string[]): string {
     const name = RULES[code]!;
     return `${at ? name[0]!.toLowerCase() + name.slice(1) : name} ${points}`;
   });
-  return `${parts.join(", ")}. Together ${total(fired)}.`;
+  return `${parts.length ? `${parts.join(", ")}. ` : ""}Together ${total(fired)}.`;
 }
+
+/** When each rule fires, in the words of models/live/rules.json. */
+export const WHEN: Record<string, string> = {
+  NEW_COUNTRY: "The user never logged in from this country.",
+  FAILED_BURST: "3 or more wrong passwords in the last hour, or 10 or more in a day.",
+  NEW_DEVICE_TYPE: "A phone, for example, when the user always used a computer.",
+  NEW_NETWORK: "The connection comes through a provider that the user never used.",
+  NEW_SOFTWARE: "The user never logged in with this operating system or this browser.",
+  NEW_IP: "The internet address is new. That happens often at home too, so it counts little.",
+  UNUSUAL_HOUR: "Under 5% of the user's logins are in this quarter of the day. It needs 10 earlier logins.",
+};
 
 interface Box {
   name: string;
@@ -323,7 +531,7 @@ export const BOXES: Record<Place, Box> = {
   code: {
     name: "Ask for a code",
     role: "From their app",
-    does: "The page asks for a 6-digit code from the user's authenticator app. Each code works only once.",
+    does: "The page asks for a 6-digit code from the user's authenticator app. Each code works only once. Postgres counts the wrong ones.",
     why: "A stolen password alone is then not enough.",
     fails: "A thief who also has the code gets in. Five wrong codes in 15 minutes lock the account for 15 minutes.",
   },

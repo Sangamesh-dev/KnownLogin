@@ -15,10 +15,10 @@ import {
   POINTS,
   RULE_MS,
   resultOf,
-  RULES_STEP,
   type Step,
   sum,
   total,
+  WHEN,
 } from "../flow";
 import { Link } from "../router";
 import { RULES } from "../words";
@@ -60,7 +60,11 @@ export function HowItWorks({ demo }: { demo: boolean }) {
   const { example, ending, step, on, frozen, turn } = now;
   const path = pathOf(example, ending);
   const current = path[step - 1];
-  const fired = step < RULES_STEP ? [] : step > RULES_STEP || motionOff() ? example.fired : example.fired.slice(0, now.fired);
+  const rulesStep = path.findIndex((one) => one.at === "rules") + 1; // 0 if they are already done
+  const fired =
+    step > rulesStep || !rulesStep || (step === rulesStep && motionOff())
+      ? example.fired
+      : example.fired.slice(0, step === rulesStep ? now.fired : 0);
   const ended = step > path.length;
 
   const goTo = (step: number, change: Partial<Playing> = {}) =>
@@ -78,10 +82,10 @@ export function HowItWorks({ demo }: { demo: boolean }) {
   }, [on, turn, pace, step, ended, current?.ms]);
 
   useEffect(() => {
-    if (step !== RULES_STEP || frozen || now.fired === example.fired.length) return;
+    if (step !== rulesStep || !step || frozen || now.fired === example.fired.length) return;
     const timer = setTimeout(() => setNow((was) => ({ ...was, fired: was.fired + 1 })), RULE_MS * pace);
     return () => clearTimeout(timer);
-  }, [step, frozen, turn, pace, now.fired, example]);
+  }, [step, rulesStep, frozen, turn, pace, now.fired, example]);
 
   // Nothing plays where nobody sees it.
   useEffect(() => {
@@ -108,15 +112,26 @@ export function HowItWorks({ demo }: { demo: boolean }) {
     setReading(undefined);
   };
 
-  const passed = path.slice(0, step);
-  const person = passed.reduce((who, one) => one.person ?? who, example.person);
+  const before = example.before ?? [];
+  const passed = [...before, ...path.slice(0, step)];
+  const person = path.slice(0, step).reduce((who, one) => one.person ?? who, example.person);
   const shown = Object.assign({}, ...passed.map((one) => one.shows)) as NonNullable<Step["shows"]>;
-  const doneLegs = path.slice(0, Math.max(0, step - 1)).flatMap((one) => one.legs);
+  const doneLegs = [...before, ...path.slice(0, Math.max(0, step - 1))].flatMap((one) => one.legs);
 
   return (
     <div className="how">
       <div className="bar-row">
-        <div className="buttons" role="group" aria-label="Example">
+        <select
+          className="pick"
+          aria-label="Example"
+          value={example.title}
+          onChange={(event) => setNow(first(EXAMPLES.find((one) => one.title === event.target.value)!))}
+        >
+          {EXAMPLES.map((one) => (
+            <option key={one.title}>{one.title}</option>
+          ))}
+        </select>
+        <div className="buttons examples" role="group" aria-label="Example">
           {EXAMPLES.map((one) => (
             <button key={one.title} type="button" aria-pressed={one === example} onClick={() => setNow(first(one))}>
               {one.title}
@@ -186,7 +201,7 @@ export function HowItWorks({ demo }: { demo: boolean }) {
         ref={flow}
         role="group"
         aria-label="The way of a login"
-        data-start={step === 0 || undefined}
+        data-start={(step === 0 && !example.before) || undefined}
         data-frozen={frozen || undefined}
         style={{ "--pace": pace } as React.CSSProperties}
       >
@@ -218,7 +233,7 @@ export function HowItWorks({ demo }: { demo: boolean }) {
               </button>
               {numbers.length > 0 && (
                 <span className="number" aria-hidden="true">
-                  {numbers.join(", ")}
+                  {numbers.length > 2 ? `${numbers[0]}–${numbers.at(-1)}` : numbers.join(", ")}
                 </span>
               )}
               <small>{BOXES[place].role}</small>
@@ -254,6 +269,8 @@ export function HowItWorks({ demo }: { demo: boolean }) {
       )}
 
       <AsText example={example} />
+      <RuleCards />
+      <Misses />
       {demo && (
         <Link href="/" className="button main">
           Try the demo
@@ -309,6 +326,51 @@ function Count({ fired }: { fired: string[] }) {
         </i>
       </div>
     </div>
+  );
+}
+
+function RuleCards() {
+  return (
+    <section>
+      <h2>The seven rules</h2>
+      <p>
+        We add up the points of the rules that fire. From {LIMIT}, the login needs a code. Points alone never lock an
+        account.
+      </p>
+      <ul className="cards">
+        {POINTS.map(([code, points]) => (
+          <li key={code} className="panel">
+            <h3>{RULES[code]}</h3>
+            <b className="mark">{points} points</b>
+            <p>{WHEN[code]}</p>
+          </li>
+        ))}
+      </ul>
+      <p>What we do not know never counts as new.</p>
+    </section>
+  );
+}
+
+function Misses() {
+  return (
+    <section>
+      <h2>What it misses</h2>
+      <ul className="cards">
+        <li className="panel">
+          <h3>A thief in the same country with a copied device</h3>
+          <p>
+            Almost nothing about this login is new. The rules caught only 0.4% of the ones we simulated for our tests.
+          </p>
+        </li>
+        <li className="panel">
+          <h3>A thief who makes the very first login</h3>
+          <p>
+            There are no earlier logins to compare with. We let a user's first login in without a code and mark it “no
+            history”.
+          </p>
+        </li>
+      </ul>
+    </section>
   );
 }
 
