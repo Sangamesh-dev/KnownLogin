@@ -6,7 +6,7 @@ import duckdb
 import pytest
 import test_features as offline
 
-from knownlogin import features, rules
+from knownlogin import rules
 from knownlogin_api import client, scoring
 from knownlogin_api import rules as live_rules
 

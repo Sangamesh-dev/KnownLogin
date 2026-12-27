@@ -5,7 +5,7 @@ from ipaddress import ip_network
 
 import psycopg
 import pytest
-from conftest import ABROAD, CAFE, CHROME, HOME, IPHONE, PASSWORD, Browser, FakeLookup
+from conftest import ABROAD, CAFE, HOME, IPHONE, PASSWORD, Browser, FakeLookup
 from fastapi.testclient import TestClient
 from owner import OWNER
 

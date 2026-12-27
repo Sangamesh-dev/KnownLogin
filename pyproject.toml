@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "knownlogin"
-version = "0.1.0"
+version = "1.0.0"
 requires-python = ">=3.12"
 dependencies = [
     "duckdb==2.0.1",
@@ -26,7 +26,17 @@ dev = [
     "packaging==26.4",
     "pluggy==1.7.0",
     "Pygments==2.21.1",
+    "ruff==0.17.8",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests_api/*" = ["F811"]   # pytest fixtures are imported, then named as arguments
