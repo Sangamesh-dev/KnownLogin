@@ -32,10 +32,18 @@ I read every report, but I cannot promise a date. There is no reward. Only the n
 
 ## Known limits
 
+This is our own review, with the [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) as a checklist. It is not a certification, and nobody else has checked it.
+
 **What the rules miss**
 
 - **A thief in the usual country with a copied device gets in.** The rules caught 0.4% of the ones we simulated.
 - **The first login of a new account needs no code.** There is nothing to compare it with. If the account has logged in before, or is older than 30 days, a login without a history always needs one.
+
+**Accounts: what the ASVS asks for and we do not have**
+
+- **Nobody can change their password,** not in the app and not with a command.
+- **New passwords are not compared with lists of leaked ones.** We only ask for at least 12 characters.
+- **Someone who loses their authenticator cannot get back in alone.** There are no backup codes, and no command to replace the authenticator.
 
 **If someone takes over the app**
 
@@ -56,6 +64,5 @@ I read every report, but I cannot promise a date. There is no reward. Only the n
 - The app has no HTTPS of its own. Outside of localhost it needs a proxy that adds it. We have not tested it with one.
 - Names, IP addresses and logins are not encrypted in the database.
 - Nobody gets an alarm. The request log counts refused logins and hit limits, but someone has to look.
-- There is no way to change a password or replace an authenticator in the app.
 
 More: [threat model](docs/threat-model.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md).
