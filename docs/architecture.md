@@ -3,6 +3,8 @@
 Everything here was read from the code on 27 December 2026. The same picture, with explanations, is in the app under **How it works**.
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="diagrams/architecture-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="diagrams/architecture-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/architecture-dark.svg">
   <img src="diagrams/architecture-light.svg" alt="The browser talks only to the API. The API uses Redis and Postgres. Migrations prepare Postgres at each start. All but the browser run in Docker on one computer." width="800">
 </picture>
@@ -102,15 +104,15 @@ docker compose exec api tail -n 50 logs/requests.log
 
 ## Speed
 
-Measured on 27 December 2026 with `scripts/measure_speed.py`, on one laptop, with 301,110 saved logins:
+Measured on 27 December 2026 with `scripts/measure_speed.py`, after the last change to the database, on one laptop, with 301,110 saved logins:
 
 | Earlier logins of the user | Scoring, median | Scoring, 95th percentile | Whole login, median | Whole login, 95th percentile |
 |---|---|---|---|---|
-| 10 | 0.3 ms | 0.5 ms | 46.6 ms | 53.7 ms |
-| 100 | 0.2 ms | 0.4 ms | 44.1 ms | 48.4 ms |
-| 1,000 | 0.7 ms | 0.9 ms | 44.6 ms | 50.2 ms |
+| 10 | 0.2 ms | 0.3 ms | 45.6 ms | 49.5 ms |
+| 100 | 0.2 ms | 0.4 ms | 45.4 ms | 48.8 ms |
+| 1,000 | 0.7 ms | 0.9 ms | 45.8 ms | 49.7 ms |
 
-Most of a login is the password check (median 37.6 ms), which is slow on purpose.
+Most of a login is the password check (median 38.0 ms), which is slow on purpose.
 
 **Limits of these numbers.** One login at a time, 1,000 scorings and 200 logins per row. The test ran inside one process, so there is no network time. Postgres, Redis and other containers ran on the same laptop. They say nothing about many users at once.
 
