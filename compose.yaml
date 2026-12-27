@@ -107,7 +107,7 @@ services:
       redis-test: {condition: service_healthy}
 
   # docker compose --profile web-test run --rm --build web-tests
-  # The demo's limit of 500 visitors an hour allows about 5 runs an hour. After that,
+  # The demo takes 500 visitors an hour, and a run needs about 300. So before a second run in the same hour,
   # remove api-web-test, db-test and redis-test once.
   api-web-test:
     <<: *api
