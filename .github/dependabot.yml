@@ -1,0 +1,35 @@
+# One pull request a month for each kind, and only for versions that are at least a week old.
+# Security updates come at once.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups:
+      python: {patterns: ["*"]}
+  - package-ecosystem: npm
+    directory: /web
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups:
+      web: {patterns: ["*"]}
+  # The Playwright image and @playwright/test in web/package.json need the same version.
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups:
+      docker: {patterns: ["*"]}
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups:
+      compose: {patterns: ["*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups:
+      actions: {patterns: ["*"]}

@@ -1,0 +1,94 @@
+name: Security
+
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+# A newer push stops the older run of the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The same images as on a laptop. Dependabot does not update these two lines.
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  GITLEAKS: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # to save the findings in the Security tab
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+
+  gitleaks:
+    name: Gitleaks, full history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # --redact: a secret that it finds must not appear in this public log.
+      - run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --redact --verbose
+
+  trivy:
+    name: Trivy and SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image that people run
+        run: |
+          mkdir -p scan sbom
+          docker build --quiet --target api --tag knownlogin-api .
+          docker save knownlogin-api --output scan/api.tar
+      - name: Make the SBOMs of the image, and of the libraries in the web app
+        run: |
+          trivy() { docker run --rm -v trivy:/root/.cache -v "$PWD:/repo:ro" "$TRIVY" "$@"; }
+          trivy image --quiet --format cyclonedx --input /repo/scan/api.tar > sbom/knownlogin-image.cdx.json
+          trivy fs --quiet --format cyclonedx /repo/web > sbom/knownlogin-web.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/
+          if-no-files-found: error
+      # The official images are not ours to fix, so this only shows what is known about them.
+      - name: Show serious problems in the Postgres and Redis images
+        run: |
+          grep -oP 'image: \K(postgres|redis):\S+' compose.yaml | while read -r image; do
+            docker pull --quiet "$image"
+            docker save "$image" --output scan/base.tar
+            docker run --rm -v trivy:/root/.cache -v "$PWD/scan:/scan:ro" "$TRIVY" image --quiet --scanners vuln \
+              --severity HIGH,CRITICAL --ignore-unfixed --input /scan/base.tar
+          done
+      - name: Stop on serious problems in our image that have a fix
+        run: >
+          docker run --rm -v trivy:/root/.cache -v "$PWD/scan:/scan:ro" "$TRIVY" image --quiet --scanners vuln
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --input /scan/api.tar
