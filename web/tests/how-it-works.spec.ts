@@ -123,7 +123,7 @@ test("Copied device gets in, and the diagram says that we missed it", async ({ p
   await button(page, "Play").click();
   await pass(page, 30_000);
   await expect(box(page, "Let in")).toContainText("Missed takeover");
-  await says(page, "This thief got in. KnownLogin can't see a perfect copy.");
+  await says(page, "This thief got in. KnownLogin can't see a copied device in the same country.");
   await expect(button(page, "It's a thief")).toHaveCount(0);
   await expect(page.locator(".count")).toHaveText("25");
   await button(page, "Back").click();

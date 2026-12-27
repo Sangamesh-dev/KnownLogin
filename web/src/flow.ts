@@ -234,7 +234,7 @@ const copiedDevice: Example = {
       },
     },
   ],
-  result: "This thief got in. KnownLogin can't see a perfect copy.",
+  result: "This thief got in. KnownLogin can't see a copied device in the same country.",
 };
 
 const usualLogin: Example = {
