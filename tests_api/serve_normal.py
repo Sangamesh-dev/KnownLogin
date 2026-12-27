@@ -1,11 +1,11 @@
 """The API in normal mode for the browser tests: real logins, invented places, and two test-only routes."""
 
 import secrets
-import subprocess
 
 import psycopg
 import uvicorn
 from fastapi import HTTPException
+from owner import OWNER, alembic
 
 from knownlogin_api import mfa, users
 from knownlogin_api.context import Ctx
@@ -24,7 +24,7 @@ class InventedPlaces:
 
 
 def main() -> None:
-    subprocess.run(["alembic", "upgrade", "head"], check=True)
+    alembic("upgrade", "head")
     app = create_app(Settings.from_env(), InventedPlaces())
     password = secrets.token_urlsafe(16)
     password_hash = users.HASHER.hash(password)
@@ -52,7 +52,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    with psycopg.connect(dbname="postgres", autocommit=True) as connection:
+    with psycopg.connect(**OWNER, dbname="postgres", autocommit=True) as connection:
         if not connection.execute("SELECT 1 FROM pg_database WHERE datname = 'web_normal'").fetchone():
             connection.execute("CREATE DATABASE web_normal")
     main()

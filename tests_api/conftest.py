@@ -1,7 +1,6 @@
 """Tests run against their own Postgres and Redis, started by the test profile in compose.yaml."""
 
 import os
-import subprocess
 import sys
 
 import psycopg
@@ -9,6 +8,7 @@ import pyotp
 import pytest
 import redis
 from fastapi.testclient import TestClient
+from owner import OWNER, alembic
 
 sys.path.append("tests")  # the offline test helpers, used by the match test
 
@@ -34,7 +34,7 @@ def database():
     """An empty, migrated test database."""
     if not os.environ.get("PGDATABASE", "").endswith("_test"):
         pytest.skip("needs the test database: docker compose --profile test run --rm --build tests")
-    subprocess.run(["alembic", "upgrade", "head"], check=True)
+    alembic("upgrade", "head")
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def settings(database, monkeypatch):
     monkeypatch.setattr("knownlogin_api.samples.USERS", {})
     from knownlogin_api.settings import Settings
     current = Settings.from_env()
-    with psycopg.connect() as con:
+    with psycopg.connect(**OWNER) as con:
         con.execute("SET session_replication_role = replica")   # the analyst log refuses this otherwise
         con.execute("TRUNCATE users, login_attempts, analyst_log RESTART IDENTITY")
     redis.Redis.from_url(current.redis_url).flushdb()
@@ -52,7 +52,8 @@ def settings(database, monkeypatch):
 
 @pytest.fixture
 def db(settings):
-    with psycopg.connect(autocommit=True) as con:
+    """The owner, to prepare and check data. The app connects with fewer rights."""
+    with psycopg.connect(**OWNER, autocommit=True) as con:
         yield con
 
 

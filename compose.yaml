@@ -5,9 +5,9 @@ x-api: &api
   build: {context: ., target: api}
   environment: &api-env
     PGHOST: db
-    PGUSER: knownlogin
+    PGUSER: knownlogin_app   # not the owner: see migrations/versions/0003_app_user.py
     PGDATABASE: knownlogin
-    PGPASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.ps1 first}
+    PGPASSWORD: ${APP_DB_PASSWORD:?run scripts/setup.ps1 first}
     REDIS_URL: redis://:${REDIS_PASSWORD:?run scripts/setup.ps1 first}@redis:6379/0
     TOTP_KEY: ${TOTP_KEY:?run scripts/setup.ps1 first}
     DEMO_MODE: ${DEMO_MODE:-false}
@@ -47,9 +47,16 @@ services:
 
   redis: *redis
 
+  # The only service with the owner's password.
   migrate:
     <<: *api
     command: ["alembic", "upgrade", "head"]
+    environment:
+      PGHOST: db
+      PGUSER: knownlogin
+      PGDATABASE: knownlogin
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.ps1 first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run scripts/setup.ps1 first}
     depends_on:
       db: {condition: service_healthy}
 
@@ -83,6 +90,7 @@ services:
       <<: *api-env
       PGHOST: db-test
       PGDATABASE: knownlogin_test
+      OWNER_PASSWORD: ${POSTGRES_PASSWORD}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis-test:6379/0
       DEMO_MODE: "false"
     depends_on:
@@ -95,12 +103,14 @@ services:
   api-web-test:
     <<: *api
     # Its own database (postgres) and Redis number (1), so the API tests can run at the same time.
-    command: ["sh", "-c", "alembic upgrade head && exec uvicorn --factory knownlogin_api.main:create_app --port 8000 --no-proxy-headers"]
+    command: ["sh", "-c", "PGUSER=knownlogin PGPASSWORD=\"$$OWNER_PASSWORD\" alembic upgrade head && exec uvicorn --factory knownlogin_api.main:create_app --port 8000 --no-proxy-headers"]
     profiles: [web-test]
     environment:
       <<: *api-env
       PGHOST: db-test
       PGDATABASE: postgres
+      OWNER_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis-test:6379/1
       DEMO_MODE: "true"
       PUBLIC_ORIGIN: http://localhost:8000
@@ -124,6 +134,7 @@ services:
       <<: *api-env
       PGHOST: db-test
       PGDATABASE: web_normal
+      OWNER_PASSWORD: ${POSTGRES_PASSWORD}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis-test:6379/2
       DEMO_MODE: "false"
       PUBLIC_ORIGIN: http://localhost:8001

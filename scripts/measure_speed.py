@@ -8,7 +8,6 @@ process, so it includes no network time. Each timed login adds one login to the 
 
 import os
 import statistics
-import subprocess
 import sys
 import time
 import warnings
@@ -19,6 +18,7 @@ import redis
 warnings.filterwarnings("ignore")
 sys.path.append("tests_api")
 from conftest import HOME, PASSWORD, Browser, FakeLookup, TestClient  # noqa: E402
+from owner import OWNER, alembic  # noqa: E402
 
 from knownlogin_api import rules, users  # noqa: E402
 from knownlogin_api.main import create_app  # noqa: E402
@@ -49,12 +49,14 @@ def timed(action) -> float:
 
 if not os.environ["PGDATABASE"].endswith("_test"):
     raise SystemExit("This empties the database, so it only runs on the test database.")
-subprocess.run(["alembic", "upgrade", "head"], check=True)
+alembic("upgrade", "head")
 settings, live = Settings.from_env(), rules.load()
 store = redis.Redis.from_url(settings.redis_url)
 app = create_app(settings, FakeLookup())
-with TestClient(app), psycopg.connect(autocommit=True) as con:
+with TestClient(app), psycopg.connect(**OWNER, autocommit=True) as con:
+    con.execute("SET session_replication_role = replica")   # the analyst log refuses this otherwise
     con.execute("TRUNCATE users, login_attempts, analyst_log")
+    con.execute("RESET session_replication_role")
     password_hash = users.HASHER.hash(PASSWORD)
     ids = {n: users.add(con, app.state.context.fernet, f"user{n}", password_hash)[0] for n in (10, 100, 1000)}
     for n in range(OTHER_USERS):

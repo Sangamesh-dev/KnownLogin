@@ -1,7 +1,6 @@
-import subprocess
-
 import psycopg
 import pytest
+from owner import alembic
 
 
 def add_user(db, name="ann", **more):
@@ -78,7 +77,7 @@ def test_a_log_entry_cannot_claim_to_be_deletable_or_mix_demo_and_real(db):
 
 def test_migration_2_keeps_all_week_4_data(db):
     """Go back to the week 4 tables, fill them like week 4 did, and migrate."""
-    subprocess.run(["alembic", "downgrade", "0001"], check=True)
+    alembic("downgrade", "0001")
     try:
         eva, ann = add_user(db, "eva", role="analyst"), add_user(db)
         old, new = (add_user(db, name, demo=True, expires_at=at)
@@ -97,7 +96,7 @@ def test_migration_2_keeps_all_week_4_data(db):
                     for table in ("users", "login_attempts", "analyst_log")]
         before = everything()
     finally:
-        subprocess.run(["alembic", "upgrade", "head"], check=True)
+        alembic("upgrade", "head")
     assert everything() == before and [len(rows) for rows in before] == [4, 36, 9]
     refused(db, "DELETE FROM analyst_log", "UPDATE analyst_log SET note = 'x'", "DELETE FROM users WHERE name = 'ann'")
     db.execute("DELETE FROM users WHERE expires_at <= now()")

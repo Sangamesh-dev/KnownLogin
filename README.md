@@ -60,6 +60,8 @@ Tests of the web app in demo and normal mode, in Chromium (laptop and phone size
 docker compose --profile web-test run --rm --build web-tests
 ```
 
+**Updating from an older version?** Run `scripts\setup.ps1` once more before `docker compose up`. It adds the missing password to `.env` and changes nothing else. The database keeps all its data.
+
 `docker compose down` stops everything. `docker compose down -v` also deletes the database. Do that if you create a new `.env`, because the old database keeps its old password.
 
 ### The demo
@@ -68,6 +70,7 @@ docker compose --profile web-test run --rm --build web-tests
 - Visitors see and judge only their own logins. The sample logins are the same for everyone and read-only.
 - Internet providers have invented names. One click is enough for a verdict, because the note is already filled in. In normal mode an analyst has to write one.
 - The database enforces the rest: verdicts on real accounts can never be changed or deleted, and a demo verdict only after its hour.
+- The app has its own database user, `knownlogin_app`. It cannot delete rows, change tables or switch off that protection. Expired demo data goes through one fixed database function. Only the migration step gets the owner's password.
 
 ### "What if?"
 

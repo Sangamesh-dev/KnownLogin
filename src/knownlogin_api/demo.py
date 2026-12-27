@@ -142,9 +142,7 @@ def codes(request: Request, ctx: Ctx) -> dict:
 
 def delete_expired(pool: ConnectionPool) -> None:
     with pool.connection() as con:
-        con.execute("DELETE FROM users WHERE expires_at <= now()")   # and their logins with them
-        con.execute("""DELETE FROM login_attempts
-                       WHERE demo AND user_id IS NULL AND at <= now() - interval '1 hour'""")
+        con.execute("SELECT delete_expired_demo()")   # the app itself has no right to delete anything
 
 
 def tidy(ctx: Context) -> None:
