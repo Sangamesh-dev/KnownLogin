@@ -45,7 +45,8 @@ def test_the_app_is_not_the_owner(app):
     # Switch off the protection of the verdicts.
     "ALTER TABLE analyst_log DISABLE TRIGGER only_grows", "ALTER TABLE analyst_log DISABLE TRIGGER ALL",
     "DROP TRIGGER only_grows ON analyst_log", "DROP TRIGGER fill ON analyst_log",
-    "DROP TRIGGER verdict_stays ON login_attempts", "DROP FUNCTION analyst_log_only_grows CASCADE",
+    "DROP TRIGGER verdict_stays ON login_attempts", "DROP TRIGGER verdict_is_logged ON login_attempts",
+    "DROP TRIGGER only_demo_users ON users", "ALTER TABLE users DISABLE TRIGGER only_demo_users", "DROP FUNCTION analyst_log_only_grows CASCADE",
     "SET session_replication_role = replica", "ALTER FUNCTION analyst_log_only_grows() RESET ALL",
     "CREATE OR REPLACE FUNCTION analyst_log_only_grows() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN OLD; END'",
     # Delete or change verdicts, directly or through the accounts and logins they belong to.
@@ -74,11 +75,39 @@ def test_the_app_user_cannot(app_user, db, real, attack):
     assert everything(db) == before
 
 
+@pytest.mark.parametrize("values", ["'x', 'x', 'x', 'user', false", "'x', 'x', 'x', 'analyst', false"])
+def test_the_app_can_add_demo_users_only(app_user, db, values):
+    with pytest.raises(InsufficientPrivilege, match="only add demo users"):
+        app_user.execute(f"INSERT INTO users (name, password_hash, totp_secret, role, demo) VALUES ({values})")
+    with pytest.raises(InsufficientPrivilege, match="only add demo users"):   # demo is false by default
+        app_user.execute("INSERT INTO users (name, password_hash, totp_secret) VALUES ('x', 'x', 'x')")
+    add_user(app_user, "visitor", demo=True, expires_at="2999-01-01")
+    with pytest.raises(InsufficientPrivilege):
+        app_user.execute("UPDATE users SET demo = false, expires_at = NULL")
+    assert db.execute("SELECT name, demo FROM users").fetchall() == [("visitor", True)]
+
+
+def correct(con, analyst, user, login, old="takeover", new="real_user"):
+    con.execute("UPDATE login_attempts SET verdict = 'real_user' WHERE id = %s", [login])
+    con.execute("""INSERT INTO analyst_log (analyst_id, action, attempt_id, user_id, old_verdict, new_verdict, note)
+                   VALUES (%s, 'verdict', %s, %s, %s, %s, 'x')""", [analyst, login, user, old, new])
+
+
+def test_a_verdict_never_changes_without_its_log_entry(app_user, db, real):
+    before = everything(db)
+    with pytest.raises(InsufficientPrivilege, match="needs its entry"):   # the entry from before does not count
+        app_user.execute("UPDATE login_attempts SET verdict = 'real_user'")
+    for wrong in ({"new": "takeover"}, {"old": None}):
+        with pytest.raises(InsufficientPrivilege, match="needs its entry"), app_user.transaction():
+            correct(app_user, *real, **wrong)
+    assert everything(db) == before
+
+
 def test_a_verdict_can_be_corrected_but_not_removed(app_user, db, real):
-    *_, login = real
     with pytest.raises(RaiseException, match="not removed"):
         app_user.execute("UPDATE login_attempts SET verdict = NULL")
-    app_user.execute("UPDATE login_attempts SET verdict = 'real_user' WHERE id = %s", [login])
+    with app_user.transaction():
+        correct(app_user, *real)
     assert db.execute("SELECT verdict FROM login_attempts").fetchall() == [("real_user",)]
 
 

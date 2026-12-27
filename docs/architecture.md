@@ -69,7 +69,7 @@ The demo and normal mode use the same tables, with a `demo` column. Demo users a
 ## Security boundaries
 
 - **Browser and API.** Anything from a browser can be faked. In normal mode the country and network come from the connection. The device comes from the browser's own description, which a thief can copy. Changes need the right `Origin`, and most also a token against forged requests. Bodies above 10,000 bytes are refused.
-- **API and data.** The API uses the database user `knownlogin_app`. It has no right to delete rows, change tables or change a finished login beyond the listed columns. It can only call three fixed functions, for expired demo data, old logins and a single account ([decision 6](decisions/006-delete-through-functions.md)). The database itself refuses to remove a verdict or change the log.
+- **API and data.** The API uses the database user `knownlogin_app`. It has no right to delete rows, change tables, add real users or analysts, or change a finished login beyond the listed columns. It can only call three fixed functions, for expired demo data, old logins and a single account ([decision 6](decisions/006-delete-through-functions.md)). The database itself refuses to remove a verdict, to change one without a log entry, or to change the log.
 - **Owner's password.** Only the migration step gets it.
 - **Users and analysts.** Only analysts see other people's logins. In the demo, visitors see their own and the sample data.
 - **Network.** Only the API has a port, and only on this computer (`127.0.0.1:8000`). The containers share one Docker network, so passwords keep them apart, not the network.

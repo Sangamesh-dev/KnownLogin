@@ -1,10 +1,11 @@
-"""Create a user. There is no public sign-up.
+"""Create a user. There is no public sign-up, and the app's own database user may not add real users.
 
-    docker compose run --rm api python -m knownlogin_api.users NAME [--analyst]
+    docker compose run --rm migrate python -m knownlogin_api.users NAME [--analyst]
 """
 
 import argparse
 import getpass
+import os
 from datetime import datetime
 
 import psycopg
@@ -13,7 +14,6 @@ from cryptography.fernet import Fernet
 
 from knownlogin_api.auth import clean_text
 from knownlogin_api.passwords import HASHER
-from knownlogin_api.settings import Settings
 
 MIN_PASSWORD = 12
 
@@ -36,7 +36,7 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("name")
     parser.add_argument("--analyst", action="store_true")
     options = parser.parse_args(arguments)
-    name, settings = clean_text(options.name).strip().lower(), Settings.from_env()
+    name, fernet = clean_text(options.name).strip().lower(), Fernet(os.environ["TOTP_KEY"])
     password = getpass.getpass("Password (at least 12 characters): ")
     if not MIN_PASSWORD <= len(password) <= 200:
         raise SystemExit("The password must have 12 to 200 characters. Nothing was created.")
@@ -44,8 +44,7 @@ def main(arguments: list[str] | None = None) -> None:
         raise SystemExit("The name must have 1 to 100 characters. Nothing was created.")
     try:
         with psycopg.connect() as con:
-            _, secret = add(con, Fernet(settings.totp_key), name, HASHER.hash(password),
-                            "analyst" if options.analyst else "user")
+            _, secret = add(con, fernet, name, HASHER.hash(password), "analyst" if options.analyst else "user")
     except psycopg.errors.UniqueViolation:
         raise SystemExit(f"{name} already exists. Nothing was changed.") from None
     print("Add this to an authenticator app now. It is not shown again:")

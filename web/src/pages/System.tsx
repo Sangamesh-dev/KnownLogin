@@ -16,7 +16,7 @@ const ICON = { browser: "browser", api: "api", redis: "redis", db: "history", mi
 const CONNECTIONS: [from: string, to: string, leg: `${Part} ${Part}`, how: string, say: string][] = [
   ["Browser", "API", "browser api", "Port 8000, and only from this computer. The API accepts changes only from our own page.", "The browser sends every login to the API and talks to nothing else."],
   ["API", "Redis", "api redis", "With a password. Redis has no port outside Docker.", "The API keeps sessions and counts of tries in Redis, which forgets them after a while."],
-  ["API", "Postgres", "api db", "As the user knownlogin_app, which has no right to delete rows or change tables. It can only call fixed functions that delete one account or old data. Postgres has no port outside Docker.", "The API reads and adds logins in Postgres. It can delete only through fixed functions with limits."],
+  ["API", "Postgres", "api db", "As the user knownlogin_app, which has no right to delete rows, change tables or add real users. It can only call fixed functions that delete one account or old data. Postgres has no port outside Docker.", "The API reads and adds logins in Postgres. It can delete only through fixed functions with limits."],
   ["Migrations", "Postgres", "migrate db", "As the owner of the tables. Nothing else in the live system gets this password.", "At each start, the migrations prepare the tables and the limits in Postgres and then stop."],
 ];
 const STEP_MS = 4000;

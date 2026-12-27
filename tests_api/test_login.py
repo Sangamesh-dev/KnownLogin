@@ -7,6 +7,7 @@ import psycopg
 import pytest
 from conftest import ABROAD, CAFE, CHROME, HOME, IPHONE, PASSWORD, Browser, FakeLookup
 from fastapi.testclient import TestClient
+from owner import OWNER
 
 from knownlogin_api import client, main, passwords, rules, users
 
@@ -311,6 +312,8 @@ def test_missing_ip_files_stop_startup_in_normal_mode(settings, tmp_path):
 # --- creating users ---
 
 def test_the_user_command(settings, db, monkeypatch, capsys):
+    monkeypatch.setenv("PGUSER", OWNER["user"])
+    monkeypatch.setenv("PGPASSWORD", OWNER["password"])
     monkeypatch.setattr(users.getpass, "getpass", lambda prompt: PASSWORD)
     users.main(["Eva", "--analyst"])
     shown = capsys.readouterr().out

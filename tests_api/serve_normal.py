@@ -32,7 +32,7 @@ def main() -> None:
     @app.get("/test/new/{role}")
     def new_user(role: str, ctx: Ctx) -> dict:
         name = f"{role}-{secrets.token_hex(4)}"
-        with ctx.pool.connection() as con:
+        with psycopg.connect(**OWNER) as con:   # the app may add demo users only
             users.add(con, ctx.fernet, name, password_hash, role)
         return {"name": name, "password": password}
 

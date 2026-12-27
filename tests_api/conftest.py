@@ -99,7 +99,7 @@ def add_user(app):
     from knownlogin_api import users
 
     def add(name="ann", role="user"):
-        with app.state.context.pool.connection() as con:
+        with psycopg.connect(**OWNER) as con:   # the app may add demo users only
             _, secret = users.add(con, app.state.context.fernet, name, users.HASHER.hash(PASSWORD), role)
         return pyotp.TOTP(secret)
     return add

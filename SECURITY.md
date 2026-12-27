@@ -43,7 +43,8 @@ I read every report, but I cannot promise a date. There is no reward. Only the n
 - **They could still delete up to 10 accounts an hour.** The database stops there. The number is in a table that only the owner can write (`ACCOUNT_DELETIONS_PER_HOUR`). At that speed it is slow, but it goes on until someone notices, and nothing sends an alarm. Keep backups.
 - They could make real people wait, by using up the 10 deletions.
 - They could not delete analysts, newer logins, or a verdict before its time.
-- **They could read all data, add accounts (analysts too), write false logins and log entries, lock people out and unlock accounts.** The app needs these rights to work. It cannot change an existing password or role.
+- **They could read all data, write false logins, lock people out and unlock accounts.** The app needs these rights to work. It cannot add a real user or analyst, or change an existing password or role.
+- **They could write false entries in the analyst log, even in the name of a real analyst.** So they could also give false verdicts. The database refuses a verdict without its log entry, and nobody can change the entry later, but it cannot check who really clicked.
 
 **Where it runs**
 

@@ -94,7 +94,7 @@ def test_an_unexpected_error_is_logged_without_its_message(settings, db, caplog,
     @app.get("/test/broken")
     def broken():
         with app.state.context.pool.connection() as con:
-            con.execute("INSERT INTO users (name, password_hash, totp_secret) VALUES ('Ann-Private', 'the-hash', 'x')")
+            con.execute("INSERT INTO users (name, password_hash, totp_secret, demo) VALUES ('Ann-Private', 'the-hash', 'x', true)")
 
     with TestClient(app):
         reply = Browser(app).get("/test/broken")
@@ -102,7 +102,7 @@ def test_an_unexpected_error_is_logged_without_its_message(settings, db, caplog,
         assert reply.headers["X-Content-Type-Options"] == "nosniff"
         assert lines()[-1].split(" ")[1:4] == ["GET", "/test/broken", "500"]
     assert "psycopg.errors.CheckViolation" in caplog.text and "in broken" in caplog.text
-    assert "the-hash" not in caplog.text.replace("VALUES ('Ann-Private', 'the-hash', 'x')", "")
+    assert "the-hash" not in caplog.text.replace("VALUES ('Ann-Private', 'the-hash', 'x', true)", "")
     assert "Failing row" not in caplog.text
 
 

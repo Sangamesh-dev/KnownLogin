@@ -94,7 +94,7 @@ docker compose --profile web-test run --rm --build web-tests
 - Visitors see and judge only their own logins. The sample logins are the same for everyone and read-only.
 - Internet providers have invented names. One click is enough for a verdict, because the note is already filled in. In normal mode an analyst has to write one.
 - The database enforces the rest: nobody can change a verdict in the log of real accounts, and it stays for 365 days. A demo verdict goes after its hour.
-- The app has its own database user, `knownlogin_app`. It has no right to delete rows, change tables or switch off that protection. It can only call three fixed database functions: one for expired demo data, one for old logins, and one that deletes a single account and stops after 10 in an hour. Only the migration step gets the owner's password.
+- The app has its own database user, `knownlogin_app`. It has no right to delete rows, change tables, add real users or analysts, or switch off that protection. It can only call three fixed database functions: one for expired demo data, one for old logins, and one that deletes a single account and stops after 10 in an hour. Only the migration step gets the owner's password.
 
 ### "What if?"
 
@@ -114,10 +114,10 @@ Demo mode invents the place and device. Normal mode uses the real connection, an
 
 1. Download **IP to Country Lite** and **IP to ASN Lite** in MMDB format from [DB-IP](https://db-ip.com/db/lite.php). You accept their terms yourself. Save them as `data/ip/country.mmdb` and `data/ip/asn.mmdb`. Without them the API does not start. (IP geolocation by [DB-IP](https://db-ip.com), CC BY 4.0.)
 2. Set `DEMO_MODE=false` in `.env` and run `docker compose up -d --wait` again.
-3. Create users. There is no public sign-up. The authenticator secret is shown once:
+3. Create users. There is no public sign-up, and the app itself cannot add real users. The authenticator secret is shown once:
 
 ```powershell
-docker compose run --rm api python -m knownlogin_api.users NAME --analyst
+docker compose run --rm migrate python -m knownlogin_api.users NAME --analyst
 ```
 
 They log in at http://localhost:8000. Analysts see all logins, and can unlock an account that five wrong codes have locked. A login lasts 30 minutes.
