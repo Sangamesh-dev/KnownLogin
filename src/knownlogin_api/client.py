@@ -91,7 +91,7 @@ def open_lookup(countries: Path, networks: Path) -> IpLookup:
             readers.append(maxminddb.open_database(path))
         except (OSError, maxminddb.InvalidDatabaseError) as error:
             # Without these files NEW_COUNTRY would silently never fire.
-            raise IpFileError(f"cannot read {path}, see README") from error
+            raise IpFileError(f"cannot read {path}, see docs/guide.md") from error
     return IpLookup(*readers)
 
 

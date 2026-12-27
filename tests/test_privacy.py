@@ -39,7 +39,7 @@ def test_the_defaults_are_the_same_everywhere():
         assert f"{name}={usual}\n" in Path(".env.example").read_text(encoding="utf-8")
         assert f"${{{name}:-{usual}}}" in COMPOSE
         assert f'"{name}": {usual}' in Path("migrations/env.py").read_text(encoding="utf-8")
-        assert f"| `{name}` | {usual} |" in Path("README.md").read_text(encoding="utf-8")
+        assert f"| `{name}` | {usual} |" in Path("docs/guide.md").read_text(encoding="utf-8")
 
 
 def test_the_documents_name_the_same_limits_and_no_address():

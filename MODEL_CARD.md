@@ -65,7 +65,7 @@ Before we simulated any attack, we wrote down [when ML may replace the rules](do
 - **No method has skill on type C.** The rules catch 0.4% and XGBoost 0.8%, less than chance.
 - **XGBoost learned our recipe.** Its training attacks almost always had a new device, system or browser. So it trusts familiar ones, and the takeovers it missed all used familiar ones.
 - **Isolation Forest does not keep its cutoff.** It was set to 5% and reached 9.36% in validation.
-- **The live rules see other data than the tested ones.** Logins are deleted after 90 days, judged takeovers leave the history, and devices are recognised by another program. We have not measured what this changes. See the [README](README.md#where-live-differs-from-what-we-tested).
+- **The live rules see other data than the tested ones.** Logins are deleted after 90 days, judged takeovers leave the history, and devices are recognised by another program. We have not measured what this changes. See [the study](docs/study.md#where-live-differs-from-what-we-tested).
 - **We do not know who is asked more often.** People who travel or change devices are. The data has no age, gender or other groups to check.
 
 ## What they must not be used for

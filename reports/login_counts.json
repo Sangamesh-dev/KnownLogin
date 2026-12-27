@@ -1,0 +1,10 @@
+{
+  "note": "Logins before 1 December 2020, from python -m knownlogin.split. The data is synthesized.",
+  "split_sha256": "f2eb2b14b931c956eb2a349d0c62b44debbf72d0bd512c685a6b15276fb83a10",
+  "logins": {
+    "train": 13616984,
+    "validation": 4538995,
+    "test": 4538995,
+    "all": 22694974
+  }
+}

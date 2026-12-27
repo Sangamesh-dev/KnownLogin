@@ -1,0 +1,6 @@
+{
+  "note": "All tests, with the ones that skip themselves. Counted on 27 December 2026.",
+  "tests": {"API": 394, "Browser": 318, "Offline": 187},
+  "skipped_without_the_dataset": {"API": 5, "Offline": 6},
+  "skipped_in_firefox": {"Browser": 8}
+}
