@@ -17,7 +17,7 @@ When someone logs in with the right password, seven simple rules compare the log
   <img src="docs/diagrams/new-country-light.svg" alt="Animation: a login from Brazil has the right password, but all 40 earlier logins came from Norway. Three rules give 40, 15 and 10 points. Together 65, and from 45 KnownLogin asks for a code." width="800">
 </picture>
 
-**What we found:** XGBoost won on simulated attacks (58.1% against 32.8% on average for types A to C). But the rules caught 9 of 16 takeovers that are labelled in the research data (9 of the 11 with login history), and XGBoost caught 4. We had set the decision rule before we saw this, so the rules stayed live. These cases are too few to prove that the rules are better. All data is synthesized or invented, and nothing here was tested on real users.
+**What we found:** XGBoost won on simulated attacks (58.1% against 32.8% on average for types A to C). It was trained on simulated attacks of types A and B, so it had seen their kind before. It also asked for a code more often, at 4.98% of logins against 4.21%. At the same rate as the rules it caught 56.1%. But the rules caught 9 of 16 takeovers that are labelled in the research data (9 of the 11 with login history), and XGBoost caught 4. We had set the decision rule before we saw this, so the rules stayed live. These cases are too few to prove that the rules are better. All data is synthesized or invented, and nothing here was tested on real users.
 
 ![An incident: a login from a new country, the rules that fired and what is usual for this user](docs/screenshots/investigation.png)
 
