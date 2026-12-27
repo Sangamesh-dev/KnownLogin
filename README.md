@@ -9,9 +9,17 @@
 
 When someone logs in with the right password, seven simple rules compare the login with how that user usually logs in. If too much is new, it asks for a code.
 
-![An incident: a login from a new country, the rules that fired and what is usual for this user](docs/screenshots/investigation.png)
+<!-- PLACEHOLDER: replace this line with the live address. -->
+**Live demo:** *address not set yet*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/new-country-dark.svg">
+  <img src="docs/diagrams/new-country-light.svg" alt="Animation: a login from Brazil has the right password, but all 40 earlier logins came from Norway. Three rules give 40, 15 and 10 points. Together 65, and from 45 KnownLogin asks for a code." width="800">
+</picture>
 
 **What we found:** XGBoost won on simulated attacks (58.1% against 32.8% on average for types A to C). But the rules caught 9 of 16 takeovers that are labelled in the research data (9 of the 11 with login history), and XGBoost caught 4. We had set the decision rule before we saw this, so the rules stayed live. These cases are too few to prove that the rules are better. All data is synthesized or invented, and nothing here was tested on real users.
+
+![An incident: a login from a new country, the rules that fired and what is usual for this user](docs/screenshots/investigation.png)
 
 | | |
 |---|---|
@@ -24,6 +32,15 @@ The first page: [try a login](docs/screenshots/try-a-login.png). On a phone: [tr
 
 The project was built in five weeks: is the dataset good enough (1), rules against a Freeman-style score (2), two ML models and one final test (3), a login API (4) and this web app (5).
 
+## How it is built
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img src="docs/diagrams/architecture-light.svg" alt="The browser talks only to the API. The API uses Redis and Postgres. Migrations prepare Postgres at each start. All but the browser run in Docker on one computer." width="800">
+</picture>
+
+**How it works** in the app follows a login step by step, shows the system and explains how we chose the rules. [Architecture](docs/architecture.md) has the details: the login sequence, tables, security boundaries, failures, speed and the reasons behind five decisions.
+
 ## Run it
 
 You need Docker Desktop. You do not need the dataset, Python or any account.
@@ -35,7 +52,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Demo   # once: rando
 docker compose up -d --build --wait
 ```
 
-Open http://localhost:8000. **Try a login** lets you be the user or the thief. **Live logins** shows what the server saw. Click a login to investigate it and judge it. **Model results** shows what we measured, with labelled and simulated results kept apart.
+Open http://localhost:8000. **Try a login** lets you be the user or the thief. **How it works** shows each step of a login. **Live logins** shows what the server saw. Click a login to investigate it and judge it. **Model results** shows what we measured, with labelled and simulated results kept apart.
 
 Or try the five scenarios in the terminal (up to a minute, because a code from the authenticator works only once):
 
@@ -201,6 +218,7 @@ Week 3: **the rules stay live.** XGBoost caught more **simulated** attacks in th
 - [Week 2 report](reports/week2.md)
 - [Week 3 report](reports/week3.md)
 - [Threat model](docs/threat-model.md)
+- [Architecture and decisions](docs/architecture.md)
 - [Evaluation plan](docs/evaluation-plan.md)
 - [Decision rule for ML](docs/decision-rule.md)
 
@@ -208,4 +226,4 @@ The approved cutoffs are frozen in `configs/split.json`, and a test fails if the
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The research dataset is not part of it (see [Data](#data)), and neither is the Geist font.
+The code is under the [MIT licence](LICENSE). The research dataset is not part of it (see [Data](#data)), and neither is the Geist font. The logos of React, FastAPI and Redis belong to their owners: see [credits](docs/brand/credits.md). The pictures above are drawn by `scripts/make_diagrams.py`.
